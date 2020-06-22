@@ -11,7 +11,7 @@ from siftools import sif_utils as su
 from siftools.abstractalpha import AbstractAlpha
 
 
-class Backtester:
+class AbstractBacktester:
     def __init__(self,
                  start_date: Date,
                  end_date: Date,

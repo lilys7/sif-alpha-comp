@@ -7,7 +7,7 @@ import pathlib
 import pandas as pd
 from siftools import abstractalpha
 
-import backtester
+from backtesters import abstractbacktester
 
 
 def update_all_alphas(dir, backtester):
@@ -158,10 +158,10 @@ def create_test_alphas(path="./sample_alpha_pool", example="./example_alpha.py",
 
 
 if __name__ == '__main__':
-    backtest = backtester.Backtester(datetime.datetime(day=1, month=1, year=2017),
-                                     datetime.datetime(day=31, month=12, year=2018),
-                                     [(1, 1), (4, 1), (7, 1), (10, 1)], 2000, 500,
-                                     ['revenueusd', 'assets', 'close', 'industry'])
+    backtest = abstractbacktester.AbstractBacktester(datetime.datetime(day=1, month=1, year=2017),
+                                                     datetime.datetime(day=31, month=12, year=2018),
+                                                     [(1, 1), (4, 1), (7, 1), (10, 1)], 2000, 500,
+                                                     ['revenueusd', 'assets', 'close', 'industry'])
     alpha = load_alpha(pathlib.Path('./example_alpha.py'))
     alpha_returns, alpha_holdings = backtest.backtest_alpha(alpha, False)
     alpha_returns.to_pickle('example_returns.pkl')

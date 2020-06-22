@@ -1,16 +1,13 @@
 from typing import List, Tuple, Union
 
-import numpy as np
 import pandas as pd
 
-from configs import config
 from configs.config import DataStruct, Date
-from infrastructure.backtester import Backtester
-from siftools import sif_utils as su
+from backtesters.abstractbacktester import AbstractBacktester
 from siftools.abstractalpha import AbstractAlpha
 
 
-class FullBacktester(Backtester):
+class FullBacktester(AbstractBacktester):
     def __init__(self,
                  start_date: Date,
                  end_date: Date,
@@ -27,7 +24,7 @@ class FullBacktester(Backtester):
         self.data = self.get_data()
 
     def backtest(
-        self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
+            self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
     ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
         raise NotImplementedError(
             'Class inheriting from FullBacktester must implement backtest method'

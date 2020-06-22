@@ -5,12 +5,12 @@ import pandas as pd
 
 from configs import config
 from configs.config import DataStruct, Date
-from infrastructure.backtester import Backtester
+from backtesters.abstractbacktester import AbstractBacktester
 from siftools import sif_utils as su
 from siftools.abstractalpha import AbstractAlpha
 
 
-class ChunkedBacktester(Backtester):
+class ChunkedBacktester(AbstractBacktester):
     def __init__(
             self,
             start_date: Date,
@@ -151,7 +151,7 @@ class ChunkedSingleBacktester(ChunkedBacktester):
         all_data = ChunkedBacktester.get_data_chunk(
             alpha.factor_list, unique_tickers, self.chunk_start, self.chunk_end
         )
-        alpha_data = Backtester.partition_universe(all_data, universe, alpha.factor_list)
+        alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
 
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
         returns = pd.Series(index=self.trading_days)
@@ -164,17 +164,17 @@ class ChunkedSingleBacktester(ChunkedBacktester):
                 all_data = self.append_next_data_chunk(all_data, day, unique_tickers)
 
                 # filter new updated all_data down to just include universe tickers.
-                alpha_data = Backtester.partition_universe(all_data, universe, alpha.factor_list)
+                alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
 
             # Rebalance
             if len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
                 rebalance_day = remaining_rebalance_dates.pop(0)
                 universe = universes.loc[rebalance_day]
-                alpha_data = Backtester.partition_universe(all_data, universe, alpha.factor_list)
+                alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
 
             # Filter down to daily data and compute holdings for the day
             day_index = all_data['ret'].index.get_loc(day)
-            daily_data = Backtester.partition_daily(alpha_data, day_index, alpha.lookback)
+            daily_data = AbstractBacktester.partition_daily(alpha_data, day_index, alpha.lookback)
             holdings = alpha.generate_day(alpha.lookback - 1, daily_data)
 
             return_data = all_data['ret'][universe].loc[day].values

@@ -2,8 +2,7 @@ import datetime
 import unittest
 import pandas as pd
 
-import chunked_backtesters as cb
-import backtester
+from backtesters import chunked_backtesters as cb, abstractbacktester
 from configs import config
 from siftools import sif_utils as su
 import example_alpha
@@ -77,7 +76,7 @@ class TestAbstractBacktester(unittest.TestCase):
 
         # for each day do the partitioning and validate
         for i in range(day, len(dates)):
-            daily_data = backtester.Backtester.partition_daily(data_dict, day, lookback=lookback)
+            daily_data = abstractbacktester.AbstractBacktester.partition_daily(data_dict, day, lookback=lookback)
 
             # Assert none of the prices in the daily_data are the same as today's price
             for close_price in daily_data['close'][:, 0]:
