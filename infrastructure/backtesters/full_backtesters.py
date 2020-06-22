@@ -3,7 +3,7 @@ from typing import List, Tuple, Union
 import pandas as pd
 
 from configs.config import DataStruct, Date
-from backtesters.abstractbacktester import AbstractBacktester
+from infrastructure.backtesters.abstractbacktester import AbstractBacktester
 from siftools.abstractalpha import AbstractAlpha
 
 

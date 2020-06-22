@@ -5,7 +5,7 @@ import pandas as pd
 
 from configs import config
 from configs.config import DataStruct, Date
-from backtesters.abstractbacktester import AbstractBacktester
+from infrastructure.backtesters.abstractbacktester import AbstractBacktester
 from siftools import sif_utils as su
 from siftools.abstractalpha import AbstractAlpha
 
