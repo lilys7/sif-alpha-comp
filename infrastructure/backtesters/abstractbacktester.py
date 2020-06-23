@@ -17,7 +17,8 @@ class AbstractBacktester:
                  end_date: Date,
                  universe_rebalance_dates: List[Tuple[int, int]],
                  universe_size: int,
-                 max_lookback: int
+                 max_lookback: int,
+                 factors: List[str]
                  ):
         # Initialize Backtester settings
         self.start_date = start_date
@@ -25,6 +26,7 @@ class AbstractBacktester:
         self.universe_rebalance_dates = universe_rebalance_dates
         self.universe_size = universe_size
         self.max_lookback = max_lookback
+        self.factors = factors
 
         # Get the dates of the universe rebalances and get the universes on those dates
         print('Getting universes...')

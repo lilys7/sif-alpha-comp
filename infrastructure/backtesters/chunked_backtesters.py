@@ -28,9 +28,8 @@ class ChunkedBacktester(AbstractBacktester):
         self.chunk_start = None
         self.chunk_end = None
 
-    @staticmethod
     def get_data_chunk(
-            factor_list: List[str],
+            self,
             tickers: Optional[List[str]] = None,
             start_date: Optional[Date] = None,
             end_date: Optional[Date] = None
@@ -44,9 +43,9 @@ class ChunkedBacktester(AbstractBacktester):
         :return: dictionary keyed by factor in factor list with dataframe of data as values
         """
         # Split factors into fundamental factors and equity factors
-        fund_factors = list(set(config.table_columns['fundamental']).intersection(factor_list))
-        equity_factors = list(set(config.table_columns['equity']).intersection(factor_list))
-        metadata_factors = list(set(config.table_columns['metadata']).intersection(factor_list))
+        fund_factors = list(set(config.table_columns['fundamental']).intersection(self.factors))
+        equity_factors = list(set(config.table_columns['equity']).intersection(self.factors))
+        metadata_factors = list(set(config.table_columns['metadata']).intersection(self.factors))
 
         # Get equity data
         equity_data = su.get_equity_data(tickers, start_date, end_date, equity_factors)
@@ -105,9 +104,7 @@ class ChunkedBacktester(AbstractBacktester):
         new_chunk_end = self.chunk_end_date(new_chunk_start)
 
         # Querying new data from today until new chunk_end
-        new_data = ChunkedBacktester.get_data_chunk(
-            list(all_data.keys()), tickers, day, new_chunk_end
-        )
+        new_data = self.get_data_chunk(self.factors, tickers, day, new_chunk_end)
 
         # Append new data onto current data
         for factor, df in all_data.items():
@@ -148,9 +145,7 @@ class ChunkedSingleBacktester(ChunkedBacktester):
             self.start_date, self.max_lookback, lookback=True
         )
         self.chunk_end = self.chunk_end_date(self.chunk_start)
-        all_data = ChunkedBacktester.get_data_chunk(
-            alpha.factor_list, unique_tickers, self.chunk_start, self.chunk_end
-        )
+        all_data = self.get_data_chunk(unique_tickers, self.chunk_start, self.chunk_end)
         alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
 
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
