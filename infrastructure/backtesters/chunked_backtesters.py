@@ -18,10 +18,11 @@ class ChunkedBacktester(AbstractBacktester):
             universe_rebalance_dates: List[Tuple[int, int]],
             universe_size: int,
             max_lookback: int,
+            factors: List[str],
             data_reload_freq: int = 252
     ):
         super(ChunkedBacktester, self).__init__(
-            start_date, end_date, universe_rebalance_dates, universe_size, max_lookback
+            start_date, end_date, universe_rebalance_dates, universe_size, max_lookback, factors
         )
 
         self.data_reload_freq = data_reload_freq
@@ -118,7 +119,7 @@ class ChunkedBacktester(AbstractBacktester):
         return all_data
 
     def backtest(
-            self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
+            self, alpha: Union[AbstractAlpha, List[AbstractAlpha]], use_env_universe: bool = False
     ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
         raise NotImplementedError(
             'Class inheriting from ChunkedBacktester must implement backtest method'
@@ -126,17 +127,22 @@ class ChunkedBacktester(AbstractBacktester):
 
 
 class ChunkedSingleBacktester(ChunkedBacktester):
-    def backtest(self, alpha: AbstractAlpha) -> Tuple[pd.Series, pd.DataFrame]:
+    def backtest(self, alpha: AbstractAlpha, use_env_universe: bool = False) -> Tuple[pd.Series, pd.DataFrame]:
         """Computes holdings and returns for alpha
 
         :param alpha: alpha object (subclass of abstractalpha) that will be backtested
+        :param use_env_universe: if True, it will use the universes loaded with the current
+                                 backtest environment
         :return: dataframe of holdings, series of returns
         """
 
         # Get initial universe
         remaining_rebalance_dates = list(self.all_rebalance_dates).copy()
         initial_rebalance_day = remaining_rebalance_dates.pop(0)
-        universes = self.get_universes(alpha.universe_size)
+        if use_env_universe or self.universe_size == alpha.universe_size:
+            universes = self.universes
+        else:
+            universes = self.get_universes(alpha.universe_size)
         universe = universes.loc[initial_rebalance_day]
         unique_tickers = list(np.unique(universes.values.flatten()))
 
@@ -181,5 +187,5 @@ class ChunkedSingleBacktester(ChunkedBacktester):
 
 
 class ChunkedMultipleBacktester(ChunkedBacktester):
-    def backtest(self, alpha: List[AbstractAlpha]) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    def backtest(self, alpha: List[AbstractAlpha], use_env_universe: bool = False) -> Tuple[pd.DataFrame, pd.DataFrame]:
         raise NotImplementedError('Chunked Multiple Backtest has not yet been implemented.')

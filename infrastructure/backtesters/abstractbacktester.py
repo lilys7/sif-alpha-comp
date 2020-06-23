@@ -1,6 +1,6 @@
 import datetime
 import functools
-from typing import List, Tuple, Union
+from typing import List, Tuple, Union, Optional
 
 import numpy as np
 import pandas as pd
@@ -12,14 +12,15 @@ from siftools.abstractalpha import AbstractAlpha
 
 
 class AbstractBacktester:
-    def __init__(self,
-                 start_date: Date,
-                 end_date: Date,
-                 universe_rebalance_dates: List[Tuple[int, int]],
-                 universe_size: int,
-                 max_lookback: int,
-                 factors: List[str]
-                 ):
+    def __init__(
+            self,
+            start_date: Date,
+            end_date: Date,
+            universe_rebalance_dates: List[Tuple[int, int]],
+            universe_size: int,
+            max_lookback: int,
+            factors: List[str],
+    ):
         # Initialize Backtester settings
         self.start_date = start_date
         self.end_date = end_date
@@ -72,11 +73,7 @@ class AbstractBacktester:
         return su.get_universe_on_day(self.all_rebalance_dates, n)
 
     @staticmethod
-    def partition_universe(
-            data: DataStruct,
-            tickers: List[str],
-            factors: List[str]
-    ) -> DataStruct:
+    def partition_universe(data: DataStruct, tickers: List[str], factors: List[str]) -> DataStruct:
         """Filter down data to only include given tickers
 
         :param data: dictionary of factor dataframes
@@ -116,10 +113,10 @@ class AbstractBacktester:
                 output[factor] = df
             else:
                 # Selects the data from [today - lookback, today] inclusive (length = lookback + 1)
-                output[factor] = df[day - lookback: day]  # TODO: Triple check indexes
+                output[factor] = df[day - lookback : day]  # TODO: Triple check indexes
         return output
 
     def backtest(
-            self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
+            self, alpha: Union[AbstractAlpha, List[AbstractAlpha]], use_env_universe: bool = False
     ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
         raise NotImplementedError('Class inheriting from Backtester must implement backtest method')
