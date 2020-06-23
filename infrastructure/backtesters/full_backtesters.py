@@ -21,7 +21,7 @@ class FullBacktester(AbstractBacktester):
             max_lookback: int,
             universe_size: int,
             factors: List[str],
-            load_from_dir: Optional[str] = None,
+            load_local: Optional[str] = None,
     ):
         super(FullBacktester, self).__init__(
             start_date, end_date, universe_rebalance_dates, max_lookback
@@ -30,20 +30,19 @@ class FullBacktester(AbstractBacktester):
         self.max_lookback = max_lookback
         self.factors = factors
 
-        if load_from_dir is not None:
-            self.data = np.load(os.path.join(load_from_dir, 'data.npy'), allow_pickle=True).item()
-            self.universes = np.load(
-                os.path.join(load_from_dir, 'universes.npy'), allow_pickle=True
-            ).item()
+        if load_local is not None:
+            settings, self.data, self.universes = np.load(load_local, allow_pickle=True).item()
+            if settings != [start_date, end_date, universe_rebalance_dates,
+                            max_lookback, universe_size, factors]:
+                raise AttributeError("Local data does not match current environment settings.")
         else:
             self.universes = self.get_universes(self.universe_size)
             self.data = self.get_data()
 
-    def save_local(self, directory: str):
-        assert os.path.isdir(directory)
-
-        np.save(os.path.join(directory, 'data.npy'), self.data)
-        np.save(os.path.join(directory, 'universes.npy'), self.universes)
+    def save_local(self, file_path: str):
+        settings = [self.start_date, self.end_date, self.universe_rebalance_dates,
+                    self.max_lookback, self.universe_size, self.factors]
+        np.save(file_path, (settings, self.data, self.universes))
         return 0
 
     def backtest(
