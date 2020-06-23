@@ -18,15 +18,14 @@ class FullBacktester(AbstractBacktester):
             start_date: Date,
             end_date: Date,
             universe_rebalance_dates: List[Tuple[int, int]],
-            universe_size: int,
             max_lookback: int,
+            universe_size: int,
             factors: List[str],
             load_from_dir: Optional[str] = None,
     ):
-        # Initialize Backtester settings
-        self.start_date = start_date
-        self.end_date = end_date
-        self.universe_rebalance_dates = universe_rebalance_dates
+        super(FullBacktester, self).__init__(
+            start_date, end_date, universe_rebalance_dates, max_lookback
+        )
         self.universe_size = universe_size
         self.max_lookback = max_lookback
         self.factors = factors
@@ -118,7 +117,7 @@ class FullBacktester(AbstractBacktester):
 
 class FullSingleBacktester(FullBacktester):
     def backtest(
-            self, alpha: AbstractAlpha, use_env_universe: bool = False
+            self, alpha: AbstractAlpha, use_env_universe: bool = True
     ) -> Tuple[pd.Series, pd.DataFrame]:
         # Initialize alpha settings
         print('###  Running backtest  ###')

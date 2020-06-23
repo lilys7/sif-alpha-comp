@@ -17,24 +17,14 @@ class AbstractBacktester:
             start_date: Date,
             end_date: Date,
             universe_rebalance_dates: List[Tuple[int, int]],
-            universe_size: int,
             max_lookback: int,
-            factors: List[str],
     ):
         # Initialize Backtester settings
         self.start_date = start_date
         self.end_date = end_date
         self.universe_rebalance_dates = universe_rebalance_dates
-        self.universe_size = universe_size
         self.max_lookback = max_lookback
-        self.factors = factors
 
-        # Get the dates of the universe rebalances and get the universes on those dates
-        print('Getting universes...')
-        self.universes = self.get_universes(self.universe_size)
-
-        # Load all data for backtest environment
-        print('Loading data...')
         print('Getting trading days...')
         self.trading_days = su.get_trading_days(self.start_date, self.end_date)
 
@@ -117,6 +107,6 @@ class AbstractBacktester:
         return output
 
     def backtest(
-            self, alpha: Union[AbstractAlpha, List[AbstractAlpha]], use_env_universe: bool = False
+            self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
     ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
         raise NotImplementedError('Class inheriting from Backtester must implement backtest method')
