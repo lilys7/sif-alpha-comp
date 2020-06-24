@@ -106,6 +106,24 @@ class AbstractBacktester:
                 output[factor] = df[day - lookback : day]  # TODO: Triple check indexes
         return output
 
+    @staticmethod
+    def update_rebalance_dates(
+            rebalance_dates: np.ndarray, day: Date
+    ) -> Tuple[Optional[Date], np.ndarray]:
+        if rebalance_dates.size > 0 and day >= rebalance_dates[0]:
+            # Get the difference in rebalance dates to current day
+            date_diff = rebalance_dates - day.to_pydatetime()
+            past_dates = rebalance_dates[
+                date_diff <= datetime.timedelta(0)
+            ]  # Only select present or past days
+            new_date = past_dates[-1]
+            rebalance_dates = rebalance_dates[
+                date_diff > datetime.timedelta(0)
+            ]  # Shrink rebalance dates
+            return new_date, rebalance_dates
+        else:
+            return None, rebalance_dates
+
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
     ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:

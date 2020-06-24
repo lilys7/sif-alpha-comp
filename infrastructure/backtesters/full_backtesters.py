@@ -27,23 +27,36 @@ class FullBacktester(AbstractBacktester):
             start_date, end_date, universe_rebalance_dates, max_lookback
         )
         self.universe_size = universe_size
-        self.max_lookback = max_lookback
         self.factors = factors
 
         if load_local is not None:
             settings, self.data, self.universes = np.load(load_local, allow_pickle=True).item()
-            if settings != [start_date, end_date, universe_rebalance_dates,
-                            max_lookback, universe_size, factors]:
+            if settings != {'start_date': start_date,
+                            'end_date': self.end_date,
+                            'universe_rebalance_dates': universe_rebalance_dates,
+                            'max_lookback': max_lookback,
+                            'universe_size': universe_size,
+                            'factors': factors}:
                 raise AttributeError("Local data does not match current environment settings.")
         else:
             self.universes = self.get_universes(self.universe_size)
             self.data = self.get_data()
 
     def save_local(self, file_path: str):
-        settings = [self.start_date, self.end_date, self.universe_rebalance_dates,
-                    self.max_lookback, self.universe_size, self.factors]
+        settings = {'start_date': self.start_date,
+                    'end_date': self.end_date,
+                    'universe_rebalance_dates': self.universe_rebalance_dates,
+                    'max_lookback': self.max_lookback,
+                    'universe_size': self.universe_size,
+                    'factors': self.factors}
         np.save(file_path, (settings, self.data, self.universes))
         return 0
+
+    @staticmethod
+    def from_local(file: str) -> AbstractBacktester:
+        settings, *_ = np.load(file, allow_pickle=True).item()
+        backtester = FullBacktester(**settings, load_local=file)
+        return backtester
 
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]], use_env_universe: bool = False
@@ -90,25 +103,21 @@ class FullBacktester(AbstractBacktester):
         metadata.index = metadata['ticker']  # make the ticker the index for the metadata
         metadata.drop('ticker', axis=1, inplace=True)
 
-        # Ensure all factors were successfully loaded
-        if set(list(fund_data.keys()) + list(equity_data.keys()) + list(metadata.columns)) != set(
-                self.factors
-        ):
-            raise Exception(
-                "Not all factors were able to be loaded. Missing factors: {}".format(
-                    set(self.factors)
-                    - set(
-                        list(fund_data.keys()) + list(equity_data.keys()) + list(metadata.columns)
-                    )
-                )
-            )
-
         print('Creating data dictionary...')
         # Combine all dictionaries
         data = {}
         data.update(fund_data)
         data.update(equity_data)
         data.update(metadata)
+
+        # Ensure all factors were successfully loaded
+        if not set(self.factors).issubset(set(data.keys())):
+            raise Exception(
+                "Not all factors were able to be loaded. Missing factors: {}".format(
+                    set(self.factors) - set(data.keys())
+                )
+            )
+
         data['ret'] = data['close'].pct_change()  # compute returns to use later
 
         return data
@@ -146,21 +155,14 @@ class FullSingleBacktester(FullBacktester):
         )  # Starting data
         for i, day in enumerate(self.trading_days):
             # Rebalance
-            if rebalance_dates.size > 0 and day >= rebalance_dates[0]:
-                # Get the difference in rebalance dates to current day
-                date_diff = rebalance_dates - day.to_pydatetime()
-                past_dates = rebalance_dates[
-                    date_diff <= datetime.timedelta(0)
-                ]  # Only select present or past days
-                # Universe is the most recently past,
-                # which is(idx == -1 because rebalance_dates is sorted)
-                current_universe = universes.loc[past_dates[-1]]
-                alpha_data = self.partition_universe(
-                    current_universe, alpha_factors, lookback
-                )  # Update data
-                rebalance_dates = rebalance_dates[
-                    date_diff > datetime.timedelta(0)
-                ]  # Shrink rebalance dates
+            new_date, rebalance_dates = AbstractBacktester.update_rebalance_dates(
+                rebalance_dates, day
+            )
+            if new_date is not None:
+                current_universe = universes.loc[new_date]
+                alpha_data = AbstractBacktester.partition_universe(
+                    self.data, current_universe, alpha_factors
+                )
 
             # Get data needed for today's computation
             daily_data = AbstractBacktester.partition_daily(alpha_data, i, lookback)
