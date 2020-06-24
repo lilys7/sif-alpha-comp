@@ -24,16 +24,12 @@ class FullBacktester(AbstractBacktester):
             load_local: Optional[str] = None,
     ):
         super(FullBacktester, self).__init__(
-            start_date, end_date, universe_rebalance_dates, max_lookback
+            start_date, end_date, universe_rebalance_dates, max_lookback, load_local=load_local
         )
         self.universe_size = universe_size
         self.factors = factors
 
-        if load_local is not None:
-            settings, self.data, self.universes = np.load(load_local, allow_pickle=True).item()
-            if settings != self.get_settings():
-                raise AttributeError("Local data does not match current environment settings.")
-        else:
+        if load_local is None:
             self.universes = self.get_universes(self.universe_size)
             self.data = self.get_data()
 
@@ -47,13 +43,13 @@ class FullBacktester(AbstractBacktester):
         return settings
 
     def save_local(self, file_path: str):
-        np.save(file_path, (self.get_settings(), self.data, self.universes))
+        np.save(file_path, (self.get_settings(), self.data, self.universes, self.trading_days))
         return 0
 
     @classmethod
     def from_local(cls, file: str) -> 'FullBacktester':
         # TODO (ryan.downing): This currently forces the program to load the data twice
-        settings, *_ = np.load(file, allow_pickle=True).item()
+        settings, *_ = tuple(np.load(file, allow_pickle=True))
         backtester = cls(**settings, load_local=file)
         return backtester
 

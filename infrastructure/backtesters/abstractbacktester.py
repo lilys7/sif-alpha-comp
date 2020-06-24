@@ -18,6 +18,7 @@ class AbstractBacktester:
             end_date: Date,
             universe_rebalance_dates: List[Tuple[int, int]],
             max_lookback: int,
+            load_local: Optional[str] = None
     ):
         # Initialize Backtester settings
         self.start_date = start_date
@@ -25,8 +26,13 @@ class AbstractBacktester:
         self.universe_rebalance_dates = universe_rebalance_dates
         self.max_lookback = max_lookback
 
-        print('Getting trading days...')
-        self.trading_days = su.get_trading_days(self.start_date, self.end_date)
+        if load_local is not None:
+            settings, self.data, self.universes, self.trading_days = tuple(np.load(
+                load_local, allow_pickle=True
+            ))
+        else:
+            print("Getting trading days...")
+            self.trading_days = su.get_trading_days(self.start_date, self.end_date)
 
     @functools.cached_property  # defines self.all_dates as the return value from below
     def all_rebalance_dates(self):
