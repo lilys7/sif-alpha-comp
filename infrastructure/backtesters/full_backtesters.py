@@ -1,6 +1,6 @@
 import datetime
 import os
-from typing import List, Optional, Tuple, Union
+from typing import List, Optional, Tuple, Union, Dict, Any
 
 import numpy as np
 import pandas as pd
@@ -31,31 +31,30 @@ class FullBacktester(AbstractBacktester):
 
         if load_local is not None:
             settings, self.data, self.universes = np.load(load_local, allow_pickle=True).item()
-            if settings != {'start_date': start_date,
-                            'end_date': self.end_date,
-                            'universe_rebalance_dates': universe_rebalance_dates,
-                            'max_lookback': max_lookback,
-                            'universe_size': universe_size,
-                            'factors': factors}:
+            if settings != self.get_settings():
                 raise AttributeError("Local data does not match current environment settings.")
         else:
             self.universes = self.get_universes(self.universe_size)
             self.data = self.get_data()
 
-    def save_local(self, file_path: str):
+    def get_settings(self) -> Dict[str, Any]:
         settings = {'start_date': self.start_date,
                     'end_date': self.end_date,
                     'universe_rebalance_dates': self.universe_rebalance_dates,
                     'max_lookback': self.max_lookback,
                     'universe_size': self.universe_size,
                     'factors': self.factors}
-        np.save(file_path, (settings, self.data, self.universes))
+        return settings
+
+    def save_local(self, file_path: str):
+        np.save(file_path, (self.get_settings(), self.data, self.universes))
         return 0
 
-    @staticmethod
-    def from_local(file: str) -> AbstractBacktester:
+    @classmethod
+    def from_local(cls, file: str) -> 'FullBacktester':
+        # TODO (ryan.downing): This currently forces the program to load the data twice
         settings, *_ = np.load(file, allow_pickle=True).item()
-        backtester = FullBacktester(**settings, load_local=file)
+        backtester = cls(**settings, load_local=file)
         return backtester
 
     def backtest(
