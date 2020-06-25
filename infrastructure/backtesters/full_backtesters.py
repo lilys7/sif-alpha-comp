@@ -1,5 +1,3 @@
-import datetime
-import os
 from typing import List, Optional, Tuple, Union, Dict, Any
 
 import numpy as np
@@ -36,6 +34,12 @@ class FullBacktester(AbstractBacktester):
             self.data = self.get_data()
 
     def get_settings(self) -> Dict[str, Any]:
+        """Creates a dictionary with the current backtester's environment settings. Matches keyword
+        argument naming schema
+
+        Returns:
+            Dictionary of settings and their values
+        """
         settings = {'start_date': self.start_date,
                     'end_date': self.end_date,
                     'universe_rebalance_dates': self.universe_rebalance_dates,
@@ -45,6 +49,13 @@ class FullBacktester(AbstractBacktester):
         return settings
 
     def save_local(self, file_path: str):
+        """Overrides super method, adding data and universes to the saved output
+
+        Args:
+            file_path: path to output data to
+        Returns:
+            0 on success, throws error otherwise
+        """
         np.save(file_path, (self.get_settings(), self.trading_days, self.data, self.universes))
         return 0
 
@@ -123,9 +134,7 @@ class FullSingleBacktester(FullBacktester):
         alpha_factors = alpha.factor_list
 
         # Check alpha has valid settings
-        if lookback > self.max_lookback or set(alpha_factors).intersection(self.factors) != set(
-                alpha_factors
-        ):
+        if lookback > self.max_lookback or set(alpha_factors).issubset(self.factors):
             raise Exception("Alpha settings not compatible with backtest environment.")
 
         # Get the universes for this alpha and create count structure for updating the universe

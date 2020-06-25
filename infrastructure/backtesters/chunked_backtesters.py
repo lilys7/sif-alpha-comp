@@ -1,4 +1,4 @@
-from typing import List, Optional, Tuple, Union
+from typing import List, Optional, Tuple, Union, Any
 
 import numpy as np
 import pandas as pd
@@ -17,10 +17,11 @@ class ChunkedBacktester(AbstractBacktester):
             end_date: Date,
             universe_rebalance_dates: List[Tuple[int, int]],
             max_lookback: int,
-            data_reload_freq: int = 252
+            data_reload_freq: int = 252,
+            local_data: Optional[Any] = None
     ):
         super(ChunkedBacktester, self).__init__(
-            start_date, end_date, universe_rebalance_dates, max_lookback
+            start_date, end_date, universe_rebalance_dates, max_lookback, local_data=local_data
         )
 
         self.data_reload_freq = data_reload_freq
@@ -130,8 +131,6 @@ class ChunkedSingleBacktester(ChunkedBacktester):
         """Computes holdings and returns for alpha
 
         :param alpha: alpha object (subclass of abstractalpha) that will be backtested
-        :param use_env_universe: if True, it will use the universes loaded with the current
-                                 backtest environment
         :return: dataframe of holdings, series of returns
         """
 
