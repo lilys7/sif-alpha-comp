@@ -1,6 +1,6 @@
 import datetime
 import functools
-from typing import List, Tuple, Union, Optional
+from typing import List, Tuple, Union, Optional, Dict, Any
 
 import numpy as np
 import pandas as pd
@@ -18,7 +18,7 @@ class AbstractBacktester:
             end_date: Date,
             universe_rebalance_dates: List[Tuple[int, int]],
             max_lookback: int,
-            load_local: Optional[str] = None
+            local_data: Optional[str] = None,
     ):
         # Initialize Backtester settings
         self.start_date = start_date
@@ -26,10 +26,8 @@ class AbstractBacktester:
         self.universe_rebalance_dates = universe_rebalance_dates
         self.max_lookback = max_lookback
 
-        if load_local is not None:
-            settings, self.data, self.universes, self.trading_days = tuple(np.load(
-                load_local, allow_pickle=True
-            ))
+        if local_data is not None:
+            self.trading_days, *self.loaded_data = local_data
         else:
             print("Getting trading days...")
             self.trading_days = su.get_trading_days(self.start_date, self.end_date)
@@ -129,6 +127,51 @@ class AbstractBacktester:
             return new_date, rebalance_dates
         else:
             return None, rebalance_dates
+
+    @classmethod
+    def from_local(cls, file: str) -> 'AbstractBacktester':
+        """Loads backtester object using locally saved data
+
+        Assumes that the data being loaded is a tuple where the first two elements are backtester
+        settings and trading days respectively.
+
+        Args:
+            file: path to data file to load from
+
+        Returns:
+            backtester object with preloaded data
+        """
+        settings, *data = tuple(np.load(file, allow_pickle=True))
+        backtester = cls(**settings, local_data=data)
+        return backtester
+
+    def get_settings(self) -> Dict[str, Any]:
+        """Creates a dictionary with the current backtester's environment settings. Matches keyword
+        argument naming schema
+
+        Returns:
+            Dictionary of settings and their values
+        """
+        settings = {'start_date': self.start_date,
+                    'end_date': self.end_date,
+                    'universe_rebalance_dates': self.universe_rebalance_dates,
+                    'max_lookback': self.max_lookback}
+        return settings
+
+    def save_local(self, file_path: str) -> int:
+        """Saves backtester settings and data locally using numpy's save
+
+        Any child class that overrides this method must save a tuple where the first two elements
+        are the backtester's settings and trading days respectively. Any additional elements after
+        the second will be saved as a tuple in self.loaded_data if/when the backtester is reloaded
+
+        Args:
+            file_path: path to output data to
+        Returns:
+            0 on success, throws error otherwise
+        """
+        np.save(file_path, (self.get_settings(), self.trading_days))
+        return 0
 
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]

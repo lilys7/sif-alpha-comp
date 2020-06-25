@@ -21,15 +21,17 @@ class FullBacktester(AbstractBacktester):
             max_lookback: int,
             universe_size: int,
             factors: List[str],
-            load_local: Optional[str] = None,
+            local_data: Optional[str] = None,
     ):
         super(FullBacktester, self).__init__(
-            start_date, end_date, universe_rebalance_dates, max_lookback, load_local=load_local
+            start_date, end_date, universe_rebalance_dates, max_lookback, local_data=local_data
         )
         self.universe_size = universe_size
         self.factors = factors
 
-        if load_local is None:
+        if local_data is not None:
+            self.data, self.universes = self.loaded_data
+        else:
             self.universes = self.get_universes(self.universe_size)
             self.data = self.get_data()
 
@@ -43,15 +45,8 @@ class FullBacktester(AbstractBacktester):
         return settings
 
     def save_local(self, file_path: str):
-        np.save(file_path, (self.get_settings(), self.data, self.universes, self.trading_days))
+        np.save(file_path, (self.get_settings(), self.trading_days, self.data, self.universes))
         return 0
-
-    @classmethod
-    def from_local(cls, file: str) -> 'FullBacktester':
-        # TODO (ryan.downing): This currently forces the program to load the data twice
-        settings, *_ = tuple(np.load(file, allow_pickle=True))
-        backtester = cls(**settings, load_local=file)
-        return backtester
 
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]], use_env_universe: bool = False
