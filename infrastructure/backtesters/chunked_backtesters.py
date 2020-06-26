@@ -146,7 +146,7 @@ class ChunkedSingleBacktester(ChunkedBacktester):
             self.start_date, self.max_lookback, lookback=True
         )
         self.chunk_end = self.chunk_end_date(self.chunk_start)
-        all_data = self.get_data_chunk(unique_tickers, self.chunk_start, self.chunk_end)
+        all_data = self.get_data_chunk(alpha.factor_list, unique_tickers, self.chunk_start, self.chunk_end)
         alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
 
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
@@ -164,7 +164,8 @@ class ChunkedSingleBacktester(ChunkedBacktester):
 
             # Rebalance
             if len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
-                rebalance_day = remaining_rebalance_dates.pop(0)
+                while len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
+                    rebalance_day = remaining_rebalance_dates.pop(0)
                 universe = universes.loc[rebalance_day]
                 alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
 

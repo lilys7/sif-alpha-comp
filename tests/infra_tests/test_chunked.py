@@ -1,7 +1,7 @@
 import datetime
 import unittest
 
-from backtesters import chunked_backtesters as cb, abstractbacktester
+from backtesters import chunked_backtesters as cb
 from configs import config
 from siftools import sif_utils as su
 import example_alpha
@@ -16,7 +16,7 @@ class TestChunkedSingleBacktester(unittest.TestCase):
         # Create backtester object
         self.backtester = cb.ChunkedSingleBacktester(datetime.datetime(day=1, month=1, year=2016),
                                                      datetime.datetime(day=31, month=12, year=2017),
-                                                     [(1, 1), (4, 1), (7, 1), (10, 1)], 100, 250)
+                                                     [(1, 1), (4, 1), (7, 1), (10, 1)], 250, 252)
 
     def test_get_data_chunk_non_metadata(self):
         """Verifying that get_data_chunk gets all specified factors from beginning date to end date.
@@ -48,3 +48,6 @@ class TestChunkedSingleBacktester(unittest.TestCase):
 
         # No NaNs should be present in returns series
         self.assertFalse(returns.isnull().values.any())
+
+    def test_append_next_data_chunk(self):
+        pass
