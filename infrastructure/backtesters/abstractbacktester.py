@@ -20,6 +20,9 @@ class AbstractBacktester:
             max_lookback: int,
             local_data: Optional[str] = None,
     ):
+        if start_date <= end_date or max_lookback < 0:
+            raise AttributeError("Initial settings are invalid")
+
         # Initialize Backtester settings
         self.start_date = start_date
         self.end_date = end_date
@@ -27,6 +30,9 @@ class AbstractBacktester:
         self.max_lookback = max_lookback
 
         if local_data is not None:
+            if not isinstance(local_data, (Tuple, List)):
+                raise EnvironmentError("Error loading local data. Local data must be a tuple or "
+                                       "list. Check documentation for additional details")
             self.trading_days, *self.loaded_data = local_data
         else:
             print("Getting trading days...")

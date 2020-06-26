@@ -9,8 +9,13 @@ from infrastructure.backtesters import abstractbacktester as ab
 from configs.config import DataStruct, Date, table_columns
 
 
-@pytest.fixture(name="ab_settings1")
-def abstract_settings1():
+@pytest.fixture(name='seed')
+def set_seed() -> int:
+    return 42
+
+
+@pytest.fixture(name='ab_settings1')
+def abstract_settings1() -> Dict[str, Any]:
     settings = {'start_date': datetime.datetime(2017, 1, 1),
                 'end_date': datetime.datetime(2018, 12, 31),
                 'universe_rebalance_dates': [(1, 1), (4, 1), (7, 1), (10, 1)],
@@ -18,8 +23,8 @@ def abstract_settings1():
     return settings
 
 
-@pytest.fixture(name="ab_settings2")
-def abstract_settings2():
+@pytest.fixture(name='ab_settings2')
+def abstract_settings2() -> Dict[str, Any]:
     settings = {'start_date': datetime.datetime(2017, 1, 1),
                 'end_date': datetime.datetime(2018, 12, 31),
                 'universe_rebalance_dates': [(2, 1), (4, 1), (6, 1), (8, 1), (10, 1), (12, 1)],
@@ -27,14 +32,20 @@ def abstract_settings2():
     return settings
 
 
+@pytest.fixture(name='fb_settings1')
+def full_settings1() -> Dict[str, Any]:
+    pass
+
+
 @pytest.fixture(name='ab_backtester')
-def abstract_object(ab_settings1):
+def abstract_object(ab_settings1) -> ab.AbstractBacktester:
     backtester = ab.AbstractBacktester(**ab_settings1)
     return backtester
 
 
 @pytest.fixture(name='sample_data')
-def create_data_struct():
+def create_data_struct(seed) -> DataStruct:
+    np.random.seed(seed)
     reg_factors = set(table_columns['fundamental'] + table_columns['equity'] + ['ret'])
     meta_factors = table_columns['metadata']
     num_tickers = 100

@@ -20,6 +20,10 @@ def test_initializer(ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any])
     assert backtester1.trading_days.equals(backtester3.trading_days)
 
 
+def test_initial_errors():
+    pass
+
+
 def test_get_settings(ab_settings1: Dict[str, Any], ab_backtester: ab.AbstractBacktester):
     assert ab_backtester.get_settings() == ab_settings1
 
@@ -36,7 +40,8 @@ def test_save_and_load(ab_backtester: ab.AbstractBacktester, tmpdir):
     assert ab_backtester.trading_days.equals(loaded_ab.trading_days)
 
 
-def test_partition_universe(sample_data: Dict[str, Any]):
+def test_partition_universe(sample_data: Dict[str, Any], seed: int):
+    np.random.seed(seed)
     sample_size = .5
     col_sample = np.random.choice(np.arange(100), int(sample_size * 100), replace=False)
     sample_nums = np.random.choice(

@@ -21,6 +21,9 @@ class FullBacktester(AbstractBacktester):
             factors: List[str],
             local_data: Optional[str] = None,
     ):
+        if universe_size < 1 or not factors:
+            raise AttributeError("Initial settings are invalid")
+
         super(FullBacktester, self).__init__(
             start_date, end_date, universe_rebalance_dates, max_lookback, local_data=local_data
         )
