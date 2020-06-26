@@ -1,0 +1,54 @@
+import os
+from typing import List, Dict, Any
+
+import numpy as np
+import pandas as pd
+
+from infrastructure.backtesters import abstractbacktester as ab
+from configs.config import DataStruct, Date, table_columns
+
+
+def test_initializer(ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any]):
+    backtester1 = ab.AbstractBacktester(**ab_settings1)
+    backtester2 = ab.AbstractBacktester(**ab_settings2)
+    backtester3 = ab.AbstractBacktester(**ab_settings1, local_data=(backtester1.trading_days, 10))
+
+    assert len(backtester1.all_rebalance_dates) == 8
+    assert len(backtester2.all_rebalance_dates) == 13
+    assert tuple(backtester3.loaded_data) == (10,)
+    assert backtester1.trading_days.equals(backtester2.trading_days)
+    assert backtester1.trading_days.equals(backtester3.trading_days)
+
+
+def test_get_settings(ab_settings1: Dict[str, Any], ab_backtester: ab.AbstractBacktester):
+    assert ab_backtester.get_settings() == ab_settings1
+
+
+def test_save_and_load(ab_backtester: ab.AbstractBacktester, tmpdir):
+    ab_backtester.save_local(os.path.join(tmpdir, 'data.npy'))
+    loaded_ab = ab.AbstractBacktester.from_local(os.path.join(tmpdir, 'data.npy'))
+
+    assert ab_backtester.start_date == loaded_ab.start_date
+    assert ab_backtester.end_date == loaded_ab.end_date
+    assert ab_backtester.universe_rebalance_dates == loaded_ab.universe_rebalance_dates
+    assert all(ab_backtester.all_rebalance_dates == loaded_ab.all_rebalance_dates)
+    assert ab_backtester.max_lookback == ab_backtester.max_lookback
+    assert ab_backtester.trading_days.equals(loaded_ab.trading_days)
+
+
+def test_partition_universe(sample_data: Dict[str, Any]):
+    sample_size = .5
+    col_sample = np.random.choice(np.arange(100), int(sample_size * 100), replace=False)
+    sample_nums = np.random.choice(
+        np.arange(len(sample_data)), int(len(sample_data) * sample_size), replace=False
+    )
+    sample_factors = list(pd.Series(list(sample_data.keys())).iloc[sample_nums].values)
+    # Partition always grabs 'ret'. Do we really want that behavior?
+    sample_factors = list(set(sample_factors + ['ret']))
+    data_parition = ab.AbstractBacktester.partition_universe(
+        sample_data, col_sample, sample_factors
+    )
+
+    assert set(sample_factors) == set(data_parition.keys())
+    for factor in data_parition.keys():
+        assert len(col_sample) == data_parition[factor].shape[-1]

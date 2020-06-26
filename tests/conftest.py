@@ -1,0 +1,51 @@
+import pytest
+import datetime
+from typing import List, Tuple, Union, Optional, Dict, Any
+
+import numpy as np
+import pandas as pd
+
+from infrastructure.backtesters import abstractbacktester as ab
+from configs.config import DataStruct, Date, table_columns
+
+
+@pytest.fixture(name="ab_settings1")
+def abstract_settings1():
+    settings = {'start_date': datetime.datetime(2017, 1, 1),
+                'end_date': datetime.datetime(2018, 12, 31),
+                'universe_rebalance_dates': [(1, 1), (4, 1), (7, 1), (10, 1)],
+                'max_lookback': 50}
+    return settings
+
+
+@pytest.fixture(name="ab_settings2")
+def abstract_settings2():
+    settings = {'start_date': datetime.datetime(2017, 1, 1),
+                'end_date': datetime.datetime(2018, 12, 31),
+                'universe_rebalance_dates': [(2, 1), (4, 1), (6, 1), (8, 1), (10, 1), (12, 1)],
+                'max_lookback': 50}
+    return settings
+
+
+@pytest.fixture(name='ab_backtester')
+def abstract_object(ab_settings1):
+    backtester = ab.AbstractBacktester(**ab_settings1)
+    return backtester
+
+
+@pytest.fixture(name='sample_data')
+def create_data_struct():
+    reg_factors = set(table_columns['fundamental'] + table_columns['equity'] + ['ret'])
+    meta_factors = table_columns['metadata']
+    num_tickers = 100
+    num_rows = 500
+
+    data = {}
+    for factor in reg_factors:
+        data[factor] = pd.DataFrame(np.random.random((num_tickers, num_rows)))
+    for factor in meta_factors:
+        data[factor] = pd.Series(np.random.random(num_tickers))
+
+    return data
+
+

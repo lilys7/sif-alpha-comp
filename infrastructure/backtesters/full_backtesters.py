@@ -145,7 +145,7 @@ class FullSingleBacktester(FullBacktester):
             universes = self.get_universes(alpha.universe_size)
         unique_tickers = np.unique(universes.values.flatten())
         current_universe = universes.loc[self.start_date]
-        rebalance_dates = self.all_rebalance_dates[1:]
+        rebalance_dates = list(self.all_rebalance_dates[1:]).copy()
 
         returns = pd.Series(index=self.trading_days)
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
@@ -154,11 +154,11 @@ class FullSingleBacktester(FullBacktester):
         )  # Starting data
         for i, day in enumerate(self.trading_days):
             # Rebalance
-            new_date, rebalance_dates = AbstractBacktester.update_rebalance_dates(
-                rebalance_dates, day
-            )
-            if new_date is not None:
-                current_universe = universes.loc[new_date]
+            if len(rebalance_dates) > 0 and day > rebalance_dates[0]:
+                while len(rebalance_dates) > 0 and day > rebalance_dates[0]:
+                    rebalance_day = rebalance_dates.pop(0)
+
+                current_universe = universes.loc[rebalance_day]
                 alpha_data = AbstractBacktester.partition_universe(
                     self.data, current_universe, alpha_factors
                 )
