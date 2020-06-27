@@ -15,7 +15,7 @@ class TestChunkedSingleBacktester(unittest.TestCase):
     def setUp(self):
         # Create backtester object
         self.backtester = cb.ChunkedSingleBacktester(datetime.datetime(day=1, month=1, year=2016),
-                                                     datetime.datetime(day=31, month=12, year=2017),
+                                                     datetime.datetime(day=1, month=1, year=2018),
                                                      [(1, 1), (4, 1), (7, 1), (10, 1)], 250, 252)
 
     def test_get_data_chunk_non_metadata(self):

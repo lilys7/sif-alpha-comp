@@ -20,7 +20,7 @@ class AbstractBacktester:
             max_lookback: int,
             local_data: Optional[str] = None,
     ):
-        if start_date <= end_date or max_lookback < 0:
+        if start_date > end_date or max_lookback < 0:
             raise AttributeError("Initial settings are invalid")
 
         # Initialize Backtester settings
