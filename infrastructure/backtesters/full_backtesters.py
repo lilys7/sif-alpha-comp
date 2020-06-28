@@ -139,12 +139,11 @@ class FullSingleBacktester(FullBacktester):
             self, alpha: AbstractAlpha, use_env_universe: bool = True
     ) -> Tuple[pd.Series, pd.DataFrame]:
         # Initialize alpha settings
-        print('###  Running backtest  ###')
         lookback = alpha.lookback
         alpha_factors = alpha.factor_list
 
         # Check alpha has valid settings
-        if lookback > self.max_lookback or set(alpha_factors).issubset(self.factors):
+        if lookback > self.max_lookback or set(alpha_factors) - set(self.factors):
             raise Exception("Alpha settings not compatible with backtest environment.")
 
         # Get the universes for this alpha and create count structure for updating the universe
@@ -165,7 +164,7 @@ class FullSingleBacktester(FullBacktester):
         returns = pd.Series(index=self.trading_days)
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
         alpha_data = self.partition_universe(
-            current_universe, alpha_factors, lookback
+            self.data, current_universe, alpha_factors
         )  # Starting data
         logging.info("Backtesting")
         for i, day in tqdm(enumerate(self.trading_days)):
