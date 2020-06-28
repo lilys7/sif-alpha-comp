@@ -194,7 +194,7 @@ class AbstractBacktester:
         raise NotImplementedError('Class inheriting from Backtester must implement backtest method')
 
     def gridsearch(
-            self, alpha_mod, param_grid: Dict[str: List[Any]], score='return'
+            self, alpha_mod, param_grid: Dict[str, List[Any]], score='return'
     ) -> Dict[str, Any]:
         params = param_grid.keys()
         options = param_grid.values()
