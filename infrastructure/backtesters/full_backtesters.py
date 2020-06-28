@@ -1,7 +1,9 @@
+import logging
 from typing import List, Optional, Tuple, Union, Dict, Any
 
 import numpy as np
 import pandas as pd
+from tqdm import tqdm
 
 from configs import config
 from configs.config import DataStruct, Date
@@ -27,13 +29,17 @@ class FullBacktester(AbstractBacktester):
         super(FullBacktester, self).__init__(
             start_date, end_date, universe_rebalance_dates, max_lookback, local_data=local_data
         )
+        logging.info('Initializing full backtester settings')
         self.universe_size = universe_size
         self.factors = factors
 
         if local_data is not None:
+            logging.info('Loading data and universes from local data')
             self.data, self.universes = self.loaded_data
         else:
+            logging.info('Getting universes from api')
             self.universes = self.get_universes(self.universe_size)
+            logging.info('Getting data')
             self.data = self.get_data()
 
     def get_settings(self) -> Dict[str, Any]:
@@ -78,14 +84,14 @@ class FullBacktester(AbstractBacktester):
         tickers = np.unique(self.universes.values.flatten()).tolist()
         tables = config.table_columns
         # Must pull data + max_lookback data points so full backtest can be conducted out of sample
-        print('Getting buffered start date...')
+        logging.info('Finding buffered start from api')
         buffered_start_date = su.trading_days_to_date(
             self.start_date, self.max_lookback, lookback=True
         )
 
         # Loads all factors from each data table for required date range
         # using settings defined in config.py
-        print('Loading fundamental data...')
+        logging.info('Loading fundamental filled data')
         fund_data = su.get_fundamental_filled(
             tickers,
             buffered_start_date,
@@ -93,21 +99,21 @@ class FullBacktester(AbstractBacktester):
             list(set(self.factors).intersection(set(tables['fundamental']))),
             dates=self.trading_days,
         )
-        print('Loading equity data...')
+        logging.info('Loading daily equity data')
         equity_data = su.get_equity_data(
             tickers,
             buffered_start_date,
             self.end_date,
             list(set(self.factors).intersection(set(tables['equity']))),
         )
-        print('Loading metadata...')
+        logging.info('Loading metadata')
         metadata = su.get_metadata(
             tickers, list(set(self.factors).intersection(set(tables['metadata'])))
         )
         metadata.index = metadata['ticker']  # make the ticker the index for the metadata
         metadata.drop('ticker', axis=1, inplace=True)
 
-        print('Creating data dictionary...')
+        logging.info('Creating data structure')
         # Combine all dictionaries
         data = {}
         data.update(fund_data)
@@ -122,6 +128,7 @@ class FullBacktester(AbstractBacktester):
                 )
             )
 
+        logging.info('Calculating return dataframe')
         data['ret'] = data['close'].pct_change()  # compute returns to use later
 
         return data
@@ -141,10 +148,15 @@ class FullSingleBacktester(FullBacktester):
             raise Exception("Alpha settings not compatible with backtest environment.")
 
         # Get the universes for this alpha and create count structure for updating the universe
-        print('Getting universes for alpha...')
         if use_env_universe or self.universe_size == alpha.universe_size:
+            logging.info('Using environment universe')
             universes = self.universes
         else:
+            logging.info('Getting alpha universes from api')
+            logging.warning(f"Loading alpha universe slows down overall backtest. Consider "
+                            f"setting backtest environment to use the same universe.\nBacktest"
+                            f" Universe Size: {self.universe_size}\nAlpha Universe Size: "
+                            f"{alpha.universe_size}")
             universes = self.get_universes(alpha.universe_size)
         unique_tickers = np.unique(universes.values.flatten())
         current_universe = universes.loc[self.start_date]
@@ -155,9 +167,12 @@ class FullSingleBacktester(FullBacktester):
         alpha_data = self.partition_universe(
             current_universe, alpha_factors, lookback
         )  # Starting data
-        for i, day in enumerate(self.trading_days):
+        logging.info("Backtesting")
+        for i, day in tqdm(enumerate(self.trading_days)):
+            logging.info(f"{i}: {day}")
             # Rebalance
             if len(rebalance_dates) > 0 and day > rebalance_dates[0]:
+                logging.info('Rebalancing universe')
                 while len(rebalance_dates) > 0 and day > rebalance_dates[0]:
                     rebalance_day = rebalance_dates.pop(0)
 
@@ -168,10 +183,13 @@ class FullSingleBacktester(FullBacktester):
 
             # Get data needed for today's computation
             daily_data = AbstractBacktester.partition_daily(alpha_data, i, lookback)
+            logging.info('Calculating holdings')
             holdings = alpha.generate_day(lookback, daily_data)
+            logging.info('Holdings calculated')
 
             # compute returns using current_universe, store returns
             # TODO: CHECK INDEX!
+            logging.info('Calculating daily return')
             return_data = self.data['ret'][current_universe].loc[day].values
             ret = (return_data * holdings).sum()
             holdings_df.loc[day, current_universe] = holdings

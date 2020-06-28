@@ -1,9 +1,12 @@
 import datetime
 import functools
+import logging
+import itertools
 from typing import List, Tuple, Union, Optional, Dict, Any
 
 import numpy as np
 import pandas as pd
+from tqdm import tqdm
 
 from configs import config
 from configs.config import DataStruct, Date
@@ -20,22 +23,24 @@ class AbstractBacktester:
             max_lookback: int,
             local_data: Optional[str] = None,
     ):
-        if start_date > end_date or max_lookback < 0:
+        if start_date >= end_date or max_lookback < 0:
             raise AttributeError("Initial settings are invalid")
 
         # Initialize Backtester settings
+        logging.info('Initializing abstract settings')
         self.start_date = start_date
         self.end_date = end_date
         self.universe_rebalance_dates = universe_rebalance_dates
         self.max_lookback = max_lookback
 
         if local_data is not None:
+            logging.info('Processing local data in abstract')
             if not isinstance(local_data, (Tuple, List)):
                 raise EnvironmentError("Error loading local data. Local data must be a tuple or "
                                        "list. Check documentation for additional details")
             self.trading_days, *self.loaded_data = local_data
         else:
-            print("Getting trading days...")
+            logging.info('Getting trading days from api')
             self.trading_days = su.get_trading_days(self.start_date, self.end_date)
 
     @functools.cached_property  # defines self.all_dates as the return value from below
@@ -147,7 +152,9 @@ class AbstractBacktester:
         Returns:
             backtester object with preloaded data
         """
+        logging.info('Loading data from local')
         settings, *data = tuple(np.load(file, allow_pickle=True))
+        logging.info('Creating backtester object from local data')
         backtester = cls(**settings, local_data=data)
         return backtester
 
@@ -176,10 +183,34 @@ class AbstractBacktester:
         Returns:
             0 on success, throws error otherwise
         """
+        logging.info(f"Saving backtester to local: {file_path}")
         np.save(file_path, (self.get_settings(), self.trading_days))
+        logging.info(f"Backtester succesfully saved to: {file_path}")
         return 0
 
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
     ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
         raise NotImplementedError('Class inheriting from Backtester must implement backtest method')
+
+    def gridsearch(
+            self, alpha_mod, param_grid: Dict[str: List[Any]], score='return'
+    ) -> Dict[str, Any]:
+        params = param_grid.keys()
+        options = param_grid.values()
+        grid_iter = itertools.product(*options)
+        logging.info('Creating grids')
+        grids = [dict(zip(params, i)) for i in grid_iter]
+
+        scores = []
+        for grid in tqdm(grids):
+            logging.info(f"Getting score for grid: {grid}")
+            alpha = alpha_mod(**grid)
+            ret, holdings = self.backtest(alpha)
+            logging.info(f"Calculating score with: {score}")
+            if score == 'return':
+                scores.append((grid, ret.sum()))
+            else:
+                raise AttributeError(f"Scoring function: {score} has not yet been implemented")
+
+        return max(scores, key=lambda x: x[1])[0]

@@ -1,6 +1,8 @@
 import os
+import datetime
 from typing import List, Dict, Any
 
+import pytest
 import numpy as np
 import pandas as pd
 
@@ -21,7 +23,20 @@ def test_initializer(ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any])
 
 
 def test_initial_errors():
-    pass
+    bad_dates = {'start_date': datetime.datetime(2018, 12, 31),
+                 'end_date': datetime.datetime(2018, 1, 1),
+                 'universe_rebalance_dates': [(1, 1)],
+                 'max_lookback': 50}
+    bad_lookback = {'start_date': datetime.datetime(2018, 1, 1),
+                    'end_date': datetime.datetime(2018, 12, 31),
+                    'universe_rebalance_dates': [(1, 1)],
+                    'max_lookback': -50}
+
+    with pytest.raises(AttributeError):
+        ab.AbstractBacktester(**bad_dates)
+
+    with pytest.raises(AttributeError):
+        ab.AbstractBacktester(**bad_lookback)
 
 
 def test_get_settings(ab_settings1: Dict[str, Any], ab_backtester: ab.AbstractBacktester):
