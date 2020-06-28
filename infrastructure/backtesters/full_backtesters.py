@@ -135,18 +135,6 @@ class FullBacktester(AbstractBacktester):
 
         return data
 
-    def partition_daily(self, data, day, lookback):
-        output = {}
-        for factor, data in data.items():
-            if factor in config.table_columns['metadata']:
-                # No additional slicing is needed for metadata as it is static data
-                output[factor] = data
-            else:
-                # Selects the data from [today - lookback, today] inclusive (length = lookback + 1)
-                data = data[self.max_lookback - lookback:]
-                output[factor] = data[day: day + lookback + 1]  # TODO: Triple check indexes
-        return output
-
 
 class FullSingleBacktester(FullBacktester):
     def backtest(
@@ -195,9 +183,10 @@ class FullSingleBacktester(FullBacktester):
                 )
 
             # Get data needed for today's computation
-            daily_data = self.partition_daily(alpha_data, i, lookback)
+            day_index = self.data['ret'].index.get_loc(day)
+            daily_data = self.partition_daily(alpha_data, day_index, lookback)
             logging.info('Calculating holdings')
-            holdings = alpha.generate_day(lookback, daily_data)
+            holdings = alpha.generate_day(lookback - 1, daily_data)
             logging.info('Holdings calculated')
 
             # compute returns using current_universe, store returns
