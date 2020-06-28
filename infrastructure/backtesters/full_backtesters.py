@@ -88,6 +88,8 @@ class FullBacktester(AbstractBacktester):
         buffered_start_date = su.trading_days_to_date(
             self.start_date, self.max_lookback, lookback=True
         )
+        buffered_trading_days = su.get_trading_days(buffered_start_date, self.start_date)
+        buffered_trading_days = pd.Series(buffered_trading_days.append(self.trading_days).unique())
 
         # Loads all factors from each data table for required date range
         # using settings defined in config.py
@@ -97,7 +99,7 @@ class FullBacktester(AbstractBacktester):
             buffered_start_date,
             self.end_date,
             list(set(self.factors).intersection(set(tables['fundamental']))),
-            dates=self.trading_days,
+            dates=buffered_trading_days,
         )
         logging.info('Loading daily equity data')
         equity_data = su.get_equity_data(
@@ -132,6 +134,18 @@ class FullBacktester(AbstractBacktester):
         data['ret'] = data['close'].pct_change()  # compute returns to use later
 
         return data
+
+    def partition_daily(self, data, day, lookback):
+        output = {}
+        for factor, data in data.items():
+            if factor in config.table_columns['metadata']:
+                # No additional slicing is needed for metadata as it is static data
+                output[factor] = data
+            else:
+                # Selects the data from [today - lookback, today] inclusive (length = lookback + 1)
+                data = data[self.max_lookback - lookback:]
+                output[factor] = data[day: day + lookback + 1]  # TODO: Triple check indexes
+        return output
 
 
 class FullSingleBacktester(FullBacktester):
@@ -181,7 +195,7 @@ class FullSingleBacktester(FullBacktester):
                 )
 
             # Get data needed for today's computation
-            daily_data = AbstractBacktester.partition_daily(alpha_data, i, lookback)
+            daily_data = self.partition_daily(alpha_data, i, lookback)
             logging.info('Calculating holdings')
             holdings = alpha.generate_day(lookback, daily_data)
             logging.info('Holdings calculated')
