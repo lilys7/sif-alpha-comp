@@ -1,8 +1,8 @@
 import datetime
 import functools
-import logging
 import itertools
-from typing import List, Tuple, Union, Optional, Dict, Any
+import logging
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -121,24 +121,6 @@ class AbstractBacktester:
                 output[factor] = df[day - lookback : day]  # TODO: Triple check indexes
         return output
 
-    @staticmethod
-    def update_rebalance_dates(
-            rebalance_dates: np.ndarray, day: Date
-    ) -> Tuple[Optional[Date], np.ndarray]:
-        if rebalance_dates.size > 0 and day >= rebalance_dates[0]:
-            # Get the difference in rebalance dates to current day
-            date_diff = rebalance_dates - day.to_pydatetime()
-            past_dates = rebalance_dates[
-                date_diff <= datetime.timedelta(0)
-            ]  # Only select present or past days
-            new_date = past_dates[-1]
-            rebalance_dates = rebalance_dates[
-                date_diff > datetime.timedelta(0)
-            ]  # Shrink rebalance dates
-            return new_date, rebalance_dates
-        else:
-            return None, rebalance_dates
-
     @classmethod
     def from_local(cls, file: str) -> 'AbstractBacktester':
         """Loads backtester object using locally saved data
@@ -190,27 +172,47 @@ class AbstractBacktester:
 
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
-    ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
+    ) -> Union[Tuple[pd.Series, pd.DataFrame], Tuple[pd.DataFrame, List[pd.DataFrame]]]:
         raise NotImplementedError('Class inheriting from Backtester must implement backtest method')
 
     def gridsearch(
-            self, alpha_mod, param_grid: Dict[str, List[Any]], score='return'
+            self, alpha_mod,
+            param_grid: Dict[str, List[Any]],
+            score: Union[str, Callable] = 'return'
     ) -> Dict[str, Any]:
+        """Performs exhaustive search over given parameters to find the best Alpha as evaluated
+        by the score parameter
+
+        Args:
+            alpha_mod: Uninitialized alpha class
+            param_grid: dictionary of parameters and lists of options
+            score: scoring function for evaluation. Can specify string or pass custom callable func.
+                   Currently supports:
+                       'return': highest cumulative return
+
+        Returns:
+            Dictionary of parameters with single values corresponding to best parameters
+        """
         params = param_grid.keys()
         options = param_grid.values()
         grid_iter = itertools.product(*options)
-        logging.info('Creating grids')
+
+        logging.info('Creating alphas')
         grids = [dict(zip(params, i)) for i in grid_iter]
+        alphas = [alpha_mod(**grid) for grid in grids]
 
-        scores = []
-        for grid in tqdm(grids):
-            logging.info(f"Getting score for grid: {grid}")
-            alpha = alpha_mod(**grid)
-            ret, holdings = self.backtest(alpha)
-            logging.info(f"Calculating score with: {score}")
-            if score == 'return':
-                scores.append((grid, ret.sum()))
+        logging.info('Getting returns and holdings for alphas')
+        returns, holdings = self.backtest(alphas)
+
+        if isinstance(score, str):
+            if score.casefold() == 'return':
+                best = np.argmax(returns.sum().values)
+                return grids[int(best)]
             else:
-                raise AttributeError(f"Scoring function: {score} has not yet been implemented")
-
-        return max(scores, key=lambda x: x[1])[0]
+                raise NotImplementedError("score paramater currently only supports 'return'")
+        elif callable(score):
+            best = score(returns, holdings)
+            return grids[best]
+        else:
+            raise AttributeError(f"score parameter must be string or callable, got {type(score)}. "
+                                 f"Check documentation for additional details")

@@ -1,5 +1,5 @@
 import logging
-from typing import List, Optional, Tuple, Union, Dict, Any
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -201,7 +201,88 @@ class FullSingleBacktester(FullBacktester):
 
 
 class FullMultipleBacktester(FullBacktester):
+    def single_backtest(
+            self, alpha: AbstractAlpha, use_env_universe: bool = True
+    ) -> Tuple[pd.Series, pd.DataFrame]:
+        # Initialize alpha settings
+        lookback = alpha.lookback
+        alpha_factors = alpha.factor_list
+
+        # Check alpha has valid settings
+        if lookback > self.max_lookback or set(alpha_factors) - set(self.factors):
+            raise Exception("Alpha settings not compatible with backtest environment.")
+
+        # Get the universes for this alpha and create count structure for updating the universe
+        if use_env_universe or self.universe_size == alpha.universe_size:
+            logging.info('Using environment universe')
+            universes = self.universes
+        else:
+            logging.info('Getting alpha universes from api')
+            logging.warning(f"Loading alpha universe slows down overall backtest. Consider "
+                            f"setting backtest environment to use the same universe.\nBacktest"
+                            f" Universe Size: {self.universe_size}\nAlpha Universe Size: "
+                            f"{alpha.universe_size}")
+            universes = self.get_universes(alpha.universe_size)
+        unique_tickers = np.unique(universes.values.flatten())
+        current_universe = universes.loc[self.start_date]
+        rebalance_dates = list(self.all_rebalance_dates[1:]).copy()
+
+        returns = pd.Series(index=self.trading_days)
+        holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
+        alpha_data = self.partition_universe(
+            self.data, current_universe, alpha_factors
+        )  # Starting data
+        logging.info("Backtesting")
+        for i, day in tqdm(enumerate(self.trading_days)):
+            logging.info(f"{i}: {day}")
+            # Rebalance
+            if len(rebalance_dates) > 0 and day > rebalance_dates[0]:
+                logging.info('Rebalancing universe')
+                while len(rebalance_dates) > 0 and day > rebalance_dates[0]:
+                    rebalance_day = rebalance_dates.pop(0)
+
+                current_universe = universes.loc[rebalance_day]
+                alpha_data = AbstractBacktester.partition_universe(
+                    self.data, current_universe, alpha_factors
+                )
+
+            # Get data needed for today's computation
+            day_index = self.data['ret'].index.get_loc(day)
+            daily_data = self.partition_daily(alpha_data, day_index, lookback)
+            logging.info('Calculating holdings')
+            holdings = alpha.generate_day(lookback - 1, daily_data)
+            logging.info('Holdings calculated')
+
+            # compute returns using current_universe, store returns
+            # TODO: CHECK INDEX!
+            logging.info('Calculating daily return')
+            return_data = self.data['ret'][current_universe].loc[day].values
+            ret = (return_data * holdings).sum()
+            holdings_df.loc[day, current_universe] = holdings
+            returns.loc[day] = ret
+
+        return returns, holdings_df
+
     def backtest(
-            self, alpha: List[AbstractAlpha], use_env_universe: bool = False
-    ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-        raise NotImplementedError('Full Multiple Backtest has not yet been implemented.')
+            self, alpha: List[AbstractAlpha],
+            use_env_universe: bool = True,
+            names: Optional[List[str]] = None
+    ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+        logging.info('Getting names for alpha objects')
+        if names is None:
+            names = [a.name for a in alpha]
+            if len(set(names)) != len(names):
+                names = list(range(len(alpha)))
+        else:
+            if len(names) != len(alpha):
+                raise AttributeError("Length of given alpha names does not match number of alphas")
+
+        returns = pd.DataFrame(index=self.trading_days, columns=names)
+        holdings = []
+        for name, a in tqdm(zip(names, alpha)):
+            logging.info(f"Backtesting alpha: {name}")
+            ret, hold = self.single_backtest(a, use_env_universe=use_env_universe)
+            returns[name] = ret
+            holdings.append(hold)
+
+        return returns, holdings
