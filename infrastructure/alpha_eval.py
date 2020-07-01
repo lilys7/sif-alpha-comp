@@ -115,21 +115,24 @@ class ParamSearch:
                                      f"string or already existing callable.")
         return out
 
-    def exhaustive_search(self):
+    def exhaustive_search(self, **bt_params):
         """
         Performs exhaustive search across all grid combinations
+
+        Args:
+            bt_params: additional parameters to be used in backtest
         """
-        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(self.alphas)
+        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(self.alphas, **bt_params)
         scores = self.scorer(self.alpha_returns, self.alpha_holdings)
         self._update_results(scores, self.grids)
 
-    def random_search(self, n_iter: int, seed: Optional[int] = None):
+    def random_search(self, n_iter: int, seed: Optional[int] = None, **bt_params):
         """Selects a random subset of grid settings to perform parameter search on
 
         Args:
             n_iter: number of grids/alphas to use in search
             seed: If seed is set, this method will have reproducible results
-
+            bt_params: additional parameters to be used in backtest
         Returns:
 
         """
@@ -140,7 +143,9 @@ class ParamSearch:
         sample_alphas = [self.alphas[i] for i in sample]
         sample_grids = [self.grids[i] for i in sample]
 
-        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(sample_alphas)
+        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(
+            sample_alphas, **bt_params
+        )
         scores = self.scorer(self.alpha_returns, self.alpha_holdings)
         self._update_results(scores, sample_grids)
 
