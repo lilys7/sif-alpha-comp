@@ -274,8 +274,9 @@ class FullMultipleBacktester(FullBacktester):
             if len(set(names)) != len(names):
                 names = list(range(len(alpha)))
         else:
-            if len(names) != len(alpha):
-                raise AttributeError("Length of given alpha names does not match number of alphas")
+            if len(set(names)) != len(alpha):
+                raise AttributeError("Length of given alpha names does not match number of alphas "
+                                     "or names are not unique")
 
         returns = pd.DataFrame(index=self.trading_days, columns=names)
         holdings = []
