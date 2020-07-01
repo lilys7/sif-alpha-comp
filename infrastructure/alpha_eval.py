@@ -81,7 +81,7 @@ class ParamSearch:
         self.best_alpha = None
 
     @staticmethod
-    def create_weighted_eval(score_dict: Dict[Callable: float]):
+    def create_weighted_eval(score_dict: Dict[Callable, float]):
         total_weight = sum(score_dict.values())
 
         def weighted_eval(returns, holdings):
