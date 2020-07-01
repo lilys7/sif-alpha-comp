@@ -1,4 +1,4 @@
-from typing import List, Dict, Union, Any, Callable
+from typing import List, Dict, Union, Optional, Any, Callable
 import logging
 import itertools
 
@@ -8,21 +8,43 @@ import pandas as pd
 from infrastructure.backtesters import abstractbacktester as ab
 
 
-class GridSearch:
+def returns_eval(returns: pd.DataFrame, holdings: List[pd.DataFrame]) -> List:
+    """Scores backtest results by their cumulative return over the time period
+
+    Args:
+        returns: returns from MultipleBacktester results
+        holdings: holdings from MultipleBacktester results
+
+    Returns:
+        list of cumulative returns for each alpha backtested
+    """
+    scores = returns.sum().values
+    return scores
+
+
+EVAL_FUNCS = {'return': returns_eval}
+
+
+class ParamSearch:
+
     def __init__(
             self,
             backtester: ab.AbstractBacktester,
             alpha_mod,
             param_grid: Dict[str, List[Any]],
-            score: Union[str, Callable] = 'return'
+            score: Union[str, Callable, Dict[Union[str, Callable], float]] = 'return'
     ):
-        """Performs exhaustive search over given parameters to find the best Alpha as evaluated
+        """Performs search over given parameters to find the best Alpha as evaluated
         by the score parameter
 
         Args:
             alpha_mod: Uninitialized alpha class
             param_grid: dictionary of parameters and lists of options
-            score: scoring function for evaluation. Can specify string or pass custom callable func.
+            score: scoring function for evaluation. Can specify string or pass custom callable
+                   function that takes MultipleBacktester returns and holdings as parameters
+                   respectively and returns list of scores. Additionally a Dictionary of
+                   str/callables with weights can be passed to use a weighted score, using multiple
+                   different scoring methods
                    Currently supports:
                        'return': highest cumulative return
 
@@ -34,39 +56,106 @@ class GridSearch:
 
         params = param_grid.keys()
         options = param_grid.values()
-        grid_iter = itertools.product(*options)
-        self.grids = [dict(zip(params, i)) for i in grid_iter]
+        grid_iter = itertools.product(*options)  # Get parameter combinations
+        self.grids = [dict(zip(params, i)) for i in grid_iter]  # Create settings kwargs
         self.alphas = [alpha_mod(**grid) for grid in self.grids]
 
         if isinstance(score, str):
             if score.casefold() == 'return':
-                self.scorer = GridSearch.returns_eval
+                self.scorer = returns_eval
             else:
                 raise NotImplementedError("score paramater currently only supports 'return'")
         elif callable(score):
             self.scorer = score
+        elif isinstance(score, dict):
+            mapped_scorers = ParamSearch.map_score_dict(score)
+            self.scorer = ParamSearch.create_weighted_eval(mapped_scorers)
         else:
             raise AttributeError(f"score parameter must be string or callable, got {type(score)}. "
                                  f"Check documentation for additional details")
 
-        self.grid_results = None
+        self.alpha_returns, self.alpha_holdings = None, None
+        self.param_results = None
+        self.best_index = None
         self.best_param = None
         self.best_alpha = None
 
     @staticmethod
-    def returns_eval(returns: pd.DataFrame, holdings: List[pd.DataFrame]) -> List:
-        scores = returns.sum().values
-        return scores
+    def create_weighted_eval(score_dict: Dict[Callable: float]):
+        total_weight = sum(score_dict.values())
 
-    def eval(self):
-        logging.info('Getting returns and holdings for alphas')
-        returns, holdings = self.backtester.backtest(self.alphas)
-        scores = self.scorer(returns, holdings)
-        best = int(np.argmax(scores))
-        self.best_param = self.grids[best]
+        def weighted_eval(returns, holdings):
+            total_score = np.sum(
+                [weight * func(returns, holdings) for func, weight in score_dict.items()],
+                axis=0
+            )
+            weighted_score = total_score / total_weight
+            return weighted_score
+
+        return weighted_eval
+
+    @staticmethod
+    def map_score_str(score_str: str):
+        try:
+            return EVAL_FUNCS[score_str.casefold()]
+        except KeyError:
+            raise AttributeError(f"{score_str} is not a supported scorer. The current supported"
+                                 f" scorers are: {EVAL_FUNCS.keys()}")
+
+    @staticmethod
+    def map_score_dict(score_dict: Dict[Union[str, Callable], float]):
+        out = {}
+        for func, val in score_dict.items():
+            if isinstance(func, str):
+                out[ParamSearch.map_score_str(func)] = val
+            elif callable(func):
+                out[func] = val
+            else:
+                raise AttributeError(f"Cannot map {type(func)} to scorer. Must be a "
+                                     f"string or already existing callable.")
+        return out
+
+    def exhaustive_search(self):
+        """
+        Performs exhaustive search across all grid combinations
+        """
+        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(self.alphas)
+        scores = self.scorer(self.alpha_returns, self.alpha_holdings)
+        self._update_results(scores, self.grids)
+
+    def random_search(self, n_iter: int, seed: Optional[int] = None):
+        """Selects a random subset of grid settings to perform parameter search on
+
+        Args:
+            n_iter: number of grids/alphas to use in search
+            seed: If seed is set, this method will have reproducible results
+
+        Returns:
+
+        """
+        if seed:
+            np.random.seed(seed)
+
+        sample = np.random.choice(range(len(self.alphas)), n_iter, replace=False)
+        sample_alphas = [self.alphas[i] for i in sample]
+        sample_grids = [self.grids[i] for i in sample]
+
+        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(sample_alphas)
+        scores = self.scorer(self.alpha_returns, self.alpha_holdings)
+        self._update_results(scores, sample_grids)
+
+    def _update_results(self, scores: List[float], grids: List[Dict[str, Any]]):
+        """Updates instance variables from the most recent parameter search call
+
+        Args:
+            scores: The score values from the parameter search
+            grids: The grid settings used in the parameter search
+        """
+        self.best_index = int(np.argmax(scores))
+        self.best_param = grids[self.best_index]
         self.best_alpha = self.alpha_mod(**self.best_param)
 
-        self.grid_results = pd.DataFrame(self.grids)
-        self.grid_results.columns = [f"param_{param}" for param in self.grid_results.columns]
-        self.grid_results['params'] = self.grids
-        self.grid_results['score'] = scores
+        self.param_results = pd.DataFrame(grids)
+        self.param_results.columns = [f"param_{param}" for param in self.param_results.columns]
+        self.param_results['params'] = grids
+        self.param_results['scores'] = scores
