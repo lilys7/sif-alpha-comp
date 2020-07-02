@@ -5,7 +5,14 @@ class AbstractAlpha:
         :param factor_list: (list) of factor names used in alpha computation
         :param universe_size: (int) number of tickers in the universe
         """
-        pass
+        # Required variables for AbstractAlpha
+        self.name = None
+        self.lookback = None
+        self.universe_size = None
+        self.factor_list = None
+        
+        # Variables needed for helper functions
+        self.holdings_lock = None
 
     def generate_day(self, day, data):
         """
@@ -17,3 +24,15 @@ class AbstractAlpha:
         :return: A universe_size x 1 vector of holdings
         """
         raise NotImplementedError
+
+    def lock_holdings(self, n):
+        if self.holdings_lock is None:
+            self.holdings_lock = n-1
+            return True
+
+        if self.holdings_lock == 0:
+            self.holdings_lock = n-1
+            return True
+        else:
+            self.holdings_lock -= 1
+            return False
