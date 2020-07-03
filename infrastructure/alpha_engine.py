@@ -7,7 +7,7 @@ import pathlib
 import pandas as pd
 from siftools import abstractalpha
 
-from backtesters import abstractbacktester
+from infrastructure.backtesters import abstractbacktester
 
 
 def update_all_alphas(dir, backtester):
