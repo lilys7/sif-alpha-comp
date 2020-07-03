@@ -138,7 +138,7 @@ class FullBacktester(AbstractBacktester):
 
 class FullSingleBacktester(FullBacktester):
     def backtest(
-            self, alpha: AbstractAlpha, use_env_universe: bool = True
+            self, alpha: AbstractAlpha, use_env_universe: bool = True, progress_bar: bool = True
     ) -> Tuple[pd.Series, pd.DataFrame]:
         # Initialize alpha settings
         lookback = alpha.lookback
@@ -169,7 +169,7 @@ class FullSingleBacktester(FullBacktester):
             self.data, current_universe, alpha_factors
         )  # Starting data
         logging.info("Backtesting")
-        for i, day in tqdm(enumerate(self.trading_days)):
+        for i, day in tqdm(enumerate(self.trading_days), disable=not progress_bar):
             logging.info(f"{i}: {day}")
             # Rebalance
             if len(rebalance_dates) > 0 and day > rebalance_dates[0]:
@@ -204,7 +204,8 @@ class FullMultipleBacktester(FullSingleBacktester):
     def backtest(
             self, alpha: List[AbstractAlpha],
             use_env_universe: bool = True,
-            names: Optional[List[str]] = None
+            progress_bar: bool = True,
+            names: Optional[List[str]] = None,
     ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
         logging.info('Getting names for alpha objects')
         if names is None:
@@ -218,9 +219,9 @@ class FullMultipleBacktester(FullSingleBacktester):
 
         returns = pd.DataFrame(index=self.trading_days, columns=names)
         holdings = []
-        for name, a in tqdm(zip(names, alpha)):
+        for name, a in tqdm(zip(names, alpha), disable=not progress_bar):
             logging.info(f"Backtesting alpha: {name}")
-            ret, hold = super().backtest(a, use_env_universe=use_env_universe)
+            ret, hold = super().backtest(a, use_env_universe=use_env_universe, progress_bar=False)
             returns[name] = ret
             holdings.append(hold)
 
