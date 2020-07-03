@@ -747,3 +747,70 @@ def group_winsorize(
         1 x n numpy array with values winsorized within groups
     """
     return group_func(arr, group, winsorize, limits=limits, method=method)
+
+
+class RollingWindow:
+    """Creates memory efficient emulation of rolling window for
+     numpy arrays or pandas series/dataframes"""
+
+    def __init__(self, arr, window, axis=0):
+        """Initializes rolling window object
+
+        Args:
+            arr: Given data to create rolling window for
+            window: size of rolling window
+            aixs: axis to roll over
+        """
+        if not isinstance(arr, (np.ndarray, pd.Series, pd.DataFrame)):
+            raise AttributeError("RollingWindow only supports numpy arrays, pandas series, or"
+                                 f"pandas dataframes, got {type(arr)}")
+        if axis >= len(arr.shape):
+            raise IndexError(f"Axis out of bounds for {type(arr)} with shape {arr.shape}")
+        if window > arr.shape[axis]:
+            raise AttributeError(f"Window size is greater axis size for axis {axis} "
+                                 f"with size {arr.shape[axis]}")
+        self.arr = arr
+        self.window = window
+        self.axis = axis
+
+        # Create array of slices equal to each respective axis
+        self.slices = [slice(0, self.arr.shape[i]) for i in range(self.arr.ndim)]
+
+    def __getitem__(self, key):
+        """Overrides basic indexing to emulate rolling window
+
+        Args:
+            key: integer representing index of window
+
+        Returns:
+            type(self.arr) with size of window
+        """
+        if not isinstance(key, int):
+            raise ValueError("RollingWindow only supports integer slicing")
+        if key >= len(self):
+            raise IndexError(
+                f"index {key} is out of bounds for axis {self.axis} with size {len(self)}")
+
+        # Update appropriate slice corresponding to selected axis with key and window size
+        self.slices[self.axis] = slice(key, key + self.window)
+        if isinstance(self.arr, np.ndarray):
+            return self.arr[tuple(self.slices)]
+        elif isinstance(self.arr, (pd.DataFrame, pd.Series)):
+            return self.arr.iloc[tuple(self.slices)]
+
+    def __len__(self):
+        """Overrides length method to give number of windows in object"""
+        return self.arr.shape[self.axis] - self.window + 1
+
+    def __iter__(self):
+        self.idx = 0
+        return self
+
+    def __next__(self):
+        """Overrides next method to give the next window in iteration"""
+        if self.idx < len(self):
+            temp = self.__getitem__(self.idx)
+            self.idx += 1
+            return temp
+        else:
+            raise StopIteration
