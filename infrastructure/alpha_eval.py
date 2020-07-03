@@ -61,10 +61,7 @@ class ParamSearch:
         self.alphas = [alpha_mod(**grid) for grid in self.grids]
 
         if isinstance(score, str):
-            if score.casefold() == 'return':
-                self.scorer = returns_eval
-            else:
-                raise NotImplementedError("score paramater currently only supports 'return'")
+            self.scorer = ParamSearch.map_score_str(score)
         elif callable(score):
             self.scorer = score
         elif isinstance(score, dict):
@@ -136,7 +133,7 @@ class ParamSearch:
         Returns:
 
         """
-        if seed:
+        if seed is None:
             np.random.seed(seed)
 
         sample = np.random.choice(range(len(self.alphas)), n_iter, replace=False)
