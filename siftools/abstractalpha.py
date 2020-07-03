@@ -10,7 +10,7 @@ class AbstractAlpha:
         self.lookback = None
         self.universe_size = None
         self.factor_list = None
-        
+
         # Variables needed for helper functions
         self.holdings_lock = None
 
