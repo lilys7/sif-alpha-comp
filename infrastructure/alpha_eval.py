@@ -32,7 +32,8 @@ class ParamSearch:
             backtester: ab.AbstractBacktester,
             alpha_mod,
             param_grid: Dict[str, List[Any]],
-            score: Union[str, Callable, Dict[Union[str, Callable], float]] = 'return'
+            score: Union[str, Callable, Dict[Union[str, Callable], float]] = 'return',
+            processes: Optional[int] = 0
     ):
         """Performs search over given parameters to find the best Alpha as evaluated
         by the score parameter
@@ -53,6 +54,7 @@ class ParamSearch:
         """
         self.backtester = backtester
         self.alpha_mod = alpha_mod
+        self.processes = processes
 
         params = param_grid.keys()
         options = param_grid.values()
@@ -119,7 +121,9 @@ class ParamSearch:
         Args:
             bt_params: additional parameters to be used in backtest
         """
-        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(self.alphas, **bt_params)
+        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(
+            self.alphas, processes=self.processes, **bt_params
+        )
         scores = self.scorer(self.alpha_returns, self.alpha_holdings)
         self._update_results(scores, self.grids)
 
@@ -141,7 +145,7 @@ class ParamSearch:
         sample_grids = [self.grids[i] for i in sample]
 
         self.alpha_returns, self.alpha_holdings = self.backtester.backtest(
-            sample_alphas, **bt_params
+            sample_alphas, processes=self.processes, **bt_params
         )
         scores = self.scorer(self.alpha_returns, self.alpha_holdings)
         self._update_results(scores, sample_grids)

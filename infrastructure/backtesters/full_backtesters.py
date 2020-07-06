@@ -1,4 +1,6 @@
 import logging
+import multiprocessing as mp
+from functools import partial
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -201,22 +203,13 @@ class FullSingleBacktester(FullBacktester):
 
 
 class FullMultipleBacktester(FullSingleBacktester):
-    def backtest(
+    def single_backtest(
             self, alpha: List[AbstractAlpha],
             use_env_universe: bool = True,
             progress_bar: bool = True,
             names: Optional[List[str]] = None,
     ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
         logging.info('Getting names for alpha objects')
-        if names is None:
-            names = [a.name for a in alpha]
-            if len(set(names)) != len(names):
-                names = list(range(len(alpha)))
-        else:
-            if len(set(names)) != len(alpha):
-                raise AttributeError("Length of given alpha names does not match number of alphas "
-                                     "or names are not unique")
-
         returns = pd.DataFrame(index=self.trading_days, columns=names)
         holdings = []
         for name, a in tqdm(zip(names, alpha), disable=not progress_bar):
@@ -226,3 +219,60 @@ class FullMultipleBacktester(FullSingleBacktester):
             holdings.append(hold)
 
         return returns, holdings
+
+    def _mp_backtest(self, a, use_env_universe: bool = True):
+        return super().backtest(a, use_env_universe=use_env_universe, progress_bar=False)
+
+    def multi_backtest(
+            self, alpha: List[AbstractAlpha],
+            use_env_universe: bool = True,
+            progress_bar: bool = True,
+            names: Optional[List[str]] = None,
+            processes: int = 0
+    ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+        returns = pd.DataFrame(index=self.trading_days, columns=names)
+        holdings = []
+
+        # Create partial function that only needs alpha parameter
+        logging.info("Creating partial multiprocessing backtest function")
+        bt_func = partial(self._mp_backtest, use_env_universe=use_env_universe)
+
+        logging.info("Running pooled multiprocessing backtest")
+        pool = mp.Pool(processes=processes) if processes != 0 else mp.Pool(processes=mp.cpu_count())
+        results = tqdm(pool.imap(bt_func, alpha), disable=not progress_bar)
+
+        # Process results into output format
+        logging.info("Processing results into output format")
+        for name, (ret, hold) in zip(names, results):
+            returns[name] = ret
+            holdings.append(hold)
+        return returns, holdings
+
+    def backtest(
+            self, alpha: List[AbstractAlpha],
+            use_env_universe: bool = True,
+            progress_bar: bool = True,
+            names: Optional[List[str]] = None,
+            processes: Optional[int] = 0
+    ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+        logging.info('Getting names for alphas')
+        if names is None:
+            names = [a.name for a in alpha]
+            if len(set(names)) != len(names):
+                names = list(range(len(alpha)))
+        else:
+            if len(set(names)) != len(alpha):
+                raise AttributeError("Length of given alpha names does not match number of alphas "
+                                     "or names are not unique")
+        if processes is not None:
+            if processes < 0:
+                raise AttributeError("Number of processes must be a positive number or 0 to use"
+                                      "all available cores!")
+            else:
+                logging.info(f"Running multiprocessing backtest using "
+                             f"{processes if processes else mp.cpu_count()} CPUs")
+                return self.multi_backtest(alpha, use_env_universe, progress_bar, names, processes)
+        else:
+            logging.info('Running backtest with single core')
+            return self.single_backtest(alpha, use_env_universe, progress_bar, names)
+
