@@ -13,6 +13,11 @@ from infrastructure.backtesters.abstractbacktester import AbstractBacktester
 from siftools import sif_utils as su
 from siftools.abstractalpha import AbstractAlpha
 
+logging.basicConfig(
+    format='%(asctime)s.%(msecs)03d (%(levelname)s): %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S',
+)
+
 
 class FullBacktester(AbstractBacktester):
     def __init__(
@@ -25,6 +30,7 @@ class FullBacktester(AbstractBacktester):
             factors: List[str],
             local_data: Optional[str] = None,
     ):
+        # Check invalid parameters specific to FullBacktester
         if universe_size < 1 or not factors:
             raise AttributeError("Initial settings are invalid")
 
@@ -44,7 +50,7 @@ class FullBacktester(AbstractBacktester):
             logging.info('Getting data')
             self.data = self.get_data()
 
-    def get_settings(self) -> Dict[str, Any]:
+    def settings(self) -> Dict[str, Any]:
         """Creates a dictionary with the current backtester's environment settings. Matches keyword
         argument naming schema
 
@@ -67,7 +73,7 @@ class FullBacktester(AbstractBacktester):
         Returns:
             0 on success, throws error otherwise
         """
-        np.save(file_path, (self.get_settings(), self.trading_days, self.data, self.universes))
+        np.save(file_path, (self.settings, self.trading_days, self.data, self.universes))
         return 0
 
     def backtest(

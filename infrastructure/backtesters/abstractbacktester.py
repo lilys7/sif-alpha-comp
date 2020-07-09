@@ -43,6 +43,20 @@ class AbstractBacktester:
             logging.info('Getting trading days from api')
             self.trading_days = su.get_trading_days(self.start_date, self.end_date)
 
+    @property
+    def settings(self) -> Dict[str, Any]:
+        """Creates a dictionary with the current backtester's environment settings. Matches keyword
+        argument naming schema
+
+        Returns:
+            Dictionary of settings and their values
+        """
+        settings = {'start_date': self.start_date,
+                    'end_date': self.end_date,
+                    'universe_rebalance_dates': self.universe_rebalance_dates,
+                    'max_lookback': self.max_lookback}
+        return settings
+
     @functools.cached_property  # defines self.all_dates as the return value from below
     def all_rebalance_dates(self):
         """
@@ -140,19 +154,6 @@ class AbstractBacktester:
         backtester = cls(**settings, local_data=data)
         return backtester
 
-    def get_settings(self) -> Dict[str, Any]:
-        """Creates a dictionary with the current backtester's environment settings. Matches keyword
-        argument naming schema
-
-        Returns:
-            Dictionary of settings and their values
-        """
-        settings = {'start_date': self.start_date,
-                    'end_date': self.end_date,
-                    'universe_rebalance_dates': self.universe_rebalance_dates,
-                    'max_lookback': self.max_lookback}
-        return settings
-
     def save_local(self, file_path: str) -> int:
         """Saves backtester settings and data locally using numpy's save
 
@@ -166,7 +167,7 @@ class AbstractBacktester:
             0 on success, throws error otherwise
         """
         logging.info(f"Saving backtester to local: {file_path}")
-        np.save(file_path, (self.get_settings(), self.trading_days))
+        np.save(file_path, (self.settings, self.trading_days))
         logging.info(f"Backtester succesfully saved to: {file_path}")
         return 0
 

@@ -1,4 +1,4 @@
-from typing import List, Optional, Tuple, Union, Any
+from typing import List, Dict, Optional, Tuple, Union, Any
 
 import numpy as np
 import pandas as pd
@@ -27,6 +27,21 @@ class ChunkedBacktester(AbstractBacktester):
         self.data_reload_freq = data_reload_freq
         self.chunk_start = None
         self.chunk_end = None
+
+    @property
+    def settings(self) -> Dict[str, Any]:
+        """Creates a dictionary with the current backtester's environment settings. Matches keyword
+        argument naming schema
+
+        Returns:
+            Dictionary of settings and their values
+        """
+        settings = {'start_date': self.start_date,
+                    'end_date': self.end_date,
+                    'universe_rebalance_dates': self.universe_rebalance_dates,
+                    'max_lookback': self.max_lookback,
+                    'data_reload_freq': self.data_reload_freq}
+        return settings
 
     @staticmethod
     def get_data_chunk(
