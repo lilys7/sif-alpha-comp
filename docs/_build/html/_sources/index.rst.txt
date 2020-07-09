@@ -1,5 +1,9 @@
-Welcome to SIFProject's documentation!
-======================================
+Welcome to SIF Project's documentation!
+=======================================
+
+.. automodule:: modules
+   :members:
+
 
 .. toctree::
    :maxdepth: 2
