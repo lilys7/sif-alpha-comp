@@ -1,3 +1,5 @@
+"""Includes different class variations of Full backtest type which loads all data into memory
+before performing backtest"""
 import logging
 import multiprocessing as mp
 from functools import partial
@@ -20,6 +22,10 @@ logging.basicConfig(
 
 
 class FullBacktester(AbstractBacktester):
+    """Child of AbstractBacktester which implements functionality for loading all data initially,
+    and then performing the backtest process with all data stored in memory.
+
+    TL;DR Memory expensive, Quick backtest"""
     def __init__(
             self,
             start_date: Date,
@@ -50,6 +56,7 @@ class FullBacktester(AbstractBacktester):
             logging.info('Getting data')
             self.data = self.get_data()
 
+    @property
     def settings(self) -> Dict[str, Any]:
         """Creates a dictionary with the current backtester's environment settings. Matches keyword
         argument naming schema
@@ -145,9 +152,24 @@ class FullBacktester(AbstractBacktester):
 
 
 class FullSingleBacktester(FullBacktester):
+    """Child of FullBacktester which handles backtesting a single alpha per backtest call"""
     def backtest(
             self, alpha: AbstractAlpha, use_env_universe: bool = True, progress_bar: bool = True
     ) -> Tuple[pd.Series, pd.DataFrame]:
+        """Performs backtest process over given environment settings, using the given alpha
+        instance's generate_day() function to compute holdings everyday
+
+        Args:
+            alpha: alpha instance for holdings computation
+            use_env_universe: Default True, will use environment's universe size.
+                              If False, environment will load new universe based on alpha
+                              universe size <warning - requires API call>
+            progress_bar: Default True, if False, progress bar (tqdm) will not be output for day
+                          range of backtest
+
+        Returns:
+            returns and holdings for the given alpha instance over the environment's time range
+        """
         # Initialize alpha settings
         lookback = alpha.lookback
         alpha_factors = alpha.factor_list
@@ -167,10 +189,12 @@ class FullSingleBacktester(FullBacktester):
                             f" Universe Size: {self.universe_size}\nAlpha Universe Size: "
                             f"{alpha.universe_size}")
             universes = self.get_universes(alpha.universe_size)
+        # Get current tickers, universe, and rebalance dates
         unique_tickers = np.unique(universes.values.flatten())
         current_universe = universes.loc[self.start_date]
         rebalance_dates = list(self.all_rebalance_dates[1:]).copy()
 
+        # Create data structures for storing output
         returns = pd.Series(index=self.trading_days)
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
         alpha_data = self.partition_universe(
@@ -199,7 +223,6 @@ class FullSingleBacktester(FullBacktester):
 
             # compute returns using current_universe, store returns
             # TODO: CHECK INDEX!
-            logging.info('Calculating daily return')
             return_data = self.data['ret'][current_universe].loc[day].values
             ret = (return_data * holdings).sum()
             holdings_df.loc[day, current_universe] = holdings
@@ -209,15 +232,34 @@ class FullSingleBacktester(FullBacktester):
 
 
 class FullMultipleBacktester(FullSingleBacktester):
+    """Child of FullSingleBacktester which uses parent backtest function repeatedly to compute
+    backtest results for a list of alphas at once. Also uses multiprocessing to significantly
+    improve the runtime of backtesting multiple alphas."""
     def single_backtest(
             self, alpha: List[AbstractAlpha],
             use_env_universe: bool = True,
             progress_bar: bool = True,
             names: Optional[List[str]] = None,
     ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+        """Performs backtest process over given environment settings, using list of alpha
+        instance's given without using any multiprocessing.
+
+        Args:
+            alpha: list of alpha instances for holdings computation
+            use_env_universe: Default True, will use environment's universe size.
+                              If False, environment will load new universe based on alpha
+                              universe size <warning - requires API call>
+            progress_bar: Default True, if False, progress bar (tqdm) will not be output for
+                          completion of alpha computations
+
+        Returns:
+            returns and holdings for the given alpha instances over the environment's time range
+        """
         logging.info('Getting names for alpha objects')
+        # Create data structure for output
         returns = pd.DataFrame(index=self.trading_days, columns=names)
         holdings = []
+        # Iterate through alphas and compute results sequentially using single backtest function
         for name, a in tqdm(zip(names, alpha), disable=not progress_bar):
             logging.info(f"Backtesting alpha: {name}")
             ret, hold = super().backtest(a, use_env_universe=use_env_universe, progress_bar=False)
@@ -227,6 +269,14 @@ class FullMultipleBacktester(FullSingleBacktester):
         return returns, holdings
 
     def _mp_backtest(self, a, use_env_universe: bool = True):
+        """Private function needed because of multiprocessing not supporting lambda functions
+        Args:
+            a: alpha instance
+            use_env_universe: use_env_universe parameter used in passthrough to parent backtest
+
+        Returns:
+            Results of single alpha backtest
+        """
         return super().backtest(a, use_env_universe=use_env_universe, progress_bar=False)
 
     def multi_backtest(
@@ -236,11 +286,27 @@ class FullMultipleBacktester(FullSingleBacktester):
             names: Optional[List[str]] = None,
             processes: int = 0
     ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+        """Uses multiprocessing to backtest a list of alpha instance's given the environment's
+        settings and the number of processes given
+
+        Args:
+            alpha: list of alpha instances for holdings computation
+            use_env_universe: Default True, will use environment's universe size.
+                              If False, environment will load new universe based on alpha
+                              universe size <warning - requires API call>
+            progress_bar: Default True, if False, progress bar (tqdm) will not be output for
+                          completion of alpha computations
+            names: names to label returns for alpha instances
+            processes: number of CPUs to use for multiprocessing
+                       Default 0, uses as many as available
+
+        Returns:
+            returns and holdings for the given alpha instances over the environment's time range
+        """
         returns = pd.DataFrame(index=self.trading_days, columns=names)
         holdings = []
 
         # Create partial function that only needs alpha parameter
-        logging.info("Creating partial multiprocessing backtest function")
         bt_func = partial(self._mp_backtest, use_env_universe=use_env_universe)
 
         logging.info("Running pooled multiprocessing backtest")
@@ -252,6 +318,7 @@ class FullMultipleBacktester(FullSingleBacktester):
         for name, (ret, hold) in zip(names, results):
             returns[name] = ret
             holdings.append(hold)
+
         return returns, holdings
 
     def backtest(
@@ -261,9 +328,28 @@ class FullMultipleBacktester(FullSingleBacktester):
             names: Optional[List[str]] = None,
             processes: Optional[int] = 0
     ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+        """Overrides the single backtest method to give optional functionality to use
+        multiprocessing in backtesting a list of alpha instances using the environment's settings
+
+        Args:
+            alpha: list of alpha instances for holdings computation
+            use_env_universe: Default True, will use environment's universe size.
+                              If False, environment will load new universe based on alpha
+                              universe size <warning - requires API call>
+            progress_bar: Default True, if False, progress bar (tqdm) will not be output for
+                          completion of alpha computations
+            names: names to label returns for alpha instances
+            processes: number of CPUs to use for multiprocessing, if None, does not use
+                       multiprocessing. Default 0, uses all availble CPUs
+
+        Returns:
+            returns and holdings for the given alpha instances over the environment's time range
+        """
         logging.info('Getting names for alphas')
         if names is None:
+            # Get names from attribute of alpha instances
             names = [a.name for a in alpha]
+            # If instance names are not unique, fail safe to range
             if len(set(names)) != len(names):
                 names = list(range(len(alpha)))
         else:
@@ -273,12 +359,10 @@ class FullMultipleBacktester(FullSingleBacktester):
         if processes is not None:
             if processes < 0:
                 raise AttributeError("Number of processes must be a positive number or 0 to use"
-                                      "all available cores!")
-            else:
-                logging.info(f"Running multiprocessing backtest using "
-                             f"{processes if processes else mp.cpu_count()} CPUs")
-                return self.multi_backtest(alpha, use_env_universe, progress_bar, names, processes)
-        else:
-            logging.info('Running backtest with single core')
-            return self.single_backtest(alpha, use_env_universe, progress_bar, names)
+                                     "all available cores!")
+            logging.info(f"Running multiprocessing backtest using "
+                         f"{processes if processes else mp.cpu_count()} CPUs")
+            return self.multi_backtest(alpha, use_env_universe, progress_bar, names, processes)
 
+        logging.info('Running backtest with single CPU')
+        return self.single_backtest(alpha, use_env_universe, progress_bar, names)

@@ -1,4 +1,4 @@
-from typing import List, Dict, Optional, Tuple, Union, Any
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -45,23 +45,30 @@ class ChunkedBacktester(AbstractBacktester):
 
     @staticmethod
     def get_data_chunk(
-            factors,
+            factors: Optional[List[str]] = None,
             tickers: Optional[List[str]] = None,
             start_date: Optional[Date] = None,
-            end_date: Optional[Date] = None
+            end_date: Optional[Date] = None,
     ) -> DataStruct:
         """Return a dictionary keyed by factor with data from start to end_date
 
-        :param factor_list: list of factors to pull from database
-        :param tickers: list of tickers to pull data for
-        :param start_date: beginning of date range to pull data
-        :param end_date: end of date range to pull data
-        :return: dictionary keyed by factor in factor list with dataframe of data as values
+        Args:
+            factors: list of factors to pull from database
+            tickers: list of tickers to pull data for
+            start_date: beginning of date range to pull data
+            end_date: end of date range to pull data
+        Returns:
+            dictionary keyed by factor in factor list with dataframe of data as values
         """
         # Split factors into fundamental factors and equity factors
-        fund_factors = list(set(config.table_columns['fundamental']).intersection(factors))
-        equity_factors = list(set(config.table_columns['equity']).intersection(factors))
-        metadata_factors = list(set(config.table_columns['metadata']).intersection(factors))
+        if factors is not None:
+            fund_factors = list(set(config.table_columns['fundamental']).intersection(factors))
+            equity_factors = list(set(config.table_columns['equity']).intersection(factors))
+            metadata_factors = list(set(config.table_columns['metadata']).intersection(factors))
+        else:
+            fund_factors = None
+            equity_factors = None
+            metadata_factors = None
 
         # Get equity data
         equity_data = su.get_equity_data(tickers, start_date, end_date, equity_factors)
@@ -161,7 +168,9 @@ class ChunkedSingleBacktester(ChunkedBacktester):
             self.start_date, self.max_lookback, lookback=True
         )
         self.chunk_end = self.chunk_end_date(self.chunk_start)
-        all_data = self.get_data_chunk(alpha.factor_list, unique_tickers, self.chunk_start, self.chunk_end)
+        all_data = self.get_data_chunk(
+            alpha.factor_list, unique_tickers, self.chunk_start, self.chunk_end
+        )
         alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
 
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
@@ -175,14 +184,18 @@ class ChunkedSingleBacktester(ChunkedBacktester):
                 all_data = self.append_next_data_chunk(all_data, day, unique_tickers)
 
                 # filter new updated all_data down to just include universe tickers.
-                alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
+                alpha_data = AbstractBacktester.partition_universe(
+                    all_data, universe, alpha.factor_list
+                )
 
             # Rebalance
             if len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
                 while len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
                     rebalance_day = remaining_rebalance_dates.pop(0)
                 universe = universes.loc[rebalance_day]
-                alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
+                alpha_data = AbstractBacktester.partition_universe(
+                    all_data, universe, alpha.factor_list
+                )
 
             # Filter down to daily data and compute holdings for the day
             day_index = all_data['ret'].index.get_loc(day)

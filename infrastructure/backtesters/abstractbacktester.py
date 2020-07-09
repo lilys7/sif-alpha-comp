@@ -1,12 +1,10 @@
 import datetime
 import functools
-import itertools
 import logging
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from tqdm import tqdm
 
 from configs import config
 from configs.config import DataStruct, Date
