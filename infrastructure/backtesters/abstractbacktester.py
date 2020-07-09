@@ -13,6 +13,20 @@ from siftools.abstractalpha import AbstractAlpha
 
 
 class AbstractBacktester:
+    """Serves as foundation for backtester classes which implements common helper functions
+    needed in backtesting alpha instances. Also holds trading days and basic environment settings
+    with simple implementation of saving and loading locally and convention for implementing
+    similar local storing of backtesters.
+
+    Args:
+        start_date: starting date of backtesting period
+        end_date: ending date of backtesting period
+        universe_rebalance_dates: List of month day tuples corresponding to annual calendar dates to
+                                  recompute tickers within current trading universe
+        max_lookback: the maximum lookback size of an alpha instance using this environment
+        local_data: numpy data loaded from local disk, used to skip API calling. Should not be used
+                    by user, but is accessed through the from_local method.
+    """
     def __init__(
             self,
             start_date: Date,
@@ -83,8 +97,11 @@ class AbstractBacktester:
     def get_universes(self, n: int) -> pd.DataFrame:
         """Loads the ticker universe for each universe rebalance date
 
-        :param n: number of tickers to include in universe
-        :return: dictionary with rebalance dates as keys and universes as values
+        Args:
+            n: number of tickers to include in universe
+
+        Returns:
+            dictionary with rebalance dates as keys and universes as values
         """
         # Keeps cache of generated universes and returns from cache if already computed
         return su.get_universe_on_day(self.all_rebalance_dates, n)
@@ -93,10 +110,13 @@ class AbstractBacktester:
     def partition_universe(data: DataStruct, tickers: List[str], factors: List[str]) -> DataStruct:
         """Filter down data to only include given tickers
 
-        :param data: dictionary of factor dataframes
-        :param tickers: tickers in the universe
-        :param factors: factors to include
-        :return: dictionary of factor numpy arrays
+        Args:
+            data: dictionary of factor dataframes
+            tickers: tickers in the universe
+            factors: factors to include
+
+        Returns:
+            dictionary of factor numpy arrays
         """
         output = {}
         for factor in factors + ['ret']:
@@ -118,10 +138,13 @@ class AbstractBacktester:
         """Takes a dictionary of numpy array with factor data and filters down to just
          a single days values
 
-        :param data: dictionary of numpy array containing data for each factor
-        :param day: index corresponding to the current day
-        :param lookback: number of days to include in the filtered daily partition
-        :return: dictionary of numpy array of factor data for the day
+        Args:
+            data: dictionary of numpy array containing data for each factor
+            day: index corresponding to the current day
+            lookback: number of days to include in the filtered daily partition
+
+        Returns:
+            dictionary of numpy array of factor data for the day
         """
         output = {}
         for factor, df in data.items():

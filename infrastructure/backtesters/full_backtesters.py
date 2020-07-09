@@ -25,7 +25,20 @@ class FullBacktester(AbstractBacktester):
     """Child of AbstractBacktester which implements functionality for loading all data initially,
     and then performing the backtest process with all data stored in memory.
 
-    TL;DR Memory expensive, Quick backtest"""
+    TL;DR Memory expensive, Quick backtest
+
+    Args:
+        start_date: starting date of backtesting period
+        end_date: ending date of backtesting period
+        universe_rebalance_dates: List of month day tuples corresponding to annual calendar dates to
+                                  recompute tickers within current trading universe
+        max_lookback: the maximum lookback size of an alpha instance using this environment
+        universe_size: number of tickers to be in trading universe at each given rebalance date
+        factors: list of factors needed for alpha holdings computation. Alpha instance must use
+                 a subset of this list of factors in its generate_day method
+        local_data: numpy data loaded from local disk, used to skip API calling. Should not be used
+                    by user, but is accessed through the from_local method.
+    """
     def __init__(
             self,
             start_date: Date,
