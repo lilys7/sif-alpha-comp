@@ -251,6 +251,7 @@ class FullMultipleBacktester(FullSingleBacktester):
                               universe size <warning - requires API call>
             progress_bar: Default True, if False, progress bar (tqdm) will not be output for
                           completion of alpha computations
+            names: names to label returns for alpha instances
 
         Returns:
             returns and holdings for the given alpha instances over the environment's time range
