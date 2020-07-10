@@ -50,8 +50,10 @@ class FullBacktester(AbstractBacktester):
             local_data: Optional[str] = None,
     ):
         # Check invalid parameters specific to FullBacktester
-        if universe_size < 1 or not factors:
-            raise AttributeError("Initial settings are invalid")
+        if universe_size < 1:
+            raise AttributeError("Universe size must be >= 1")
+        if not factors or not all(factor in config.all_factors for factor in factors):
+            raise AttributeError("Factors is empty or contains factor not available in database")
 
         super(FullBacktester, self).__init__(
             start_date, end_date, universe_rebalance_dates, max_lookback, local_data=local_data

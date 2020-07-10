@@ -153,7 +153,7 @@ class AbstractBacktester:
                 output[factor] = df
             else:
                 # Selects the data from [today - lookback, today] inclusive (length = lookback + 1)
-                output[factor] = df[day - lookback : day]  # TODO: Triple check indexes
+                output[factor] = df[day - lookback : day, :]  # TODO: Triple check indexes
         return output
 
     @classmethod
