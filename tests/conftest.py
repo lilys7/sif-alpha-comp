@@ -48,12 +48,12 @@ def create_data_struct(seed) -> DataStruct:
     np.random.seed(seed)
     reg_factors = set(table_columns['fundamental'] + table_columns['equity'] + ['ret'])
     meta_factors = table_columns['metadata']
-    num_tickers = 100
     num_rows = 500
+    num_tickers = 100
 
     data = {}
     for factor in reg_factors:
-        data[factor] = pd.DataFrame(np.random.random((num_tickers, num_rows)))
+        data[factor] = pd.DataFrame(np.random.random((num_tickers, num_rows))).T
     for factor in meta_factors:
         data[factor] = pd.Series(np.random.random(num_tickers))
 

@@ -22,7 +22,7 @@ def test_initializer(ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any])
     assert backtester1.trading_days.equals(backtester3.trading_days)
 
 
-def test_initial_errors():
+def test_exceptions_raised(ab_backtester: ab.AbstractBacktester):
     bad_dates = {'start_date': datetime.datetime(2018, 12, 31),
                  'end_date': datetime.datetime(2018, 1, 1),
                  'universe_rebalance_dates': [(1, 1)],
@@ -38,9 +38,12 @@ def test_initial_errors():
     with pytest.raises(AttributeError):
         ab.AbstractBacktester(**bad_lookback)
 
+    with pytest.raises(NotImplementedError):
+        ab_backtester.backtest(None)
+
 
 def test_get_settings(ab_settings1: Dict[str, Any], ab_backtester: ab.AbstractBacktester):
-    assert ab_backtester.get_settings() == ab_settings1
+    assert ab_backtester.settings == ab_settings1
 
 
 def test_save_and_load(ab_backtester: ab.AbstractBacktester, tmpdir):
@@ -72,3 +75,19 @@ def test_partition_universe(sample_data: Dict[str, Any], seed: int):
     assert set(sample_factors) == set(data_parition.keys())
     for factor in data_parition.keys():
         assert len(col_sample) == data_parition[factor].shape[-1]
+
+
+def test_partition_daily(sample_data: Dict[str, Any], seed: int):
+    np.random.seed(seed)
+    sample_size = 20
+    sample_days = np.random.choice(np.arange(100, 400), sample_size, replace=False)
+    sample_lookbacks = np.random.choice(np.arange(100), sample_size, replace=False)
+    np_data = {k: v.values for k, v in sample_data.items()}
+
+    for day, lookback in zip(sample_days, sample_lookbacks):
+        output = ab.AbstractBacktester.partition_daily(np_data, day, lookback)
+        for factor in np_data.keys():
+            if factor in table_columns['metadata']:
+                np.testing.assert_equal(output[factor], sample_data[factor])
+            else:
+                assert output[factor].shape[0] == lookback
