@@ -1,6 +1,7 @@
-from typing import List, Dict, Union, Optional, Any, Callable
-import logging
+"""This module provides functionality for applying more advanced alpha evaluation techniques"""
 import itertools
+import logging
+from typing import Any, Callable, Dict, List, Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -81,6 +82,15 @@ class ParamSearch:
 
     @staticmethod
     def create_weighted_eval(score_dict: Dict[Callable, float]):
+        """Creates a weighted scorer function using a dictionary where the keys are scoring
+        functions and the values are the weights associated with each
+
+        Args:
+            score_dict: dictionary of scoring functions (must take returns and holdings as args)
+
+        Returns:
+            single scorer function, which is a weighted sum of all the scoring functions given
+        """
         total_weight = sum(score_dict.values())
 
         def weighted_eval(returns, holdings):
@@ -94,7 +104,19 @@ class ParamSearch:
         return weighted_eval
 
     @staticmethod
-    def map_score_str(score_str: str):
+    def map_score_str(score_str: str) -> Callable:
+        """Attempts to map a string name to a default scoring function provided in the alpha_eval
+        module
+
+        Args:
+            score_str: name of scoring function
+
+        Returns:
+            scoring function associated with name
+
+        Raises:
+            KeyError: If function name is not a function provided by alpha_eval, KeyError will raise
+        """
         try:
             return EVAL_FUNCS[score_str.casefold()]
         except KeyError:
@@ -102,7 +124,19 @@ class ParamSearch:
                                  f" scorers are: {EVAL_FUNCS.keys()}")
 
     @staticmethod
-    def map_score_dict(score_dict: Dict[Union[str, Callable], float]):
+    def map_score_dict(score_dict: Dict[Union[str, Callable], float]) -> Dict[Callable, float]:
+        """Transforms a dictionary of weighted scoring functions, where some may be default named
+        scorers, and maps them to their appropriate callables
+
+        Args:
+            score_dict: Weighted dictionary of scoring functions
+
+        Returns:
+            score dict except all keys are callables
+
+        Raises:
+            KeyError: If any string named scorer does not have a mapping, KeyError will raise
+        """
         out = {}
         for func, val in score_dict.items():
             if isinstance(func, str):
@@ -134,10 +168,8 @@ class ParamSearch:
             n_iter: number of grids/alphas to use in search
             seed: If seed is set, this method will have reproducible results
             bt_params: additional parameters to be used in backtest
-        Returns:
-
         """
-        if seed is None:
+        if seed is not None:
             np.random.seed(seed)
 
         sample = np.random.choice(range(len(self.alphas)), n_iter, replace=False)
