@@ -4,7 +4,7 @@ import unittest
 from infrastructure.backtesters import chunked_backtesters as cb
 from configs import config
 from siftools import sif_utils as su
-import example_alpha
+from infrastructure import example_alpha
 
 """
 Unit tests for alpha pool infrastructure
