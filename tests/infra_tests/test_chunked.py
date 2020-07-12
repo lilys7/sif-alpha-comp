@@ -1,7 +1,7 @@
 import datetime
 import unittest
 
-from backtesters import chunked_backtesters as cb
+from infrastructure.backtesters import chunked_backtesters as cb
 from configs import config
 from siftools import sif_utils as su
 import example_alpha
