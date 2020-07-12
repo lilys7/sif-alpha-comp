@@ -258,14 +258,26 @@
 </div>
 <div class="section" id="module-infrastructure.alpha_eval">
 <span id="infrastructure-alpha-eval-module"></span><h2>infrastructure.alpha_eval module<a class="headerlink" href="#module-infrastructure.alpha_eval" title="Permalink to this headline">¶</a></h2>
+<p>This module provides functionality for applying more advanced alpha evaluation techniques</p>
 <dl class="py class">
 <dt id="infrastructure.alpha_eval.ParamSearch">
 <em class="property">class </em><code class="sig-prename descclassname">infrastructure.alpha_eval.</code><code class="sig-name descname">ParamSearch</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">backtester</span><span class="p">:</span> <span class="n"><a class="reference internal" href="infrastructure.backtesters.html#infrastructure.backtesters.abstractbacktester.AbstractBacktester" title="infrastructure.backtesters.abstractbacktester.AbstractBacktester">infrastructure.backtesters.abstractbacktester.AbstractBacktester</a></span></em>, <em class="sig-param"><span class="n">alpha_mod</span></em>, <em class="sig-param"><span class="n">param_grid</span><span class="p">:</span> <span class="n">Dict<span class="p">[</span>str<span class="p">, </span>List<span class="p">[</span>Any<span class="p">]</span><span class="p">]</span></span></em>, <em class="sig-param"><span class="n">score</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>str<span class="p">, </span>Callable<span class="p">, </span>Dict<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>Callable<span class="p">]</span><span class="p">, </span>float<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">'return'</span></em>, <em class="sig-param"><span class="n">processes</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>int<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">0</span></em><span class="sig-paren">)</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch" title="Permalink to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Performs search over given parameters to find the best Alpha as evaluated by the score parameter</p>
 <dl class="py method">
 <dt id="infrastructure.alpha_eval.ParamSearch.create_weighted_eval">
 <em class="property">static </em><code class="sig-name descname">create_weighted_eval</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">score_dict</span><span class="p">:</span> <span class="n">Dict<span class="p">[</span>Callable<span class="p">, </span>float<span class="p">]</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch.create_weighted_eval" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
+<dd><p>Creates a weighted scorer function using a dictionary where the keys are scoring
+functions and the values are the weights associated with each</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>score_dict</strong> – dictionary of scoring functions (must take returns and holdings as args)</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>single scorer function, which is a weighted sum of all the scoring functions given</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py method">
 <dt id="infrastructure.alpha_eval.ParamSearch.exhaustive_search">
@@ -280,13 +292,39 @@
 
 <dl class="py method">
 <dt id="infrastructure.alpha_eval.ParamSearch.map_score_dict">
-<em class="property">static </em><code class="sig-name descname">map_score_dict</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">score_dict</span><span class="p">:</span> <span class="n">Dict<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>Callable<span class="p">]</span><span class="p">, </span>float<span class="p">]</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch.map_score_dict" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
+<em class="property">static </em><code class="sig-name descname">map_score_dict</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">score_dict</span><span class="p">:</span> <span class="n">Dict<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>Callable<span class="p">]</span><span class="p">, </span>float<span class="p">]</span></span></em><span class="sig-paren">)</span> &#x2192; Dict<span class="p">[</span>Callable<span class="p">, </span>float<span class="p">]</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch.map_score_dict" title="Permalink to this definition">¶</a></dt>
+<dd><p>Transforms a dictionary of weighted scoring functions, where some may be default named
+scorers, and maps them to their appropriate callables</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>score_dict</strong> – Weighted dictionary of scoring functions</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>score dict except all keys are callables</p>
+</dd>
+<dt class="field-odd">Raises</dt>
+<dd class="field-odd"><p><strong>KeyError</strong> – If any string named scorer does not have a mapping, KeyError will raise</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py method">
 <dt id="infrastructure.alpha_eval.ParamSearch.map_score_str">
-<em class="property">static </em><code class="sig-name descname">map_score_str</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">score_str</span><span class="p">:</span> <span class="n">str</span></em><span class="sig-paren">)</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch.map_score_str" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
+<em class="property">static </em><code class="sig-name descname">map_score_str</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">score_str</span><span class="p">:</span> <span class="n">str</span></em><span class="sig-paren">)</span> &#x2192; Callable<a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch.map_score_str" title="Permalink to this definition">¶</a></dt>
+<dd><p>Attempts to map a string name to a default scoring function provided in the alpha_eval
+module</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>score_str</strong> – name of scoring function</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>scoring function associated with name</p>
+</dd>
+<dt class="field-odd">Raises</dt>
+<dd class="field-odd"><p><strong>KeyError</strong> – If function name is not a function provided by alpha_eval, KeyError will raise</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py method">
 <dt id="infrastructure.alpha_eval.ParamSearch.random_search">
@@ -301,7 +339,6 @@
 </ul>
 </dd>
 </dl>
-<p>Returns:</p>
 </dd></dl>
 
 </dd></dl>
