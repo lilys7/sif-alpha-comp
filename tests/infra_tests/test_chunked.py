@@ -43,7 +43,7 @@ class TestChunkedSingleBacktester(unittest.TestCase):
     def test_backtest_alpha_basic(self):
         """Basic unit test of backtest_alpha(). This test is here just to test that the data flows
         through the entire process correctly"""
-        alpha = example_alpha.Alpha()
+        alpha = example_alpha.Alpha(1)
         returns, holdings_df = self.backtester.backtest(alpha)
 
         # No NaNs should be present in returns series
