@@ -1,10 +1,11 @@
 """This module provides functionality for applying more advanced alpha evaluation techniques"""
 import itertools
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
 
+from siftools import metrics
 from infrastructure.backtesters import abstractbacktester as ab
 
 
@@ -22,7 +23,49 @@ def returns_eval(returns: pd.DataFrame, holdings: List[pd.DataFrame]) -> List:
     return scores
 
 
-EVAL_FUNCS = {'return': returns_eval}
+def apply_metric_func(
+        func: Callable,
+        kwarg_struct: Optional[Tuple[Optional[str], Optional[str]]] = None
+) -> Callable:
+    """Decorator function that applies the multiple alpha returns data structure to functions from
+    the metrics module. Can also be useful with other single Alpha functions, but must follow a
+    similar format.
+
+    Args:
+        func: function to apply returns and holdings to
+        kwarg_struct: ordered tuple representing the keyword parameter names for the given function,
+                     corresponding to returns and holdings respectively.
+
+    Returns:
+        function that is able to process a dataframe of returns and list of holdings dataframes
+        as input and produce a list of the original functions output by applying the function across
+        the inputted data
+    """
+    def inner(returns: pd.DataFrame, holdings: List[pd.DataFrame]):
+        if kwarg_struct is not None:
+            kwargs = {
+                k: v for k, v in zip(
+                    kwarg_struct, (returns, holdings)
+                )
+                if k is not None
+            }
+            iter_kwargs = (
+                dict(zip(kwargs, (ret, hold)))
+                for ret, hold in zip(returns.values.T, holdings)
+            )
+            return [func(**kwargs_) for kwargs_ in iter_kwargs]
+        else:
+            return [func(ret, hold) for ret, hold in zip(returns.values.T, holdings)]
+    return inner
+
+
+EVAL_FUNCS = {
+    'return': returns_eval,
+    'sharpe': apply_metric_func(metrics.sharpe_ratio, ('daily_returns', None)),
+    'sortino': apply_metric_func(metrics.sortino_ratio, ('daily_returns', None)),
+    'calmar': apply_metric_func(metrics.calmar_ratio, ('daily_returns', None)),
+    'drawdown': apply_metric_func(metrics.max_drawdown, ('daily_returns', None))
+}
 
 
 class ParamSearch:
@@ -35,7 +78,7 @@ class ParamSearch:
             backtester: ab.AbstractBacktester,
             alpha_mod,
             param_grid: Dict[str, List[Any]],
-            score: Union[str, Callable, Dict[Union[str, Callable], float]] = 'return',
+            scorer: Union[str, Callable, Dict[Union[str, Callable], float]] = 'return',
             processes: Optional[int] = 0
     ):
         """Initializes ParamSearch instance
@@ -43,7 +86,7 @@ class ParamSearch:
         Args:
             alpha_mod: Uninitialized alpha class
             param_grid: dictionary of parameters and lists of options
-            score: scoring function for evaluation. Can specify string or pass custom callable
+            scorer: scoring function for evaluation. Can specify string or pass custom callable
                    function that takes MultipleBacktester returns and holdings as parameters
                    respectively and returns list of scores. Additionally a Dictionary of
                    str/callables with weights can be passed to use a weighted score, using multiple
@@ -64,23 +107,30 @@ class ParamSearch:
         self.grids = [dict(zip(params, i)) for i in grid_iter]  # Create settings kwargs
         self.alphas = [alpha_mod(**grid) for grid in self.grids]
 
-        if isinstance(score, str):
-            self.scorer = ParamSearch.map_score_str(score)
-        elif callable(score):
-            self.scorer = score
-        elif isinstance(score, dict):
-            mapped_scorers = ParamSearch.map_score_dict(score)
-            self.scorer = ParamSearch.create_weighted_eval(mapped_scorers)
-        else:
-            raise AttributeError(f"score parameter must be string or callable, or dictionary of"
-                                 f" either with weights as values got {type(score)}. "
-                                 f"Check documentation for additional details")
+        self._scorer = None
+        self.set_scorer(scorer)
 
         self.alpha_returns, self.alpha_holdings = None, None
         self.param_results = None
         self.best_index = None
         self.best_param = None
         self.best_alpha = None
+
+    def set_scorer(self, scorer):
+        if isinstance(scorer, str):
+            self._scorer = ParamSearch.map_score_str(scorer)
+        elif callable(scorer):
+            self._scorer = scorer
+        elif isinstance(scorer, dict):
+            mapped_scorers = ParamSearch.map_score_dict(scorer)
+            self._scorer = ParamSearch.create_weighted_eval(mapped_scorers)
+        else:
+            raise AttributeError(f"score parameter must be string or callable, or dictionary of"
+                                 f" either with weights as values got {type(scorer)}. "
+                                 f"Check documentation for additional details")
+
+    def get_scorer(self):
+        return self._scorer
 
     @staticmethod
     def create_weighted_eval(score_dict: Dict[Callable, float]):
@@ -122,8 +172,8 @@ class ParamSearch:
         try:
             return EVAL_FUNCS[score_str.casefold()]
         except KeyError:
-            raise AttributeError(f"{score_str} is not a supported scorer. The current supported"
-                                 f" scorers are: {EVAL_FUNCS.keys()}")
+            raise AttributeError(f"{score_str} is not a supported scorer. The currently supported"
+                                 f" scorers are: {list(EVAL_FUNCS.keys())}")
 
     @staticmethod
     def map_score_dict(score_dict: Dict[Union[str, Callable], float]) -> Dict[Callable, float]:
@@ -160,8 +210,7 @@ class ParamSearch:
         self.alpha_returns, self.alpha_holdings = self.backtester.backtest(
             self.alphas, processes=self.processes, **bt_params
         )
-        scores = self.scorer(self.alpha_returns, self.alpha_holdings)
-        self._update_results(scores, self.grids)
+        self._update_results(self.grids)
 
     def random_search(self, n_iter: int, seed: Optional[int] = None, **bt_params):
         """Selects a random subset of grid settings to perform parameter search on
@@ -181,16 +230,15 @@ class ParamSearch:
         self.alpha_returns, self.alpha_holdings = self.backtester.backtest(
             sample_alphas, processes=self.processes, **bt_params
         )
-        scores = self.scorer(self.alpha_returns, self.alpha_holdings)
-        self._update_results(scores, sample_grids)
+        self._update_results(sample_grids)
 
-    def _update_results(self, scores: List[float], grids: List[Dict[str, Any]]):
+    def _update_results(self, grids: List[Dict[str, Any]]):
         """Updates instance variables from the most recent parameter search call
 
         Args:
-            scores: The score values from the parameter search
             grids: The grid settings used in the parameter search
         """
+        scores = self._scorer(self.alpha_returns, self.alpha_holdings)
         self.best_index = int(np.argmax(scores))
         self.best_param = grids[self.best_index]
         self.best_alpha = self.alpha_mod(**self.best_param)
