@@ -739,7 +739,7 @@ def generate_performance_table(daily_returns: array_like,
     yearly_holdings = holdings_df.groupby('year')
 
     metric_table['turnover'] = yearly_holdings.apply(
-        lambda x: nanmean(np.sum(np.abs(compute_turnover(x.values)), axis=1))
+        lambda x: nanmean(np.sum(np.abs(compute_turnover(x.values)), axis=1).astype(np.float64))
     )
     metric_table['long count'] = yearly_holdings.apply(
         lambda x: nanmean(long_count(x))
@@ -754,7 +754,7 @@ def generate_performance_table(daily_returns: array_like,
         sharpe_ratio(returns_df['returns'], annualized=True),
         sortino_ratio(returns_df['returns'], annualized=True),
         max_drawdown(daily_returns),
-        nanmean(nansum(np.abs(compute_turnover(holdings)), axis=1)),
+        nanmean(nansum(np.abs(compute_turnover(holdings)), axis=1).astype(np.float64)),
         nanmean(long_count(holdings_df)),
         nanmean(short_count(holdings_df)),
     ]
