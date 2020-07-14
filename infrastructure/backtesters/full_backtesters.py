@@ -43,7 +43,7 @@ class FullBacktester(AbstractBacktester):
             self,
             start_date: Date,
             end_date: Date,
-            universe_rebalance_dates: List[Tuple[int, int]],
+            universe_rebalance_dates: Union[List[Tuple[int, int]], str],
             max_lookback: int,
             universe_size: int,
             factors: List[str],
@@ -219,9 +219,9 @@ class FullSingleBacktester(FullBacktester):
         for i, day in tqdm(enumerate(self.trading_days), disable=not progress_bar):
             logging.info(f"{i}: {day}")
             # Rebalance
-            if len(rebalance_dates) > 0 and day > rebalance_dates[0]:
+            if len(rebalance_dates) > 0 and day >= rebalance_dates[0]:
                 logging.info('Rebalancing universe')
-                while len(rebalance_dates) > 0 and day > rebalance_dates[0]:
+                while len(rebalance_dates) > 0 and day >= rebalance_dates[0]:
                     rebalance_day = rebalance_dates.pop(0)
 
                 current_universe = universes.loc[rebalance_day]
