@@ -23,6 +23,7 @@ class AbstractBacktester:
         end_date: ending date of backtesting period
         universe_rebalance_dates: List of month day tuples corresponding to annual calendar dates to
                                   recompute tickers within current trading universe
+                                  Can also be string to use pandas resampling index
         max_lookback: the maximum lookback size of an alpha instance using this environment
         local_data: numpy data loaded from local disk, used to skip API calling. Should not be used
                     by user, but is accessed through the from_local method.
@@ -31,7 +32,7 @@ class AbstractBacktester:
             self,
             start_date: Date,
             end_date: Date,
-            universe_rebalance_dates: List[Tuple[int, int]],
+            universe_rebalance_dates: Union[List[Tuple[int, int]], str],
             max_lookback: int,
             local_data: Optional[str] = None,
     ):
@@ -79,14 +80,27 @@ class AbstractBacktester:
         # No rebalance dates given never rebalance
         if not self.universe_rebalance_dates:
             return np.array([self.start_date])
+        elif isinstance(self.universe_rebalance_dates, str):
+            all_dates = pd.Series(
+                index=[self.start_date, self.end_date]
+            ).resample(self.universe_rebalance_dates).ffill().index.to_pydatetime()
+            start_arr = np.array([self.start_date])
+            all_dates = np.concatenate([start_arr, all_dates])
+        elif isinstance(self.universe_rebalance_dates, list):
+            dates = self.universe_rebalance_dates
+            all_dates = [self.start_date]  # must rebalance on start day for initial universe
 
-        dates = self.universe_rebalance_dates
-        all_dates = [self.start_date]  # must rebalance on start day for initial universe
-
-        # Add each date for each year of the backtest
-        for year in range(self.start_date.year, self.end_date.year + 1):
-            for month, day in dates:
-                all_dates.append(datetime.datetime(day=day, month=month, year=year))
+            # Add each date for each year of the backtest
+            for year in range(self.start_date.year, self.end_date.year + 1):
+                for month, day in dates:
+                    all_dates.append(datetime.datetime(day=day, month=month, year=year))
+        elif isinstance(self.universe_rebalance_dates, np.ndarray):
+            # TODO: Add strict checking here
+            all_dates = self.universe_rebalance_dates
+        else:
+            raise AttributeError(f"Universe rebalance dates must be either a list of (MONTH, DAY)"
+                                 f" tuples, or a string for pandas date resampling."
+                                 f" Got type: {type(self.universe_rebalance_dates)} instead.")
 
         # Convert to numpy and remove dates out of end date bound
         np_dates = np.array(all_dates)
