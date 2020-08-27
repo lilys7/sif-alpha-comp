@@ -1,11 +1,15 @@
+import datetime
 import math
-import pandas as pd
-import numpy as np
+from typing import Any, Callable, Iterable, List, Optional, Tuple, Union
+
+import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
-import siftools.operators as op
+import numpy as np
+import pandas as pd
+from bottleneck import nanargmax, nanmean, nanstd, nansum
 from scipy import stats
-from bottleneck import nanmean, nansum, nanstd, nanargmax
-from typing import List, Tuple, Callable, Union, Optional, Any
+
+import siftools.operators as op
 
 np_or_ser = Union[np.ndarray, pd.Series]
 array_like = Union[List, Tuple, List[List], List[Tuple], Tuple[List],
@@ -655,6 +659,76 @@ def plot_net_value(pnl_data: np_or_ser, **kwargs) -> None:
     plt.xlabel('Day')
     plt.ylabel('PNL Value')
     plt.grid(True)
+
+
+def summary_plot(
+        returns: Union[pd.DataFrame, pd.Series, np.ndarray],
+        index: Optional[Iterable] = None,
+        source: Union[str, List[str]] = 'ret',
+        figsize: Tuple[int, int] = (15, 15),
+        grid: bool = True
+):
+    """Creates summary plot of cumulative daily returns (line plot), monthly total returns (bar
+    plot), and monthly max drawdown (line plot)
+
+    Args:
+        returns: pandas dataframe of returns, source columns provided in source parameter.
+                 can also be pandas series, in which case dataframe will be created using source
+                 name and series index with data.
+                 if only numpy array is given, index must also be provided, which creates dataframe
+                 from both.
+        index: Only used if returns is numpy array. Used to transform into pandas dataframe using
+               source name as column
+        source: name of column used in creation of dataframe, when dataframe is not provided.
+                Can also be used to select multiple columns for plotting.
+        figsize: size of overall figure
+        grid: Toggle grid lines
+
+    Returns:
+        None
+    """
+    if not isinstance(returns, (pd.Series, pd.DataFrame)) and index is None:
+        raise AttributeError(
+            "returns must be a pandas series or dataframe, or an index must be provided additionally."
+        )
+    elif isinstance(returns, pd.Series):
+        returns = pd.DataFrame({source: returns.values}, index=returns.index)
+    elif isinstance(returns, np.ndarray):
+        returns = pd.DataFrame({source: returns}, index=index)
+    elif isinstance(returns, pd.DataFrame):
+        returns = returns.copy(deep=True)
+
+    if isinstance(source, str):
+        source = [source]
+
+    dates = pd.Series(returns.index.values)
+    returns['date'] = ((dates.dt.year * 100) + dates.dt.month).values
+    returns['date'] = returns['date'].apply(
+        lambda yrmo: datetime.datetime(year=yrmo // 100, month=yrmo % 100, day=1)
+    )
+    grouped_ret = returns.groupby('date')
+
+    fig, (ax1, ax2, ax3) = plt.subplots(
+        nrows=3, ncols=1, figsize=figsize, gridspec_kw={'height_ratios': [3, 1, 1]}
+    )
+    ax1.set_ylabel('Cumulative Return', fontsize=12)
+    ax1.get_xaxis().set_visible(False)
+    returns[source].cumsum().plot(ax=ax1)
+
+    ax2.set_ylabel('Monthly Return', fontsize=12)
+    ax2.get_xaxis().set_visible(False)
+    ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%M"))
+    grouped_ret[source].sum().plot.bar(ax=ax2)
+
+    ax3.set_ylabel('Drawdown', fontsize=12)
+    for col in source:
+        grouped_ret[col].apply(max_drawdown).plot(ax=ax3, label=col)
+
+    ax1.grid(grid)
+    ax2.grid(grid)
+    ax3.grid(grid)
+
+    ax1.set_title('Performance Summary', fontsize=16, fontweight='bold')
 
 
 def compute_turnover(holdings: array_like) -> np.ndarray:
