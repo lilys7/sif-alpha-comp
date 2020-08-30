@@ -1,0 +1,36 @@
+image: python:latest
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+    - venv/
+
+before_script:
+  # Print out python version for debugging
+  - python -V
+  
+  # Setup cache
+  - mkdir -p $CI_PROJECT_DIR/.cache/pip
+  
+  # Setup virtual environment
+  - pip install virtualenv
+  - virtualenv venv
+  - source venv/bin/activate
+  
+  # Install packages
+  - pip install poetry
+  - poetry check
+  - poetry install
+  
+stages:
+  - static-analysis
+
+flake8:
+  stage: static-analysis
+  script:
+    - poetry run flake8 --max-line-length=120 infrastructure/
+    - poetry run flake8 --max-line-length=120 siftools/
+    - poetry run flake8 --max-line-length=120 tests/
