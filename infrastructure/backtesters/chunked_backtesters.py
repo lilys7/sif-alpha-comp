@@ -177,7 +177,6 @@ class ChunkedSingleBacktester(ChunkedBacktester):
         returns = pd.Series(index=self.trading_days)
         # Run backtest
         for i, day in enumerate(self.trading_days):
-            print(self.trading_days[i])
             # Load new chunk and append
             if day > self.chunk_end:
                 # Append on new data chunk to all_data
