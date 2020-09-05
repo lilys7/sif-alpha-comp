@@ -1,7 +1,9 @@
+import multiprocessing as mp
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
+from tqdm import tqdm
 
 from configs import config
 from configs.config import DataStruct, Date
@@ -149,10 +151,14 @@ class ChunkedBacktester(AbstractBacktester):
 
 
 class ChunkedSingleBacktester(ChunkedBacktester):
-    def backtest(self, alpha: AbstractAlpha) -> Tuple[pd.Series, pd.DataFrame]:
+    def backtest(
+            self, alpha: AbstractAlpha, progress_bar: bool = True
+    ) -> Tuple[pd.Series, pd.DataFrame]:
         """Computes holdings and returns for alpha
 
         :param alpha: alpha object (subclass of abstractalpha) that will be backtested
+        :param progress_bar: Default True, if False, progress bar (tqdm) will not be output for
+                             completion of alpha computations
         :return: dataframe of holdings, series of returns
         """
 
@@ -176,7 +182,8 @@ class ChunkedSingleBacktester(ChunkedBacktester):
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
         returns = pd.Series(index=self.trading_days)
         # Run backtest
-        for i, day in enumerate(self.trading_days):
+        for i, day in tqdm(enumerate(self.trading_days), disable=not progress_bar):
+            print(self.trading_days[i])
             # Load new chunk and append
             if day > self.chunk_end:
                 # Append on new data chunk to all_data
@@ -210,5 +217,114 @@ class ChunkedSingleBacktester(ChunkedBacktester):
 
 
 class ChunkedMultipleBacktester(ChunkedBacktester):
-    def backtest(self, alpha: List[AbstractAlpha]) -> Tuple[pd.DataFrame, pd.DataFrame]:
-        raise NotImplementedError('Chunked Multiple Backtest has not yet been implemented.')
+    def _mp_backtest(self, bt_input):
+        day_index, alpha, data, lookback = bt_input
+        daily_data = AbstractBacktester.partition_daily(data, day_index, lookback)
+        holdings = alpha.generate_day(lookback - 1, daily_data)
+        return holdings
+
+    def backtest(
+            self,
+            alpha: List[AbstractAlpha],
+            progress_bar: bool = True,
+            names: Optional[List[str]] = None,
+            processes: int = 0
+    ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+        """Computes holdings and returns for list of alphas
+
+        Args:
+            alpha: list of alpha instances for holdings computation
+            progress_bar: Default True, if False, progress bar (tqdm) will not be output for
+                          completion of alpha computations
+            names: names to label returns for alpha instances
+            processes: number of CPUs to use for multiprocessing, if None, does not use
+                       multiprocessing. Default 0, uses all availble CPUs
+
+        Returns:
+            returns and holdings for the given alpha instances over the environment's time range
+        """
+        if names is None:
+            # Get names from attribute of alpha instances
+            names = [a.name for a in alpha]
+            # If instance names are not unique, fail safe to range
+            if len(set(names)) != len(names):
+                names = list(range(len(alpha)))
+        else:
+            if len(set(names)) != len(alpha):
+                raise AttributeError("Length of given alpha names does not match number of alphas "
+                                     "or names are not unique")
+
+        # Get initial universe
+        remaining_rebalance_dates = list(self.all_rebalance_dates).copy()
+        initial_rebalance_day = remaining_rebalance_dates.pop(0)
+        universe_sizes = [curr.universe_size for curr in alpha]
+        biggest_size_idx = np.array(universe_sizes).argmax()
+        universes = [self.get_universes(size) for size in universe_sizes]
+        universe = [univ.loc[initial_rebalance_day] for univ in universes]
+        unique_tickers = list(np.unique(universes[biggest_size_idx].values.flatten()))
+        alpha_lookbacks = [curr.lookback for curr in alpha]
+
+        # Load initial chunk
+        self.chunk_start = su.trading_days_to_date(
+            self.start_date, self.max_lookback, lookback=True
+        )
+        self.chunk_end = self.chunk_end_date(self.chunk_start)
+        all_data = self.get_data_chunk(
+            list(set([factor for curr in alpha for factor in curr.factor_list])),
+            unique_tickers,
+            self.chunk_start,
+            self.chunk_end
+        )
+        alpha_data = [
+            AbstractBacktester.partition_universe(all_data, univ, curr.factor_list)
+            for curr, univ in zip(alpha, universe)
+        ]
+
+        holdings_df = [pd.DataFrame(index=self.trading_days, columns=unique_tickers) for _ in alpha]
+        returns = pd.DataFrame(index=self.trading_days, columns=names)
+        # Run backtest
+        for i, day in tqdm(enumerate(self.trading_days), disable=not progress_bar):
+            print(day)
+            # Load new chunk and append
+            if day > self.chunk_end:
+                # Append on new data chunk to all_data
+                all_data = self.append_next_data_chunk(all_data, day, unique_tickers)
+
+                # filter new updated all_data down to just include universe tickers.
+                alpha_data = [
+                    AbstractBacktester.partition_universe(all_data, univ, curr.factor_list)
+                    for curr, univ in zip(alpha, universe)
+                ]
+
+            # Rebalance
+            if len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
+                while len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
+                    rebalance_day = remaining_rebalance_dates.pop(0)
+                universe = [univ.loc[initial_rebalance_day] for univ in universes]
+                alpha_data = [
+                    AbstractBacktester.partition_universe(all_data, univ, curr.factor_list)
+                    for curr, univ in zip(alpha, universe)
+                ]
+
+            # Filter down to daily data and compute holdings for the day
+            day_index = all_data['ret'].index.get_loc(day)
+            pool = (
+                mp.Pool(processes=processes)
+                if processes != 0
+                else mp.Pool(processes=mp.cpu_count())
+            )
+            holdings = tqdm(
+                pool.imap(
+                    self._mp_backtest,
+                    zip([day_index for _ in alpha], alpha, alpha_data, alpha_lookbacks)
+                ),
+                disable=not progress_bar
+            )
+
+            return_data = [all_data['ret'][univ].loc[day].values for univ in universe]
+            ret = [np.nansum((ret * hold)) for ret, hold in zip(return_data, holdings)]
+            for holding_df, holding in zip(holdings_df, holdings):
+                holding_df.loc[day, universe] = holding
+            returns.loc[day] = ret
+
+        return returns, holdings_df
