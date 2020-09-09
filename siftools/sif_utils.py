@@ -295,7 +295,7 @@ def get_fundamental_data_day(
     # Build full query
     query = f"""WITH summary AS (
                     SELECT {attr_string},
-                        ROW_NUMBER() OVER(PARTITION BY ticker 
+                        ROW_NUMBER() OVER(PARTITION BY ticker
                                                 ORDER BY datekey DESC) AS rk
                     FROM {table_name}
                     where datekey <= '{date}'
