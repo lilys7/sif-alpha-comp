@@ -77,9 +77,6 @@ def write_data(df: pd.DataFrame, table_name: str, cur=None, conn=None):
     # TODO: Fix this function and make sure it uses execute query (Andrew)
     # TODO: Make this function return integer, 0 on success (Ryan)
 
-    # Keeps track of whether connection needs to be closed at end
-    close = False
-
     # Write each row to database
     rows = list(df.itertuples(index=False))
     for row in rows:
