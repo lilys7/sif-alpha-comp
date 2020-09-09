@@ -150,7 +150,11 @@ def create_test_alphas(path="./sample_alpha_pool", example="./example_alpha.py",
     """
     temp func to create a bunch of test alphas from an example copy
     """
-    import string, shutil, random
+    # Specific imports for creating test_alphas
+    import string
+    import shutil
+    import random
+
     letters = string.ascii_lowercase
     for i in range(n):
         name = ''.join(random.choice(letters) for i in range(10))

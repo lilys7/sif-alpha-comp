@@ -1,4 +1,4 @@
-from siftools import operators as op, abstractalpha
+from siftools import abstractalpha
 import numpy as np
 
 settings = {'name': 'test_alpha',

@@ -78,7 +78,6 @@ class ChunkedBacktester(AbstractBacktester):
         # Get fundamental data and resample index to be every trading day
         fund_data = su.get_fundamental_filled(tickers, start_date, end_date, fund_factors)
 
-
         # Might not need to get_trading_days each time
         fund_data = su.resample_index_dict(fund_data, su.get_trading_days(start_date, end_date))
 
@@ -299,7 +298,7 @@ class ChunkedMultipleBacktester(ChunkedBacktester):
             # Rebalance
             if len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
                 while len(remaining_rebalance_dates) > 0 and day >= remaining_rebalance_dates[0]:
-                    rebalance_day = remaining_rebalance_dates.pop(0)
+                    remaining_rebalance_dates.pop(0)
                 universe = [univ.loc[initial_rebalance_day] for univ in universes]
                 alpha_data = [
                     AbstractBacktester.partition_universe(all_data, univ, curr.factor_list)
