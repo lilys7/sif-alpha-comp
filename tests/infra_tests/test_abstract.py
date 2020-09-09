@@ -1,13 +1,13 @@
 import os
 import datetime
-from typing import List, Dict, Any
+from typing import Dict, Any
 
 import pytest
 import numpy as np
 import pandas as pd
 
 from infrastructure.backtesters import abstractbacktester as ab
-from configs.config import DataStruct, Date, table_columns
+from configs.config import table_columns
 
 
 def test_initializer(ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any]):

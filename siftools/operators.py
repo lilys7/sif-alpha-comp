@@ -11,12 +11,12 @@ def rank(array: np.ndarray) -> np.ndarray:
     The highest value in the array will be projected to 1.
     The lowest value in the array will be projected to 0.
     The rest of the ranking will be equally distributed between 0.0 and 1.0.
-    
+
     Args:
         array: a 1 x n numpy.ndarray
     Returns:
         a 1 x n numpy.ndarray
-    
+
     Examples:
         >>> rank([1,2,3,4,np.nan])
         array([0., 0.33333333, 0.66666667, 1.,nan])
@@ -44,13 +44,13 @@ def ts_rank(array: np.ndarray) -> np.ndarray:
     The highest value in the array will be projected to 1.
     The lowest value in the array will be projected to 0.
     The rest of the ranking will be equally distributed between 0.0 and 1.0.
-    
+
     Args:
         array: a m x n numpy.ndarray
-    
+
     Returns:
         a 1 x n numpy.ndarray
-    
+
     Examples:
         >>> ts_rank([[1,2,3,4,5],
                      [6,7,np.nan,8,9],
