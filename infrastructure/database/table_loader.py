@@ -1,22 +1,28 @@
 import pandas as pd
-file_path = 'SHARADAR_SF1_017f04a0d2ef7cc409f920be72167ada.zip'
-file_path = 'SHARADAR_SEP_5659e77b6ffc1f36d023b6a3987da31c.zip'
-file_path = 'SHARADAR_SF1_017f04a0d2ef7cc409f920be72167ada.zip'
-
-table_name = 'fundamental_raw'
-#df = pd.read_csv(file_path)
-#df.columns = [c.lower() for c in df.columns] #postgres doesn't like capitals or spaces
-
 from sqlalchemy import create_engine
 
-engine = create_engine('postgresql://backtesting:SIF_Research_Backtesting@142.93.116.14:5431/sif_infra')
-#df.to_sql("fundamental_raw", engine)
+engine = create_engine("postgresql://backtesting:SIF_Research_Backtesting@142.93.116.14:5431/sif_infra")
 
-print('writing...')
-for chunk in pd.read_csv(file_path, chunksize=10000):
-    cols = [c.lower() for c in chunk.columns]
-    chunk.columns = cols
-    chunk.to_sql(table_name, engine, if_exists='append', index=False)
-    print('chunk written!')
-print('done!')
 
+def write_table(file_path, table_name, quiet=False):
+    """Reads data from csv file and writes it to given table on Droplet database
+    Args:
+        file_path: path to csv
+        table_name: name of table to insert data into
+        quiet: Default False, will print updates as data chunks are written to database.
+               If True, will not output anything to stdout
+
+    Returns:
+        Returns 0 on success, errors out otherwise
+    """
+    if not quiet:
+        print("writing...")
+    for chunk in pd.read_csv(file_path, chunksize=10000):
+        cols = [c.lower() for c in chunk.columns]
+        chunk.columns = cols
+        chunk.to_sql(table_name, engine, if_exists="append", index=False)
+        if not quiet:
+            print("chunk written!")
+    if not quiet:
+        print("done!")
+    return 0
