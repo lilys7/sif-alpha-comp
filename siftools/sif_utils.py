@@ -3,17 +3,10 @@ import numpy as np
 import datetime
 import psycopg2
 from typing import Union, Tuple, List, Dict, Any, Optional
+from configs.db_config import CONNECTION_PARAMS
 
 array_1d = Union[List, Tuple, pd.Series, np.ndarray]
 date_obj = Union[datetime.datetime, datetime.date]
-
-CONNECTION_PARAMS = {
-    'database': 'sif_infra',
-    'user': 'backtesting',
-    'password': 'SIF_Research_Backtesting',
-    'host': '142.93.116.14',
-    'port': '5431',
-}
 
 
 def execute_query(
