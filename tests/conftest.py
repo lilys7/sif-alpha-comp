@@ -1,12 +1,12 @@
 import pytest
 import datetime
-from typing import List, Tuple, Union, Optional, Dict, Any
+from typing import Dict, Any
 
 import numpy as np
 import pandas as pd
 
 from infrastructure.backtesters import abstractbacktester as ab
-from configs.config import DataStruct, Date, table_columns
+from configs.config import DataStruct, table_columns
 
 
 @pytest.fixture(name='seed')
@@ -58,5 +58,3 @@ def create_data_struct(seed) -> DataStruct:
         data[factor] = pd.Series(np.random.random(num_tickers))
 
     return data
-
-

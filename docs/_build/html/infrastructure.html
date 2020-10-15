@@ -261,7 +261,7 @@
 <p>This module provides functionality for applying more advanced alpha evaluation techniques</p>
 <dl class="py class">
 <dt id="infrastructure.alpha_eval.ParamSearch">
-<em class="property">class </em><code class="sig-prename descclassname">infrastructure.alpha_eval.</code><code class="sig-name descname">ParamSearch</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">backtester</span><span class="p">:</span> <span class="n"><a class="reference internal" href="infrastructure.backtesters.html#infrastructure.backtesters.abstractbacktester.AbstractBacktester" title="infrastructure.backtesters.abstractbacktester.AbstractBacktester">infrastructure.backtesters.abstractbacktester.AbstractBacktester</a></span></em>, <em class="sig-param"><span class="n">alpha_mod</span></em>, <em class="sig-param"><span class="n">param_grid</span><span class="p">:</span> <span class="n">Dict<span class="p">[</span>str<span class="p">, </span>List<span class="p">[</span>Any<span class="p">]</span><span class="p">]</span></span></em>, <em class="sig-param"><span class="n">score</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>str<span class="p">, </span>Callable<span class="p">, </span>Dict<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>Callable<span class="p">]</span><span class="p">, </span>float<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">'return'</span></em>, <em class="sig-param"><span class="n">processes</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>int<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">0</span></em><span class="sig-paren">)</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch" title="Permalink to this definition">¶</a></dt>
+<em class="property">class </em><code class="sig-prename descclassname">infrastructure.alpha_eval.</code><code class="sig-name descname">ParamSearch</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">backtester</span><span class="p">:</span> <span class="n"><a class="reference internal" href="infrastructure.backtesters.html#infrastructure.backtesters.abstractbacktester.AbstractBacktester" title="infrastructure.backtesters.abstractbacktester.AbstractBacktester">infrastructure.backtesters.abstractbacktester.AbstractBacktester</a></span></em>, <em class="sig-param"><span class="n">alpha_mod</span></em>, <em class="sig-param"><span class="n">param_grid</span><span class="p">:</span> <span class="n">Dict<span class="p">[</span>str<span class="p">, </span>List<span class="p">[</span>Any<span class="p">]</span><span class="p">]</span></span></em>, <em class="sig-param"><span class="n">scorer</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>str<span class="p">, </span>Callable<span class="p">, </span>Dict<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>Callable<span class="p">]</span><span class="p">, </span>float<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">'return'</span></em>, <em class="sig-param"><span class="n">processes</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>int<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">0</span></em><span class="sig-paren">)</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch" title="Permalink to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Performs search over given parameters to find the best Alpha as evaluated by the score parameter</p>
 <dl class="py method">
@@ -289,6 +289,11 @@ functions and the values are the weights associated with each</p>
 </dd>
 </dl>
 </dd></dl>
+
+<dl class="py method">
+<dt id="infrastructure.alpha_eval.ParamSearch.get_scorer">
+<code class="sig-name descname">get_scorer</code><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch.get_scorer" title="Permalink to this definition">¶</a></dt>
+<dd></dd></dl>
 
 <dl class="py method">
 <dt id="infrastructure.alpha_eval.ParamSearch.map_score_dict">
@@ -341,6 +346,33 @@ module</p>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt id="infrastructure.alpha_eval.ParamSearch.set_scorer">
+<code class="sig-name descname">set_scorer</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">scorer</span></em><span class="sig-paren">)</span><a class="headerlink" href="#infrastructure.alpha_eval.ParamSearch.set_scorer" title="Permalink to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt id="infrastructure.alpha_eval.apply_metric_func">
+<code class="sig-prename descclassname">infrastructure.alpha_eval.</code><code class="sig-name descname">apply_metric_func</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">func</span><span class="p">:</span> <span class="n">Callable</span></em>, <em class="sig-param"><span class="n">kwarg_struct</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Tuple<span class="p">[</span>Optional<span class="p">[</span>str<span class="p">]</span><span class="p">, </span>Optional<span class="p">[</span>str<span class="p">]</span><span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span> &#x2192; Callable<a class="headerlink" href="#infrastructure.alpha_eval.apply_metric_func" title="Permalink to this definition">¶</a></dt>
+<dd><p>Decorator function that applies the multiple alpha returns data structure to functions from
+the metrics module. Can also be useful with other single Alpha functions, but must follow a
+similar format.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>func</strong> – function to apply returns and holdings to</p></li>
+<li><p><strong>kwarg_struct</strong> – ordered tuple representing the keyword parameter names for the given function,
+corresponding to returns and holdings respectively.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>function that is able to process a dataframe of returns and list of holdings dataframes
+as input and produce a list of the original functions output by applying the function across
+the inputted data</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
