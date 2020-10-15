@@ -97,7 +97,6 @@ if __name__ == "__main__":
     print("updating, this may take a while...")
     last_date = datetime.date.today() - datetime.timedelta(days=2)
     print(last_date)
-    
     start = time.time()
     update_table("sep", last_date)
     update_table("sf1", last_date)
