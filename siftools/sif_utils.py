@@ -10,7 +10,7 @@ date_obj = Union[datetime.datetime, datetime.date]
 
 
 def execute_query(
-    query: str, params: array_1d = None, commit: bool = False
+        query: str, params: array_1d = None, commit: bool = False
 ) -> Tuple:
     """Connects to the PostgreSQL database and executes a specified query.
 
@@ -95,8 +95,8 @@ def write_data(df: pd.DataFrame, table_name: str, cur=None, conn=None):
 
 
 def get_metadata(
-    tickers: Optional[Union[str, array_1d]] = None,
-    attributes: Optional[array_1d] = None,
+        tickers: Optional[Union[str, array_1d]] = None,
+        attributes: Optional[array_1d] = None,
 ) -> pd.DataFrame:
     """Gets data from the metadata table."""
 
@@ -244,11 +244,11 @@ def get_data(table_name: str, tickers: Optional[Union[str, array_1d]] = None,
 
 
 def get_fundamental_data_day(
-    tickers: Optional[Union[str, array_1d]] = None,
-    date: Optional[date_obj] = None,
-    attributes: Optional[array_1d] = None,
-    day_threshold: int = 252,
-    table_name: str = 'fundamental_raw',
+        tickers: Optional[Union[str, array_1d]] = None,
+        date: Optional[date_obj] = None,
+        attributes: Optional[array_1d] = None,
+        day_threshold: int = 252,
+        table_name: str = 'fundamental_raw',
 ) -> pd.DataFrame:
     """get_fundamental_data, but gets the nearest fundamental data point for
     a single day. This is the same as querying from a table with
@@ -314,11 +314,11 @@ def get_fundamental_data_day(
 
 
 def get_fundamental_data(
-    tickers: Optional[Union[str, array_1d]] = None,
-    start_date: Optional[date_obj] = None,
-    end_date: Optional[date_obj] = None,
-    attributes: Optional[array_1d] = None,
-    raw: bool = True,
+        tickers: Optional[Union[str, array_1d]] = None,
+        start_date: Optional[date_obj] = None,
+        end_date: Optional[date_obj] = None,
+        attributes: Optional[array_1d] = None,
+        raw: bool = True,
 ) -> Dict[str, pd.DataFrame]:
     """Gets data from fundamental table and returns a dictionary of DataFrame
     keyed by attributes. Each of these DataFrame has tickers as columns and
@@ -365,12 +365,12 @@ def get_fundamental_data(
 
 
 def get_fundamental_filled(
-    tickers: Optional[Union[str, array_1d]] = None,
-    start_date: Optional[date_obj] = None,
-    end_date: Optional[date_obj] = None,
-    attributes: Optional[array_1d] = None,
-    day_threshold: int = 365,
-    dates: Optional[array_1d] = None,
+        tickers: Optional[Union[str, array_1d]] = None,
+        start_date: Optional[date_obj] = None,
+        end_date: Optional[date_obj] = None,
+        attributes: Optional[array_1d] = None,
+        day_threshold: int = 365,
+        dates: Optional[array_1d] = None,
 ) -> Dict[str, pd.DataFrame]:
     """Pulls data from fundamental_raw table by first finding the most recent
     data, and then forward filling any missing data
@@ -416,27 +416,32 @@ def get_fundamental_filled(
     full_initial = pd.concat([initial_data, missing_df], axis=1)
     full_initial = full_initial.reindex(sorted(full_initial.columns), axis=1)
 
+    idxs = [fund_data[attr].index for attr in attributes]  # Store original indexes
     # For each attribute, set the first day as the clean initial data for all
     # tickers, forward fill, and then reindex using the original index
     for attr in attributes:
-        idx = fund_data[attr].index
+        # idx = fund_data[attr].index
         cols = fund_data[attr].columns
         fund_data[attr].loc[start_date] = full_initial.loc[attr, cols]
         fund_data[attr].sort_index(inplace=True)
         fund_data[attr].fillna(method='ffill', inplace=True)
-        fund_data[attr] = fund_data[attr].loc[idx]
+        # fund_data[attr] = fund_data[attr].loc[idx]
 
     if dates is not None:
         fund_data = resample_index_dict(fund_data, dates, True)
+    else:
+        # Otherwise, restore original indexes
+        for idx, attr in zip(idxs, attributes):
+            fund_data[attr] = fund_data[attr].loc[idx]
     return fund_data
 
 
 def get_equity_data(
-    tickers: Optional[Union[str, array_1d]] = None,
-    start_date: Optional[date_obj] = None,
-    end_date: Optional[date_obj] = None,
-    attributes: Optional[array_1d] = None,
-    raw: bool = True,
+        tickers: Optional[Union[str, array_1d]] = None,
+        start_date: Optional[date_obj] = None,
+        end_date: Optional[date_obj] = None,
+        attributes: Optional[array_1d] = None,
+        raw: bool = True,
 ) -> Dict[str, pd.DataFrame]:
     """Gets data from equity table and returns a dictionary of DataFrame
     keyed by attributes. Each of these DataFrame has tickers as columns and
@@ -482,7 +487,7 @@ def get_equity_data(
 
 
 def create_attribute_dictionary(
-    df: pd.DataFrame, attributes: array_1d
+        df: pd.DataFrame, attributes: array_1d
 ) -> Dict[str, pd.DataFrame]:
     """Takes Dataframe with attributes as columns and returns a dictionary of
     DataFrames. The DataFrames in the dictionary have specified index (e.g.
@@ -510,7 +515,7 @@ def create_attribute_dictionary(
 
 
 def merge_price_fundmental(
-    price_df: pd.DataFrame, fund_df: pd.DataFrame
+        price_df: pd.DataFrame, fund_df: pd.DataFrame
 ) -> pd.DataFrame:
     """Takes a price universe and fundamental universe and merges + forward
     fills into one df
@@ -549,7 +554,7 @@ def merge_price_fundmental(
 
 
 def get_universe_tickers(
-    n: int, start_date: date_obj, end_date: date_obj, make_filter: bool = False
+        n: int, start_date: date_obj, end_date: date_obj, make_filter: bool = False
 ) -> Union[List[str], Tuple[List[str], pd.DataFrame]]:
     """Returns a list of tickers of the top N stocks by market cap for at least
     one day between start and end date
@@ -651,7 +656,7 @@ def true_false_table(quarterly_table: pd.DataFrame, n: int) -> pd.DataFrame:
 
 
 def get_trading_days(
-    start_date: Optional[date_obj] = None, end_date: Optional[date_obj] = None
+        start_date: Optional[date_obj] = None, end_date: Optional[date_obj] = None
 ) -> pd.Series:
     """Returns the trading days found in the equity_raw table in the given
     date range
@@ -686,7 +691,7 @@ def get_trading_days(
 
 
 def trading_days_to_date(
-    date: date_obj, n: int, lookback: bool = True
+        date: date_obj, n: int, lookback: bool = True
 ) -> date_obj:
     """Calculates the date that is N trading days from the given date
 
@@ -709,7 +714,7 @@ def trading_days_to_date(
 
 
 def dates_to_trading_days(
-    start_date: Optional[date_obj] = None, end_date: Optional[date_obj] = None
+        start_date: Optional[date_obj] = None, end_date: Optional[date_obj] = None
 ) -> int:
     """Calculates the number of trading days between start_date and end_date
     inclusive
@@ -725,7 +730,7 @@ def dates_to_trading_days(
 
 
 def resample_index(
-    data: pd.DataFrame, index: array_1d, fill: bool = True
+        data: pd.DataFrame, index: array_1d, fill: bool = True
 ) -> pd.DataFrame:
     """Reindexes the data to use the passed through index.
     The intersection of data.index and index must not be empty.
@@ -752,7 +757,7 @@ def resample_index(
 
 
 def resample_index_dict(
-    data_dict: Dict[Any, pd.DataFrame], index: array_1d, fill: bool = True
+        data_dict: Dict[Any, pd.DataFrame], index: array_1d, fill: bool = True
 ) -> Dict[Any, pd.DataFrame]:
     """Performs index resampling on dictionary of dataframes
 
@@ -768,7 +773,7 @@ def resample_index_dict(
 
 
 def get_universe_on_day(
-    dates: Union[date_obj, array_1d], n: int
+        dates: Union[date_obj, array_1d], n: int
 ) -> Union[pd.Series, pd.DataFrame]:
     """Gets the top N tickers by marketcap on each date
 
@@ -840,6 +845,6 @@ def get_sp_close(start_date: date_obj, end_date: date_obj) -> pd.Series:
     sp500_data.sort_values('date', inplace=True)
     sp500_data = sp500_data[
         (sp500_data['date'] >= start_date) & (sp500_data['date'] <= end_date)
-    ]
+        ]
     sp500_data.index = sp500_data['date']
     return sp500_data['close']

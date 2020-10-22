@@ -31,9 +31,7 @@ def rank(array: np.ndarray) -> np.ndarray:
     ranks = mstats.rankdata(np.ma.masked_invalid(array))
     ranks[ranks == 0] = np.nan
     if np.nanmin(ranks) != np.nanmax(ranks):
-        ranks = (ranks - np.nanmin(ranks)) / (
-            np.nanmax(ranks) - np.nanmin(ranks)
-        )
+        ranks = (ranks - np.nanmin(ranks)) / (np.nanmax(ranks) - np.nanmin(ranks))
     else:
         ranks = ranks / np.nanmax(ranks)
     return ranks
@@ -73,7 +71,7 @@ def ts_rank(array: np.ndarray) -> np.ndarray:
 
 
 def weight(
-    array: np.ndarray, universe: np.ndarray = None, clip: np.ndarray = None
+        array: np.ndarray, universe: np.ndarray = None, clip: np.ndarray = None
 ) -> np.ndarray:
     """Scale values so their sum is 0 but absolute sum is 1
 
@@ -199,7 +197,7 @@ def sma(arr: np.ndarray, window: int, axis: int = 0) -> np.ndarray:
 
 
 def pasteurize(
-    arr: np.ndarray, universe: np.ndarray, fill_val=np.nan
+        arr: np.ndarray, universe: np.ndarray, fill_val=np.nan
 ) -> np.ndarray:
     """Replaces values in arr array to nan where corresponding universe value is
     false. Note that all values will be converted to floats if not already
@@ -229,7 +227,7 @@ def pasteurize(
 
 
 def pasteurize_dict(
-    data: dict, universe: np.ndarray, fill_val=np.nan, type_: type = float
+        data: dict, universe: np.ndarray, fill_val=np.nan, type_: type = float
 ) -> dict:
     """Pasteurizes and converts to numpy [type] array, all the dataframes in the
     data dictionary
@@ -387,7 +385,7 @@ def ts_min(arr: np.ndarray, n: int) -> np.ndarray:
 
 
 def group_func(
-    arr: np.ndarray, group: np.ndarray, func: Callable, **kwargs
+        arr: np.ndarray, group: np.ndarray, func: Callable, **kwargs
 ) -> np.ndarray:
     """Compute the [func] of a 1 x n array in each group.
 
@@ -407,7 +405,7 @@ def group_func(
 
 
 def group_summarize_func(
-    arr: np.ndarray, group: np.ndarray, func: Callable
+        arr: np.ndarray, group: np.ndarray, func: Callable
 ) -> np.ndarray:
     """Computes the [func] of a 1 x n array in each group.
     Should only be used with summary functions (i.e. mean, sum, std).
@@ -610,7 +608,7 @@ def beta(x: np.ndarray, y: np.ndarray, window: int) -> np.ndarray:
 
 
 def bins(
-    arr: np.ndarray, n: int = 10, labels: Optional[List[str]] = None
+        arr: np.ndarray, n: int = 10, labels: Optional[List[str]] = None
 ) -> np.ndarray:
     """Computes the bin for each value
 
@@ -685,10 +683,10 @@ def argmax(arr: np.ndarray, axis: int = 0) -> np.ndarray:
 
 
 def winsorize(
-    arr: np.ndarray,
-    limits: Tuple[float, float] = (0.05, 0.95),
-    method: str = 'nan',
-    axis: int = 0,
+        arr: np.ndarray,
+        limits: Tuple[float, float] = (0.05, 0.95),
+        method: str = 'nan',
+        axis: int = 0,
 ) -> np.ndarray:
     """Performs winsorization on numpy array
 
@@ -727,10 +725,10 @@ def winsorize(
 
 
 def group_winsorize(
-    arr: np.ndarray,
-    group: np.ndarray,
-    limits: Tuple[float, float] = (0.05, 0.95),
-    method: str = 'nan',
+        arr: np.ndarray,
+        group: np.ndarray,
+        limits: Tuple[float, float] = (0.05, 0.95),
+        method: str = 'nan',
 ) -> np.ndarray:
     """Performs winsorization as separated groups
 
