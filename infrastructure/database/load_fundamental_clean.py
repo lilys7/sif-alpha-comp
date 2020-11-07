@@ -13,12 +13,20 @@ def calculate_factors(data: pd.DataFrame) -> pd.DataFrame:
     """
     Calculates all factors from the given data
     Args:
-        data: DataFrame for the day with fundamental data keyed by ticker
+        data: DataFrame for the day with fundamental data indexed by ticker
 
-    Returns: DataFrame containing factors keyed by ticker
+    Returns: DataFrame containing factors indexed by ticker
     """
     factors = pd.DataFrame()
-    factors[:]['ebt'] = data[:]['taxexp'] + data[:]['netinc']
+
+    factors.loc[:, 'ebt'] = data['taxexp'] + data['netinc']
+    factors.loc[:, 'ebitda'] = factors['ebt'] + data['depamor']
+    # TODO: Foreign exchange
+    factors.loc[:, 'marketcap'] = data['price'] * data['sharefactor'] * data['sharebas']
+    factors.loc[:, 'ev'] = factors['marketcap'] + data['debtusd'] - data['cashnequsd']
+    factors.loc[:, 'invcap'] = data['debt'] + data['assets'] - data['intangibles'] - \
+                               data['cashneq'] - data['liabilitiesc']
+
     return factors
 
 def testing():
