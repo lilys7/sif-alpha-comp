@@ -1,6 +1,6 @@
 from siftools import operators as op, abstractalpha
 
-settings = {'name': 'test_alpha',
+settings = {'name': 'test_alpha_7',
             'lookback': 250,
             'factors': ['revenueusd', 'assets', 'industry'],
             'universe_size': 1000}
@@ -19,13 +19,14 @@ class Alpha(abstractalpha.AbstractAlpha):
         self.factor_list = settings['factors']
         self.universe_size = settings['universe_size']
 
-    def generate_day(self, data):
+    def generate_day(self, day, data):
         """
         This is the function you need to write for your alpha
 
-        :param data: dictionary keyed by factor names and values of numpy (max_lookback x universe_size)
+        :param data: dictionary keyed by factor names and values of numpy dimension (max_lookback x universe_size)
                      arrays with data with max_lookback days of the factor
+        :param day: (int) integer index of the day in the backtest
         :return: A universe_size x 1 vector of holdings
         """
-        rev_growth = (data['revenueusd'][0] / data['revenueusd'][self.lookback]) - 1
+        rev_growth = (data['revenueusd'][0] / data['revenueusd'][day]) - 1
         return op.weight(op.group_zscore(rev_growth, data['industry']) + op.zscore(data['assets'][0]))
