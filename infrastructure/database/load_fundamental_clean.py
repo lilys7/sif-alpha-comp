@@ -17,13 +17,15 @@ def calculate_factors(data: pd.DataFrame) -> pd.DataFrame:
 
     Returns: DataFrame containing factors keyed by ticker
     """
+    factors = pd.DataFrame()
+    factors[:]['ebt'] = data[:]['taxexp'] + data[:]['netinc']
+    return factors
 
+def testing():
+    query = "SELECT * FROM fundamental_raw" \
+            f" WHERE dimension='{DIMENSION}'" \
+            f" AND ticker='MSFT'"
+    cols, response = su.execute_query(query)
 
-
-query = "SELECT * FROM fundamental_raw" \
-        f" WHERE dimension='{DIMENSION}'" \
-        f" AND ticker='MSFT'"
-cols, response = su.execute_query(query)
-
-print(cols)
-print(response)
+    print(cols)
+    print(response)
