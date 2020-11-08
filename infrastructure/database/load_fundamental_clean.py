@@ -26,7 +26,35 @@ def calculate_factors(data: pd.DataFrame) -> pd.DataFrame:
     factors.loc[:, 'ev'] = factors['marketcap'] + data['debtusd'] - data['cashnequsd']
     factors.loc[:, 'invcap'] = data['debt'] + data['assets'] - data['intangibles'] - \
                                data['cashneq'] - data['liabilitiesc']
-
+    factors.loc[:, 'equityavg'] # TODO
+    factors.loc[:, 'assetsavg'] # TODO
+    factors.loc[:, 'invcapavg'] #TODO
+    factors.loc[:, 'tangibles'] = data['assets'] - data['intangibles']
+    factors.loc[:, 'roe'] = data['netinccmn'] / factors['equityavg']
+    factors.loc[:, 'roa'] = data['netinccmn'] / factors['assetsavg']
+    factors.loc[:, 'fcf'] = data['ncfo'] - data['capex']
+    factors.loc[:, 'roic'] = data['ebit'] / factors['invcapavg']
+    factors.loc[:, 'grossmargin'] = data['gp'] / data['revenue']
+    factors.loc[:, 'netmargin'] = data['netinccmn'] / data['revenue']
+    factors.loc[:, 'ebitdamargin'] = factors['ebitda'] / data['revenue']
+    factors.loc[:, 'ros'] = data['ebit'] / data['revenue']
+    factors.loc[:, 'assetturnover'] = data['revenue'] / factors['assetsavg']
+    factors.loc[:, 'payoutratio'] = data['dps'] / data['epsusd']
+    # factors.loc[:, 'evebitda'] = factors['ev'] / factors[] TODO: Forex
+    factors.loc[:, 'evebit'] = factors['ev'] / data['ebitusd']
+    factors.loc[:, 'pe'] = factors['marketcap'] / data['netinccmnusd']
+    factors.loc[:, 'pe1'] = data['price'] / data['epsusd']
+    factors.loc[:, 'sps']
+    factors.loc[:, 'ps1']
+    factors.loc[:, 'ps']
+    factors.loc[:, 'pb']
+    factors.loc[:, 'de']
+    factors.loc[:, 'divyield']
+    factors.loc[:, 'currentratio']
+    factors.loc[:, 'workingcapital']
+    factors.loc[:, 'fcfps']
+    factors.loc[:, 'bvps']
+    factors.loc[:, 'tbvps']
     return factors
 
 def testing():
