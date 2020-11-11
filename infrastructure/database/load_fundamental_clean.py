@@ -21,14 +21,15 @@ def calculate_factors(data: pd.DataFrame) -> pd.DataFrame:
 
     factors.loc[:, 'ebt'] = data['taxexp'] + data['netinc']
     factors.loc[:, 'ebitda'] = factors['ebt'] + data['depamor']
-    # TODO: Foreign exchange
+    factors.loc[:, 'fxusd'] = data['fxusd']
+    factors.loc[:, 'ebitdausd'] = factors['ebitda'] / factors['fxusd']
     factors.loc[:, 'marketcap'] = data['price'] * data['sharefactor'] * data['sharebas']
     factors.loc[:, 'ev'] = factors['marketcap'] + data['debtusd'] - data['cashnequsd']
     factors.loc[:, 'invcap'] = data['debt'] + data['assets'] - data['intangibles'] - \
                                data['cashneq'] - data['liabilitiesc']
-    factors.loc[:, 'equityavg'] # TODO
-    factors.loc[:, 'assetsavg'] # TODO
-    factors.loc[:, 'invcapavg'] #TODO
+    factors.loc[:, 'equityavg']  # TODO
+    factors.loc[:, 'assetsavg']  # TODO
+    factors.loc[:, 'invcapavg']  # TODO
     factors.loc[:, 'tangibles'] = data['assets'] - data['intangibles']
     factors.loc[:, 'roe'] = data['netinccmn'] / factors['equityavg']
     factors.loc[:, 'roa'] = data['netinccmn'] / factors['assetsavg']
@@ -40,22 +41,24 @@ def calculate_factors(data: pd.DataFrame) -> pd.DataFrame:
     factors.loc[:, 'ros'] = data['ebit'] / data['revenue']
     factors.loc[:, 'assetturnover'] = data['revenue'] / factors['assetsavg']
     factors.loc[:, 'payoutratio'] = data['dps'] / data['epsusd']
-    # factors.loc[:, 'evebitda'] = factors['ev'] / factors[] TODO: Forex
+    factors.loc[:, 'evebitda'] = factors['ev'] / factors['ebitdausd']
     factors.loc[:, 'evebit'] = factors['ev'] / data['ebitusd']
     factors.loc[:, 'pe'] = factors['marketcap'] / data['netinccmnusd']
     factors.loc[:, 'pe1'] = data['price'] / data['epsusd']
-    factors.loc[:, 'sps']
-    factors.loc[:, 'ps1']
-    factors.loc[:, 'ps']
-    factors.loc[:, 'pb']
-    factors.loc[:, 'de']
-    factors.loc[:, 'divyield']
-    factors.loc[:, 'currentratio']
-    factors.loc[:, 'workingcapital']
-    factors.loc[:, 'fcfps']
-    factors.loc[:, 'bvps']
-    factors.loc[:, 'tbvps']
+    factors.loc[:, 'sps'] = data['sharefactor'] * data['revenueusd'] / data['shareswa']
+    factors.loc[:, 'ps1'] = data['price'] / data['sps']
+    factors.loc[:, 'ps'] = factors['marketcap'] / data['revenueusd']
+    factors.loc[:, 'pb'] = factors['marketcap'] / data['equityusd']
+    factors.loc[:, 'de'] = data['liabilities'] / data['equity']
+    factors.loc[:, 'divyield'] = data['dps'] / data['price']
+    factors.loc[:, 'currentratio'] = data['assetsc'] / data['liabilitiesc']
+    factors.loc[:, 'workingcapital'] = data['assetsc'] - data['liabilitiesc']
+    factors.loc[:, 'fcfps'] = data['fcf'] / (data['shareswa'] * data['sharefactor'])
+    factors.loc[:, 'bvps'] = data['sharefactor'] * data['equity'] / data['shareswa']
+    factors.loc[:, 'tbvps'] = data['sharefactor'] * data['tangibles'] / data['shareswa']
+
     return factors
+
 
 def testing():
     query = "SELECT * FROM fundamental_raw" \
