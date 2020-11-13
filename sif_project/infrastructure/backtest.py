@@ -4,8 +4,8 @@ import ast
 from functools import reduce
 from pathlib import Path
 from datetime import datetime, timedelta
-from infrastructure.backtesters.full_backtesters import FullMultipleBacktester
-from infrastructure.alpha_engine import load_alphas, load_all_alphas
+from sif_project.infrastructure.backtesters.full_backtesters import FullMultipleBacktester
+from sif_project.infrastructure.alpha_engine import load_alphas, load_all_alphas
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Run backtest on a single alpha')

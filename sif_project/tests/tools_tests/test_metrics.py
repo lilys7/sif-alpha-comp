@@ -2,7 +2,7 @@ import pytest
 import pandas as pd
 import numpy as np
 
-from siftools import metrics
+from sif_project.siftools import metrics
 
 
 @pytest.fixture(name="test_closings")

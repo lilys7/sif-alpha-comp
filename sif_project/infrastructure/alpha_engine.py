@@ -3,7 +3,7 @@ import inspect
 import multiprocessing as mp
 
 import pandas as pd
-from siftools import abstractalpha
+from sif_project.siftools import abstractalpha
 
 
 def update_all_alphas(dir, backtester):
