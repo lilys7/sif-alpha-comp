@@ -8,10 +8,34 @@ TABLE_NAME = 'fundamental_clean'
 See https://www.quandl.com/databases/SF1/documentation?anchor=dimensions"""
 DIMENSION = 'ARQ'
 
-
-def calculate_factors(data: pd.DataFrame) -> pd.DataFrame:
+def calculate_average_factors(data: list[pd.DataFrame], rolling_period=4) -> list[pd.DataFrame]:
     """
-    Calculates all factors from the given data
+    Calculates equityavg, assetsavg, and invcapavg
+    Args:
+        data: Each element represents a reporting period, with each period containing a DataFrame with
+            fundamental data indexed by ticker
+        rolling_period: The number of periods to include in the average calculation. 4 (a full fiscal year) by default
+
+    Returns: List of periods containing calculated averages
+    """
+    out_data = []
+    for i in range(0, len(data)):
+        avg_factors = pd.DataFrame()
+        if i < rolling_period:
+            data_subset = data[0:i + 1]
+        else:
+            data_subset = data[i - 3:i + 1]
+        for quarter in data_subset:
+            avg_factors.loc[:, 'equityavg'] = quarter['equity'] / len(data_subset)
+            avg_factors.loc[:, 'assetsatv'] = quarter['assets'] / len(data_subset)
+            avg_factors.loc[:, 'invcapavg'] = quarter['invcapavg'] / len(data_subset)
+        out_data.append(avg_factors)
+    return out_data
+
+def calculate_factors_period(data: pd.DataFrame) -> pd.DataFrame:
+    """
+    Calculates all factors for a single reporting period. Please not that equityavg, assetsavg, and invcapavg
+    must be calculated separately (as they rely on more than one period of data). See #calculate_averages
     Args:
         data: DataFrame for the day with fundamental data indexed by ticker
 
@@ -27,14 +51,14 @@ def calculate_factors(data: pd.DataFrame) -> pd.DataFrame:
     factors.loc[:, 'ev'] = factors['marketcap'] + data['debtusd'] - data['cashnequsd']
     factors.loc[:, 'invcap'] = data['debt'] + data['assets'] - data['intangibles'] - \
                                data['cashneq'] - data['liabilitiesc']
-    factors.loc[:, 'equityavg']  # TODO
+    factors.loc[:, 'equityavg']  # TODO - care about 'reportperiod' for averaging
     factors.loc[:, 'assetsavg']  # TODO
     factors.loc[:, 'invcapavg']  # TODO
     factors.loc[:, 'tangibles'] = data['assets'] - data['intangibles']
-    factors.loc[:, 'roe'] = data['netinccmn'] / factors['equityavg']
-    factors.loc[:, 'roa'] = data['netinccmn'] / factors['assetsavg']
+    factors.loc[:, 'roe'] = data['netinccmn'] / data['equityavg']
+    factors.loc[:, 'roa'] = data['netinccmn'] / data['assetsavg']
     factors.loc[:, 'fcf'] = data['ncfo'] - data['capex']
-    factors.loc[:, 'roic'] = data['ebit'] / factors['invcapavg']
+    factors.loc[:, 'roic'] = data['ebit'] / data['invcapavg']
     factors.loc[:, 'grossmargin'] = data['gp'] / data['revenue']
     factors.loc[:, 'netmargin'] = data['netinccmn'] / data['revenue']
     factors.loc[:, 'ebitdamargin'] = factors['ebitda'] / data['revenue']
@@ -68,3 +92,5 @@ def testing():
 
     print(cols)
     print(response)
+
+testing()
