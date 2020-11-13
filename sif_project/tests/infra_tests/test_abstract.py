@@ -6,8 +6,8 @@ import pytest
 import numpy as np
 import pandas as pd
 
-from infrastructure.backtesters import abstractbacktester as ab
-from configs.config import table_columns
+from sif_project.infrastructure.backtesters import abstractbacktester as ab
+from sif_project.configs.config import table_columns
 
 
 def test_initializer(ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any]):

@@ -4,7 +4,7 @@ import time
 import pandas as pd
 import psycopg2
 import quandl
-from configs.db_config import sharadar_api_key, CONNECTION_PARAMS, table_info
+from sif_project.configs.db_config import sharadar_api_key, CONNECTION_PARAMS, table_info
 
 
 def create_upsert_template(table_name, columns, prime_key):
