@@ -1,4 +1,7 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
+from typing import List
+from copy import deepcopy
+
 import sif_utils as su
 import pandas as pd
 import numpy as np
@@ -8,7 +11,8 @@ TABLE_NAME = 'fundamental_clean'
 See https://www.quandl.com/databases/SF1/documentation?anchor=dimensions"""
 DIMENSION = 'ARQ'
 
-def calculate_average_factors(data: list[pd.DataFrame], rolling_period=4) -> list[pd.DataFrame]:
+
+def calculate_average_factors(data: List[pd.DataFrame], rolling_period=4) -> List[pd.DataFrame]:
     """
     Calculates equityavg, assetsavg, and invcapavg
     Args:
@@ -87,8 +91,32 @@ def calculate_factors_period(data: pd.DataFrame) -> pd.DataFrame:
 def testing():
     query = "SELECT * FROM fundamental_raw" \
             f" WHERE dimension='{DIMENSION}'" \
-            f" AND ticker='MSFT'"
-    cols, response = su.execute_query(query)
+            f" AND (ticker='MSFT' OR ticker='GE')" \
+            f"ORDER BY reportperiod ASC"
+    # cols, response = su.execute_query(query)
+    # np.save(file='cols', arr=cols)
+    # np.save(file='response', arr=response)
+    cols = list(np.load('cols.npy'))
+    response = list(np.load('response.npy', allow_pickle=True))
+
+    df_format = {}
+    for i in cols:
+        df_format[i] = []
+
+    rp = cols.index('reportperiod')
+    # Go through and group the data by quarter
+    data = []
+    curr_reportperiod = response[0][rp]
+    period_data = deepcopy(df_format)
+    for d in response:
+        if d[rp] != curr_reportperiod:
+            # We're moving on to a new fiscal quarter
+            data.append(pd.DataFrame(period_data).set_index(['ticker']))
+            period_data = deepcopy(df_format)
+            curr_reportperiod = d[rp]
+        for i in range(0, len(cols)):
+            period_data[cols[i]].append(d[i])
+
 
     print(cols)
     print(response)
