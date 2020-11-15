@@ -14,7 +14,7 @@ DIMENSION = 'ARQ'
 
 def calculate_average_factors(data: List[pd.DataFrame], rolling_period=4) -> List[pd.DataFrame]:
     """
-    Calculates equityavg, assetsavg, and invcapavg
+    Calculates equityavg, assetsavg, and invcapavg in-place, returning the same structure
     Args:
         data: Each element represents a reporting period, with each period containing a DataFrame with
             fundamental data indexed by ticker
@@ -22,19 +22,19 @@ def calculate_average_factors(data: List[pd.DataFrame], rolling_period=4) -> Lis
 
     Returns: List of periods containing calculated averages
     """
-    out_data = []
     for i in range(0, len(data)):
-        avg_factors = pd.DataFrame()
         if i < rolling_period:
             data_subset = data[0:i + 1]
         else:
             data_subset = data[i - 3:i + 1]
+        data[i].loc[:, 'equityavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+        data[i].loc[:, 'assetsavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+        data[i].loc[:, 'invcapavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
         for quarter in data_subset:
-            avg_factors.loc[:, 'equityavg'] = quarter['equity'] / len(data_subset)
-            avg_factors.loc[:, 'assetsatv'] = quarter['assets'] / len(data_subset)
-            avg_factors.loc[:, 'invcapavg'] = quarter['invcapavg'] / len(data_subset)
-        out_data.append(avg_factors)
-    return out_data
+            data[i].loc[:, 'equityavg'] += quarter['equity'] / len(data_subset)
+            data[i].loc[:, 'assetsavg'] += quarter['assets'] / len(data_subset)
+            data[i].loc[:, 'invcapavg'] += quarter['invcap'] / len(data_subset)
+    return data
 
 def calculate_factors_period(data: pd.DataFrame) -> pd.DataFrame:
     """
@@ -55,9 +55,6 @@ def calculate_factors_period(data: pd.DataFrame) -> pd.DataFrame:
     factors.loc[:, 'ev'] = factors['marketcap'] + data['debtusd'] - data['cashnequsd']
     factors.loc[:, 'invcap'] = data['debt'] + data['assets'] - data['intangibles'] - \
                                data['cashneq'] - data['liabilitiesc']
-    factors.loc[:, 'equityavg']  # TODO - care about 'reportperiod' for averaging
-    factors.loc[:, 'assetsavg']  # TODO
-    factors.loc[:, 'invcapavg']  # TODO
     factors.loc[:, 'tangibles'] = data['assets'] - data['intangibles']
     factors.loc[:, 'roe'] = data['netinccmn'] / data['equityavg']
     factors.loc[:, 'roa'] = data['netinccmn'] / data['assetsavg']
@@ -87,6 +84,18 @@ def calculate_factors_period(data: pd.DataFrame) -> pd.DataFrame:
 
     return factors
 
+def calculate_all_factors(data: List[pd.DataFrame]) -> List[pd.DataFrame]:
+    """
+    Calculates all factors from the given data.
+    Args:
+        data: List of dataframes, each corresponding to a single period (fiscal quarter).
+        dataframe should be indexed by ticker
+
+    Returns: factors corresponding to the given data
+    """
+    averages = calculate_average_factors(data)
+    # data_with_averages = [averages[i].merge(data[i]) for i in range(0, len(data))]
+    return averages
 
 def testing():
     query = "SELECT * FROM fundamental_raw" \
@@ -103,22 +112,25 @@ def testing():
     for i in cols:
         df_format[i] = []
 
-    rp = cols.index('reportperiod')
+    rp_index = cols.index('reportperiod')
+    ticker_index = cols.index('ticker')
     # Go through and group the data by quarter
     data = []
-    curr_reportperiod = response[0][rp]
+    curr_reportperiod = response[0][rp_index]
     period_data = deepcopy(df_format)
+    included_tickers = []
     for d in response:
-        if d[rp] != curr_reportperiod:
+        if d[rp_index] != curr_reportperiod:
             # We're moving on to a new fiscal quarter
             data.append(pd.DataFrame(period_data).set_index(['ticker']))
             period_data = deepcopy(df_format)
-            curr_reportperiod = d[rp]
-        for i in range(0, len(cols)):
-            period_data[cols[i]].append(d[i])
-
-
-    print(cols)
-    print(response)
+            curr_reportperiod = d[rp_index]
+            included_tickers = []
+        # Make sure this isn't a duplicate entry
+        if d[ticker_index] not in included_tickers:
+            included_tickers.append(d[ticker_index])
+            for i in range(0, len(cols)):
+                period_data[cols[i]].append(d[i])
+    calculate_all_factors(data)
 
 testing()
