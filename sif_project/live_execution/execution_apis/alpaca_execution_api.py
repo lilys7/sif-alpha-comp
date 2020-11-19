@@ -6,5 +6,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
     def submit_order(self):
         pass
 
-    def get_portfolio(self):
+    def get_portfolio_snapshot(self):
+        pass
+
+    def get_position_snapshot(self):
         pass

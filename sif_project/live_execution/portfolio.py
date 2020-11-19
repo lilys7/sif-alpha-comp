@@ -1,10 +1,28 @@
 from typing import Dict
+from sif_project.live_execution.position import Position
+from sif_project.live_execution.execution_apis.api_options import ExecutionAPIOption
+
+"""
+Please note that the API is throttled, currently 200 requests per minute, per account. If your client exceeds this number,
+ a 429 Too many requests status will be returned and this library will retry according to the retry environment variables as configured.
+"""
 
 
 class Portfolio:
 
-    def __init__(self, balance: float = 1e6):
+    @staticmethod
+    def create_execution_api(execution_api_option: ExecutionAPIOption, balance: float):
+        if execution_api_option is ExecutionAPIOption.ALPACA:
+        # Do Alpaca stuff
+        else:
+            raise Exception(
+                f"Invalid execution API option. Valid options are {[name for name, value in ExecutionAPIOption.__members__.items()]}")
+
+    def __init__(self, balance: float = 1e6, execution_api_option: ExecutionAPIOption = ExecutionAPIOption.ALPACA,
+                 is_paper_portfolio: bool = True):
         self.balance = balance
+        self.execution_api = Portfolio.create_execution_api(execution_api_option, balance)
+        self.is_paper_portfolio = is_paper_portfolio
 
     def rebalance(self, weights: Dict[str, float]):
         pass
