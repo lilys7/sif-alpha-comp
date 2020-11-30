@@ -15,7 +15,7 @@ class Portfolio:
             return AlpacaExecutionAPI()
         else:
             raise ValueError(
-                f"Invalid execution API option. Valid options are "
+                f"Invalid execution API choice. Valid options are "
                 f"{[name for name, value in ExecutionAPIOption.__members__.items()]}")
 
     def __init__(self, execution_api_option: ExecutionAPIOption = ExecutionAPIOption.ALPACA,
@@ -60,26 +60,3 @@ class Portfolio:
             # TODO: Except if an incorrect ticker is supplied?
             return self.execution_api.get_positions(symbols)
 
-
-"""
-Portfolio
-Should be very abstract so we can easily change API if we would like
-
-__init__(balance: float=1e6)
-
-set balance to balance, create instance variables for weights, positions, etc
-
-
-
-rebalance(weights: Dict[str, float])
-
-verify weights are valid and update valid
-processes trades / position updates needed to rebalance to given weights
-
-
-
-add_position(ticker, shares=None, dollar_amount=None)
-
-Buys stock and adds position (if possible) to live_execution, accepts shares amount XOR dollar_amount
-
-"""
