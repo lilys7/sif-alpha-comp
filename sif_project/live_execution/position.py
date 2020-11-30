@@ -12,8 +12,8 @@ import uuid
 
 class Position:
 
-    def __init__(self, symbol: str, value: float, quantity: int, buy_date: datetime, buy_price: float, current_price: float,
-                 gain: float, side: str):
+    def __init__(self, symbol: str, value: float, quantity: int, buy_date: datetime, buy_price: float,
+                 current_price: float, gain: float, side: str):
         self.symbol = symbol
         self.value = value
         self.quantity = quantity
@@ -23,3 +23,13 @@ class Position:
         self.side = side  # We currently only support long positions
         self.current_price = current_price
         self.gain = gain
+
+    def __str__(self):
+        return f' Position{{ symbol: {self.symbol}, value: {self.value}, quantity: {self.quantity}, ' \
+               f'position_id: {self.position_id}, buy_price: {self.buy_price}, buy_date: {self.buy_date}, ' \
+               f'side: {self.side}, current_price: {self.current_price}, gain: {self.gain} }}'
+    
+    def __repr__(self):
+        return f' Position{{ symbol: {self.symbol}, value: {self.value}, quantity: {self.quantity}, ' \
+               f'position_id: {self.position_id}, buy_price: {self.buy_price}, buy_date: {self.buy_date}, ' \
+               f'side: {self.side}, current_price: {self.current_price}, gain: {self.gain} }}'

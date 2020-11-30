@@ -29,12 +29,12 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         """
         try:
             account_info = self.api.get_account()
-            cash_balance = account_info.cash
-            # Note: we need to subtract equity - cash because alpaca returns the total portfolio value in the equity
+            cash_balance = float(account_info.cash)
+            # Note: we need to subtract equity - cash because Alpaca returns the (equity + cash) value in the equity
             # field of its Account object
-            equity_balance = (account_info.equity - account_info.cash)
+            equity_balance = float(account_info.equity) - cash_balance
 
-            return {'cash': float(cash_balance), 'equity': equity_balance}
+            return {'cash': cash_balance, 'equity': equity_balance}
 
         except tradeapi.rest.APIError as api_err:
             logger.exception(f'Error in API call while attempting to get account info, see the following message for '
@@ -43,7 +43,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def submit_order(self, symbol: str, quantity: int, order_side: str, order_type: str, time_in_force: str) -> Order:
         """
-        Submits an order
+        Submits an order using the Alpaca API.
         Returns: None if order submission API call fails, else returns a SIF order object
 
         """
