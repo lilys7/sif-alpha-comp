@@ -6,6 +6,13 @@ from sif_project.live_execution.execution_apis.abstract_execution_api import Abs
 from sif_project.live_execution.order import Order
 from sif_project.live_execution.position import Position
 
+"""
+Note from the docs: 
+Please note that the API is throttled, currently 200 requests per minute, per account. If your 
+client exceeds this number, a 429 Too many requests status will be returned and this library will retry according to 
+the retry environment variables as configured. 
+"""
+
 
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
@@ -97,6 +104,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         """
         Get all positions in a portfolio
         Returns:
+            a list of SIF positions
 
         """
         try:
@@ -114,6 +122,15 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             return None
 
     def alpaca_order_to_sif_order(self, alpaca_order: tradeapi.entity.Order) -> Order:
+        """
+
+        Args:
+            alpaca_order:
+
+        Returns:
+            A SIF Order
+
+        """
         return Order(symbol=alpaca_order.symbol,
                      quantity=alpaca_order.qty,
                      order_side=alpaca_order.side,
@@ -122,6 +139,15 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                      submission_time=alpaca_order.created_at)
 
     def alpaca_position_to_sif_position(self, alpaca_position: tradeapi.entity.Position) -> Position:
+        """
+
+        Args:
+            alpaca_position:
+
+        Returns:
+            A SIF Position
+
+        """
         return Position(symbol=alpaca_position.symbol,
                         value=alpaca_position.market_value,
                         quantity=alpaca_position.qty,
@@ -139,7 +165,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         Args:
             alpaca_position:
 
-        Returns: None if no corresponding order is found, else the date of the first (most recent) order in the order
+        Returns:
+            None if no corresponding order is found, else the date of the first (most recent) order in the order
         list that matches the position's symbol.
 
         """
