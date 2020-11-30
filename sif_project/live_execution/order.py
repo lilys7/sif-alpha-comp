@@ -9,3 +9,11 @@ class Order:
         self.order_type = order_type
         self.time_in_force = time_in_force
         self.submission_time = submission_time
+
+    def __str__(self):
+        return f' Order{{ symbol: {self.symbol}, quantity: {self.quantity}, order_side: {self.order_side}, ' \
+               f'order_type: {self.order_type}, time_in_force: {self.time_in_force}, ' \
+               f'submission_time: {self.submission_time} }}'
+
+    def __repr__(self):
+        return self.__str__()

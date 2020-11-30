@@ -28,8 +28,6 @@ class Position:
         return f' Position{{ symbol: {self.symbol}, value: {self.value}, quantity: {self.quantity}, ' \
                f'position_id: {self.position_id}, buy_price: {self.buy_price}, buy_date: {self.buy_date}, ' \
                f'side: {self.side}, current_price: {self.current_price}, gain: {self.gain} }}'
-    
+
     def __repr__(self):
-        return f' Position{{ symbol: {self.symbol}, value: {self.value}, quantity: {self.quantity}, ' \
-               f'position_id: {self.position_id}, buy_price: {self.buy_price}, buy_date: {self.buy_date}, ' \
-               f'side: {self.side}, current_price: {self.current_price}, gain: {self.gain} }}'
+        return self.__str__()
