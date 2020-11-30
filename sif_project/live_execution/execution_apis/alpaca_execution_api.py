@@ -50,9 +50,10 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         try:
             order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
                                               time_in_force=time_in_force)
+            sif_order = self.alpaca_order_to_sif_order(order_res)
             # TODO: Log successful order submission (including timestamp)
-            logger.info(f'Submitted order via Alpaca API: {order_res}')
-            return order_res
+            logger.info(f'Submitted order via Alpaca API: {sif_order}')
+            return sif_order
 
         except tradeapi.rest.APIError as api_err:
             logger.exception(f'Error in API call while attempting to submit order, see the following message for '
@@ -158,6 +159,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                         side=alpaca_position.side)
 
     def get_alpaca_position_fill_date(self, alpaca_position: tradeapi.entity.Position) -> Optional[Position]:
+        # TODO: It appears that this method is not functioning correctly
         """
         Alpaca positions do not include their purchase date by default (as a single position could be contributed to by
         multiple orders). In order to determine a buy date for a position, we query the list of orders from Alpaca and
