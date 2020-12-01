@@ -38,7 +38,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         except tradeapi.rest.APIError as api_err:
             logger.exception(f'Error in API call while attempting to get account info, see the following message for '
-                             f'additional details {api_err}')
+                             f'additional details: {api_err}')
             return None
 
     def submit_order(self, symbol: str, quantity: int, order_side: str, order_type: str, time_in_force: str) -> Order:
@@ -47,6 +47,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         Returns: None if order submission API call fails, else returns a SIF order object
 
         """
+        # Test that we actually have available cash
         try:
             order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
                                               time_in_force=time_in_force)
@@ -57,17 +58,21 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         except tradeapi.rest.APIError as api_err:
             logger.exception(f'Error in API call while attempting to submit order, see the following message for '
-                             f'additional details {api_err}')
+                             f'additional details: {api_err}')
             return None
 
-    def get_orders(self) -> List[Order]:
+    def get_orders(self, status: str, num_orders: int) -> List[Order]:
         """
         Get order history.
         Returns:
 
         """
         try:
-            alpaca_orders_list = self.api.list_orders()
+            if num_orders > 500:
+                logger.info(f'Attempted to get a list of {num_orders} orders. Alpaca will only return a list of up to '
+                            f'500 orders in a single query. Returning 500 orders.')
+                num_orders = 500
+            alpaca_orders_list = self.api.list_orders(status=status, limit=num_orders)
             sif_orders: List[Order] = []
             for alpaca_order in alpaca_orders_list:
                 sif_orders.append(self.alpaca_order_to_sif_order(alpaca_order))
@@ -76,7 +81,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         except tradeapi.rest.APIError as api_err:
             logger.exception(f'Error in API call while attempting to list orders, see the following message for '
-                             f'additional details {api_err}')
+                             f'additional details: {api_err}')
             return None
 
     def get_positions(self, symbols: List[str]) -> List[Position]:
@@ -98,7 +103,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         except tradeapi.rest.APIError as api_err:
             logger.exception(f'Error in API call while attempting to get positions, see the following message for '
-                             f'additional details {api_err}')
+                             f'additional details: {api_err}')
             return None
 
     def get_all_positions(self) -> List[Position]:
@@ -119,7 +124,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         except tradeapi.rest.APIError as api_err:
             logger.exception(f'Error in API call while attempting to get all positions, see the following message for '
-                             f'additional details {api_err}')
+                             f'additional details: {api_err}')
             return None
 
     def alpaca_order_to_sif_order(self, alpaca_order: tradeapi.entity.Order) -> Order:
@@ -159,7 +164,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                         side=alpaca_position.side)
 
     def get_alpaca_position_fill_date(self, alpaca_position: tradeapi.entity.Position) -> Optional[Position]:
-        # TODO: It appears that this method is not functioning correctly
+        # TODO: It appears that this method is not functioning correctly, it returns None (but isn't throwing an
+        #  exception so it means it's simply not comparing against the order correctly)
         """
         Alpaca positions do not include their purchase date by default (as a single position could be contributed to by
         multiple orders). In order to determine a buy date for a position, we query the list of orders from Alpaca and
@@ -173,7 +179,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         """
         try:
-            orders = self.api.list_orders()
+            orders = self.api.list_orders(status='all', limit=500)
             for order in orders:
                 if order.symbol == alpaca_position.symbol:
                     # TODO: How are we handling this date (in terms of type (datetime?) and whether we want to deal
@@ -183,5 +189,5 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         except tradeapi.rest.APIError as api_err:
             # TODO: Logging
             logger.exception(f'Error in API call while attempting to list positions, see the following message for '
-                             f'additional details {api_err}')
+                             f'additional details: {api_err}')
             return None

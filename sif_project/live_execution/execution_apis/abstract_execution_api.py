@@ -20,7 +20,7 @@ class AbstractExecutionAPI(ABC):
         """
         pass
 
-    def get_orders(self):
+    def get_orders(self, status: str, num_orders: int):
         """
         Get order history.
         Returns:

@@ -41,8 +41,17 @@ class Portfolio:
         # TODO: Alpaca does not have an option to buy based on a cash amount, so will need to convert amount to shares
         raise NotImplementedError
 
-    def get_orders(self):
-        return self.execution_api.get_orders()
+    def get_orders(self, status: str = 'open', num_orders: int = 50):
+        """
+
+        Args:
+            status: 'open', 'closed', or 'all'
+            num_orders:
+
+        Returns:
+
+        """
+        return self.execution_api.get_orders(status=status, num_orders=num_orders)
 
     def get_positions(self, symbols: Optional[List[str]] = None) -> List[Position]:
         """
