@@ -17,7 +17,7 @@ class Position:
         self.symbol = symbol
         self.value = value
         self.quantity = quantity
-        self.position_id = uuid.uuid1()  # TODO: examine whether we need this robust of a unique ID
+        self.position_id = uuid.uuid1()  # TODO: what exactly is the purpose of this ID?
         self.buy_price = buy_price
         self.last_updated = last_updated
         self.side = side  # We currently only support long positions

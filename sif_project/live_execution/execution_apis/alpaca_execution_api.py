@@ -7,7 +7,7 @@ from sif_project.live_execution.order import Order
 from sif_project.live_execution.position import Position
 
 """
-Note from the docs: 
+Note from the Alpaca docs: 
 Please note that the API is throttled, currently 200 requests per minute, per account. If your 
 client exceeds this number, a 429 Too many requests status will be returned and this library will retry according to 
 the retry environment variables as configured. 
@@ -17,6 +17,7 @@ the retry environment variables as configured.
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def __init__(self):
+        # TODO: use environment variables instead of hardcoding our API key...
         self.api = tradeapi.REST('PKZDFVB46DXO70K9E0TI', 'Kl08FpKUJkCmvIDor84XuyP4axk3KK65ZhFPbsKN',
                                  base_url='https://paper-api.alpaca.markets')
         self.account = self.api.get_account()
@@ -187,7 +188,6 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                     return order.created_at
             return None
         except tradeapi.rest.APIError as api_err:
-            # TODO: Logging
             logger.exception(f'Error in API call while attempting to list positions, see the following message for '
                              f'additional details: {api_err}')
             return None
