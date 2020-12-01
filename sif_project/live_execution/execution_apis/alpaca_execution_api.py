@@ -157,7 +157,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         return Position(symbol=alpaca_position.symbol,
                         value=alpaca_position.market_value,
                         quantity=alpaca_position.qty,
-                        buy_date=self.get_alpaca_position_fill_date(alpaca_position),
+                        last_updated=self.get_alpaca_position_fill_date(alpaca_position),
                         buy_price=alpaca_position.avg_entry_price,
                         current_price=alpaca_position.lastday_price,
                         gain=alpaca_position.unrealized_pl,
@@ -184,7 +184,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 if order.symbol == alpaca_position.symbol:
                     # TODO: How are we handling this date (in terms of type (datetime?) and whether we want to deal
                     #  with timezones)
-                    return order.filled_at
+                    return order.created_at
             return None
         except tradeapi.rest.APIError as api_err:
             # TODO: Logging

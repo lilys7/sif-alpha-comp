@@ -31,7 +31,7 @@ class Portfolio:
 
     # Note: Using two methods instead of trying to inelegantly enforce mutually exclusive arguments, but would
     # appreciate any input on if there is a better way to enforce either a share amount or a cash amount
-
+    # TODO: Add some sort of validation to ensure we aren't submitting orders that don't have corresponding positions
     def add_position_shares(self, symbol: str, shares: int, buy_or_sell: str, order_type: str = 'market',
                             time_in_force: str = 'day') -> Order:
         return self.execution_api.submit_order(symbol=symbol, quantity=shares, order_side=buy_or_sell,
@@ -46,7 +46,7 @@ class Portfolio:
 
         Args:
             status: 'open', 'closed', or 'all'
-            num_orders:
+            num_orders: integer number of orders to retrieve
 
         Returns:
 
@@ -62,13 +62,11 @@ class Portfolio:
 
         Returns:
             A list of SIF Position objects representing current portfolio positions
-            # TODO: Might want to change this to a different format
         """
         if symbols is None:
             # Get all tickers
             return self.execution_api.get_all_positions()
         else:
             # Get specific tickers
-            # TODO: Except if an incorrect ticker is supplied?
             return self.execution_api.get_positions(symbols)
 
