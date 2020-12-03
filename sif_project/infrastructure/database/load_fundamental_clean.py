@@ -37,13 +37,13 @@ def calculate_average_factors(data: List[pd.DataFrame], rolling_period=4):
 def calculate_factors_period(data: pd.DataFrame):
     """
     Calculates all factors for a single reporting period in-place. Please not that equityavg, assetsavg, and invcapavg
-    must be calculated separately (as they rely on more than one period of data). See #calculate_averages
+    must be calculated separately (as they rely on more than one period of data). See #calculate_averages.
+    Note that this expects all data to be adjusted for USD already.
     Args:
         data: DataFrame for the day with fundamental data indexed by ticker
     """
     data.loc[:, 'ebt'] = data['taxexp'] + data['netinc']
     data.loc[:, 'ebitda'] = data['ebt'] + data['depamor']
-    data.loc[:, 'fxusd'] = data['fxusd']
     data.loc[:, 'ebitdausd'] = data['ebitda'] / data['fxusd']
     data.loc[:, 'marketcap'] = data['price'] * data['sharefactor'] * data['sharesbas']
     data.loc[:, 'ev'] = data['marketcap'] + data['debtusd'] - data['cashnequsd']
@@ -77,17 +77,29 @@ def calculate_factors_period(data: pd.DataFrame):
     data.loc[:, 'tbvps'] = data['sharefactor'] * data['tangibles'] / data['shareswa']
 
 
+def convert_to_usd(df: pd.DataFrame):
+    """
+    Converts factors in df to usd by dividing by fxusd
+    Args:
+        data: Dataframe indexed by ticker with statement information
+    """
+    for c in df.select_dtypes('number').columns:
+        # Only adjust values that are not already in usd
+        if 'usd' not in c:
+            df.loc[:, c] = df[c] / df['fxusd']
+
+
 def calculate_all_factors(data: List[pd.DataFrame]):
     """
     Calculates all factors from the given data.
     Args:
         data: List of dataframes, each corresponding to a single period (fiscal quarter).
         dataframe should be indexed by ticker
-
-    Returns: factors corresponding to the given data
     """
+
     calculate_average_factors(data)
     for quarter in data:
+        convert_to_usd(quarter)
         calculate_factors_period(quarter)
 
 
