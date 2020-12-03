@@ -44,7 +44,7 @@ def calculate_factors_period(data: pd.DataFrame):
     """
     data.loc[:, 'ebt'] = data['taxexp'] + data['netinc']
     data.loc[:, 'ebitda'] = data['ebt'] + data['depamor']
-    data.loc[:, 'ebitdausd'] = data['ebitda'] / data['fxusd']
+    data.loc[:, 'ebitdausd'] = data['ebitda']
     data.loc[:, 'marketcap'] = data['price'] * data['sharefactor'] * data['sharesbas']
     data.loc[:, 'ev'] = data['marketcap'] + data['debtusd'] - data['cashnequsd']
     data.loc[:, 'invcap'] = data['debt'] + data['assets'] - data['intangibles'] - \
