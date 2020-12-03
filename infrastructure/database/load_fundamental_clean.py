@@ -88,19 +88,19 @@ def calculate_all_factors(data: List[pd.DataFrame]):
     calculate_average_factors(data)
     for quarter in data:
         calculate_factors_period(quarter)
-    print(data)
+    print(data[-1])
 
-def testing():
-    query = "SELECT * FROM fundamental_raw" \
-            f" WHERE dimension='{DIMENSION}'" \
-            f" AND (ticker='MSFT' OR ticker='GE')" \
-            f"ORDER BY reportperiod ASC"
-    # cols, response = su.execute_query(query)
-    # np.save(file='cols', arr=cols)
-    # np.save(file='response', arr=response)
-    cols = list(np.load('cols.npy'))
-    response = list(np.load('response.npy', allow_pickle=True))
+def convert_data(cols, response):
+    """
+    Converts data taken from the database to a
+    Args:
+        cols: List of column names
+        data: List of tuples, with each corresponding to a table row
 
+    Returns:
+        List of dataframes, with each corresponding to a single fiscal quarter.
+        Each dataframe is indexed by ticker.
+    """
     df_format = {}
     for i in cols:
         df_format[i] = []
@@ -124,6 +124,20 @@ def testing():
             included_tickers.append(d[ticker_index])
             for i in range(0, len(cols)):
                 period_data[cols[i]].append(d[i])
+    return data
+
+def testing():
+    query = "SELECT * FROM fundamental_raw" \
+            f" WHERE dimension='{DIMENSION}'" \
+            f" AND (ticker='MSFT' OR ticker='GE')" \
+            f"ORDER BY reportperiod ASC"
+    # cols, response = su.execute_query(query)
+    # np.save(file='cols', arr=cols)
+    # np.save(file='response', arr=response)
+    cols = list(np.load('cols.npy'))
+    response = list(np.load('response.npy', allow_pickle=True))
+
+    data = convert_data(cols, response)
     calculate_all_factors(data)
 
 testing()
