@@ -2,7 +2,6 @@
 from typing import List
 from copy import deepcopy
 
-import sif_utils as su
 import pandas as pd
 import numpy as np
 
@@ -34,6 +33,7 @@ def calculate_average_factors(data: List[pd.DataFrame], rolling_period=4):
             data[i].loc[:, 'invcapavg'] += quarter['invcap'] / len(data_subset)
     return data
 
+
 def calculate_factors_period(data: pd.DataFrame):
     """
     Calculates all factors for a single reporting period in-place. Please not that equityavg, assetsavg, and invcapavg
@@ -48,7 +48,7 @@ def calculate_factors_period(data: pd.DataFrame):
     data.loc[:, 'marketcap'] = data['price'] * data['sharefactor'] * data['sharesbas']
     data.loc[:, 'ev'] = data['marketcap'] + data['debtusd'] - data['cashnequsd']
     data.loc[:, 'invcap'] = data['debt'] + data['assets'] - data['intangibles'] - \
-                               data['cashneq'] - data['liabilitiesc']
+                            data['cashneq'] - data['liabilitiesc']
     data.loc[:, 'tangibles'] = data['assets'] - data['intangibles']
     data.loc[:, 'roe'] = data['netinccmn'] / data['equityavg']
     data.loc[:, 'roa'] = data['netinccmn'] / data['assetsavg']
@@ -76,6 +76,7 @@ def calculate_factors_period(data: pd.DataFrame):
     data.loc[:, 'bvps'] = data['sharefactor'] * data['equity'] / data['shareswa']
     data.loc[:, 'tbvps'] = data['sharefactor'] * data['tangibles'] / data['shareswa']
 
+
 def calculate_all_factors(data: List[pd.DataFrame]):
     """
     Calculates all factors from the given data.
@@ -88,14 +89,14 @@ def calculate_all_factors(data: List[pd.DataFrame]):
     calculate_average_factors(data)
     for quarter in data:
         calculate_factors_period(quarter)
-    print(data[-1])
+
 
 def convert_data(cols, response):
     """
     Converts data taken from the database to a
     Args:
         cols: List of column names
-        data: List of tuples, with each corresponding to a table row
+        response: List of tuples, with each corresponding to a table row
 
     Returns:
         List of dataframes, with each corresponding to a single fiscal quarter.
@@ -126,6 +127,7 @@ def convert_data(cols, response):
                 period_data[cols[i]].append(d[i])
     return data
 
+
 def testing():
     query = "SELECT * FROM fundamental_raw" \
             f" WHERE dimension='{DIMENSION}'" \
@@ -139,5 +141,7 @@ def testing():
 
     data = convert_data(cols, response)
     calculate_all_factors(data)
+    print(data)
+
 
 testing()
