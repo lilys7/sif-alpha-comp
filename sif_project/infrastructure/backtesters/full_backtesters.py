@@ -9,11 +9,11 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from configs import config
-from configs.config import DataStruct, Date
-from infrastructure.backtesters.abstractbacktester import AbstractBacktester
-from siftools import sif_utils as su
-from siftools.abstractalpha import AbstractAlpha
+from sif_project.configs import config
+from sif_project.configs.config import DataStruct, Date
+from sif_project.infrastructure.backtesters.abstractbacktester import AbstractBacktester
+from sif_project.siftools import sif_utils as su
+from sif_project.siftools.abstractalpha import AbstractAlpha
 
 logging.basicConfig(
     format='%(asctime)s.%(msecs)03d (%(levelname)s): %(message)s',

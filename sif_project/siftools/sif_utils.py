@@ -3,7 +3,7 @@ import numpy as np
 import datetime
 import psycopg2
 from typing import Union, Tuple, List, Dict, Any, Optional
-from configs.db_config import CONNECTION_PARAMS
+from sif_project.configs.db_config import CONNECTION_PARAMS
 
 array_1d = Union[List, Tuple, pd.Series, np.ndarray]
 date_obj = Union[datetime.datetime, datetime.date]
