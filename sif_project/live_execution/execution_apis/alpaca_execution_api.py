@@ -1,3 +1,4 @@
+import math
 from typing import List, Optional, Dict
 import alpaca_trade_api as tradeapi
 import alpaca_trade_api.entity
@@ -13,6 +14,7 @@ client exceeds this number, a 429 Too many requests status will be returned and 
 the retry environment variables as configured. 
 """
 
+# TODO: Point logging towards an external file instead of just std err
 
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
@@ -42,25 +44,60 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                              f'additional details: {api_err}')
             return None
 
-    def submit_order(self, symbol: str, quantity: int, order_side: str, order_type: str, time_in_force: str) -> Order:
+    def submit_order(self, symbol: str, order_type: str, time_in_force: str, quantity: Optional[int] = None,
+                     cash_amount: Optional[float] = None,) -> Order:
         """
         Submits an order using the Alpaca API.
+        'buy' if quantity/cash_amount is positive, 'sell' if negative
         Returns: None if order submission API call fails, else returns a SIF order object
 
         """
-        # Test that we actually have available cash
-        try:
-            order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
-                                              time_in_force=time_in_force)
-            sif_order = self.alpaca_order_to_sif_order(order_res)
-            # TODO: Log successful order submission (including timestamp)
-            logger.info(f'Submitted order via Alpaca API: {sif_order}')
-            return sif_order
 
-        except tradeapi.rest.APIError as api_err:
-            logger.exception(f'Error in API call while attempting to submit order, see the following message for '
-                             f'additional details: {api_err}')
-            return None
+        # TODO: Test that we actually have enough available cash to place this order
+
+        # TODO: If you sell stock that you do not hold a position in, Alpaca automatically converts to a short sell,
+        #  we need to determine if we would like to include this behavior (I'm leaning towards enforcing an explicit
+        #  short sell option rather than having it happen automatically)
+
+        # If both quantity and cash_amount are defined (which should not occur), we default to using quantity
+        if quantity is not None:
+            order_side = 'buy' if quantity > 0 else 'sell'
+            quantity = abs(quantity)
+            try:
+                order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
+                                                  time_in_force=time_in_force)
+                sif_order = self.alpaca_order_to_sif_order(order_res)
+                logger.info(f'Submitted quantity order via Alpaca API: {sif_order}')
+                return sif_order
+
+            except tradeapi.rest.APIError as api_err:
+                logger.exception(f'Error in API call while attempting to submit order, see the following message for '
+                                 f'additional details: {api_err}')
+                return None
+        elif cash_amount is not None:
+            order_side = 'buy' if cash_amount > 0 else 'sell'
+            cash_amount = abs(cash_amount)
+            try:
+                # Get current price
+                cur_price = self.api.get_last_trade(symbol=symbol).price
+                # Convert cash amount to share quantity using current share price
+                quantity_at_cur_price = math.floor(cash_amount / cur_price)
+
+                if quantity_at_cur_price > 0 or order_side == 'sell':
+                    order_res = self.api.submit_order(symbol=symbol, qty=quantity_at_cur_price, side=order_side,
+                                                      type=order_type, time_in_force=time_in_force)
+                    sif_order = self.alpaca_order_to_sif_order(order_res)
+                    logger.info(f'Submitted cash order via Alpaca API: {sif_order}')
+                    return sif_order
+                else:
+                    logger.info(f'Insufficient cash amount to purchase at least one share of symbol: {symbol}. '
+                                f'Current price is {cur_price} and cash_amount of order was {cash_amount}.')
+                    return None
+
+            except tradeapi.rest.APIError as api_err:
+                logger.exception(f'Error in API call while attempting to submit order, see the following message for '
+                                 f'additional details: {api_err}')
+                return None
 
     def get_orders(self, status: str, num_orders: int) -> List[Order]:
         """
@@ -139,7 +176,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         """
         return Order(symbol=alpaca_order.symbol,
-                     quantity=alpaca_order.qty,
+                     quantity=int(alpaca_order.qty),
                      order_side=alpaca_order.side,
                      order_type=alpaca_order.type,
                      time_in_force=alpaca_order.time_in_force,
@@ -157,11 +194,11 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         """
         return Position(symbol=alpaca_position.symbol,
                         value=alpaca_position.market_value,
-                        quantity=alpaca_position.qty,
+                        quantity=int(alpaca_position.qty),
                         last_updated=self.get_alpaca_position_fill_date(alpaca_position),
-                        buy_price=alpaca_position.avg_entry_price,
-                        current_price=alpaca_position.lastday_price,
-                        gain=alpaca_position.unrealized_pl,
+                        buy_price=float(alpaca_position.avg_entry_price),
+                        current_price=float(alpaca_position.lastday_price),
+                        gain=float(alpaca_position.unrealized_pl),
                         side=alpaca_position.side)
 
     def get_alpaca_position_fill_date(self, alpaca_position: tradeapi.entity.Position) -> Optional[Position]:

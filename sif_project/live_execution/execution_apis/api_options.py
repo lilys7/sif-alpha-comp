@@ -1,6 +1,6 @@
 from enum import Enum, unique, auto
 
-
+# TODO: Move declaration to portfolio.py file !!
 @unique
 class ExecutionAPIOption(Enum):
     ALPACA = auto()

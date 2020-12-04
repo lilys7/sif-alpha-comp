@@ -20,12 +20,13 @@ api = tradeapi.REST('PKZDFVB46DXO70K9E0TI', 'Kl08FpKUJkCmvIDor84XuyP4axk3KK65ZhF
 # equity_balance = float(account_info.equity) - cash_balance
 # print(equity_balance)
 
-orders = api.list_orders(status='all', limit=500)
-for order in orders:
-    if order.symbol == 'TSLA':
-        # TODO: How are we handling this date (in terms of type (datetime?) and whether we want to deal
-        #  with timezones)
-        print(order.created_at)
+# orders = api.list_orders(status='all', limit=500)
+# for order in orders:
+#     if order.symbol == 'TSLA':
+#         # TODO: How are we handling this date (in terms of type (datetime?) and whether we want to deal
+#         #  with timezones)
+#         print(order.created_at)
+print(api.get_last_trade(symbol='TSLA').price)
 # Kl08FpKUJkCmvIDor84XuyP4axk3KK65ZhFPbsKN
 #
 # PKZDFVB46DXO70K9E0TI
