@@ -55,10 +55,6 @@ class Portfolio:
         if not math.isclose(sum(weights.values()), 1.0, rel_tol=1e-06, abs_tol=0.0):
             raise ValueError("Weights do not add up to 1.0, invalid weighting scheme")
 
-        # Sets to keep track of which positions have been updated
-        symbol_set = set(weights.keys())
-        rebalanced_symbols = set()
-
         # Will set res to False if any orders do not successfully complete
         res = True
 
@@ -67,25 +63,13 @@ class Portfolio:
         positions = self.get_positions()
         for position in positions:
             symbol = position.symbol
-            if symbol in weights:
-                rebalanced_symbols.add(symbol)
-                desired_dollar_amount = weights[symbol] * total_balance
-                current_dollar_amount = position.current_price * position.quantity
-                if current_dollar_amount <= desired_dollar_amount:
-                    if self.add_position_cash(symbol=symbol,
-                                              dollar_amount=(desired_dollar_amount - current_dollar_amount)) is None:
-                        res = False
-                else:
-                    if self.add_position_cash(symbol=symbol,
-                                              dollar_amount=(-(desired_dollar_amount - current_dollar_amount))) is None:
-                        res = False
-
-        # Iterate through remaining tickers (that aren't currently held at all) and buy the appropriate amount of them
-        remaining_symbols = symbol_set.difference(rebalanced_symbols)
-        for symbol in remaining_symbols:
             desired_dollar_amount = weights[symbol] * total_balance
-            if self.add_position_cash(symbol=symbol, dollar_amount=desired_dollar_amount) is None:
-                res = False
+            if symbol in weights:  # Symbol in current weights, need to adjust position
+                current_dollar_amount = position.current_price * position.quantity
+                difference = desired_dollar_amount - current_dollar_amount
+                self.add_position_cash(symbol=symbol, dollar_amount=difference)
+            else:  # Symbol not in current positions, simply purchase the desired amount
+                self.add_position_cash(symbol=symbol, dollar_amount=desired_dollar_amount)
 
         return res
 

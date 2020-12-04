@@ -83,14 +83,14 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 # Convert cash amount to share quantity using current share price
                 quantity_at_cur_price = math.floor(cash_amount / cur_price)
 
-                if quantity_at_cur_price > 0 or order_side == 'sell':
+                if quantity_at_cur_price > 0:
                     order_res = self.api.submit_order(symbol=symbol, qty=quantity_at_cur_price, side=order_side,
                                                       type=order_type, time_in_force=time_in_force)
                     sif_order = self.alpaca_order_to_sif_order(order_res)
                     logger.info(f'Submitted cash order via Alpaca API: {sif_order}')
                     return sif_order
                 else:
-                    logger.info(f'Insufficient cash amount to purchase at least one share of symbol: {symbol}. '
+                    logger.info(f'Cash amount is less than the current price, cannot purchase or sell: {symbol}. '
                                 f'Current price is {cur_price} and cash_amount of order was {cash_amount}.')
                     return None
 
