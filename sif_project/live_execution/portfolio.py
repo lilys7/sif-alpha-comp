@@ -37,17 +37,18 @@ class Portfolio:
         """
         return self.execution_api.get_account_balance()
 
-    def rebalance(self, weights: Dict[str, float]) -> bool:
+    def rebalance(self, weights: Dict[str, float]) -> List[Order]:
         """
 
         Args:
             weights:
 
-        Returns: bool True if successfully submitted all orders to complete the rebalancing, else False
-
-        Exceptions:
+        Returns:
 
         """
+        # Method will return a list of all orders submitted during rebalancing
+        order_list = []
+
         # Appropriate quantity is given by weight * portfolio balance
         total_balance = sum(self.get_balance_information().values())
 
@@ -55,23 +56,56 @@ class Portfolio:
         if not math.isclose(sum(weights.values()), 1.0, rel_tol=1e-06, abs_tol=0.0):
             raise ValueError("Weights do not add up to 1.0, invalid weighting scheme")
 
-        # Will set res to False if any orders do not successfully complete
-        res = True
+        # Sets to keep track of processed symbols
+        processed_symbols = set()
 
-        # Iterate through positions and sell off any positions that we hold too many shares of while buying more
-        # of any positions we hold too few shares of
+        # List to keep track of positions that we need to purchase additional shares of
+        purchase_adjustments_list = []
+
+        # Iterate through positions and sell off any positions that we hold too many shares of
+        # Note: we need to sell before making purchases to ensure we have cash available to make those purchases
         positions = self.get_positions()
         for position in positions:
             symbol = position.symbol
-            desired_dollar_amount = weights[symbol] * total_balance
-            if symbol in weights:  # Symbol in current weights, need to adjust position
+            if symbol in weights:  # Symbol in current positions and current_weights, need to adjust position
+                desired_dollar_amount = weights[symbol] * total_balance
                 current_dollar_amount = position.current_price * position.quantity
                 difference = desired_dollar_amount - current_dollar_amount
-                self.add_position_cash(symbol=symbol, dollar_amount=difference)
-            else:  # Symbol not in current positions, simply purchase the desired amount
-                self.add_position_cash(symbol=symbol, dollar_amount=desired_dollar_amount)
+                if difference < 0:  # To start, we only sell assets as we want to get our total cash balance
+                    order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
+                    processed_symbols.add(symbol)
+                elif difference > 0:  # Add to a list to be processed after all selling has occurred
+                    purchase_adjustments_list.append((symbol, difference))
+            else:  # Symbol not in desired portfolio weights, exit position
+                cur_quantity = position.quantity
+                order_list.append(self.add_position_shares(symbol=symbol, shares=(-cur_quantity)))
+                processed_symbols.add(symbol)
 
-        return res
+        # TODO: Important issues...
+        # TODO: Do we need to reevaluate current cash holding here and recalculate difference to ensure we don't try to
+        #  order too much?
+        # TODO: We have the issue of our sell orders not necessarily being processed before we try to buy. We will need
+        #  to include some sort of verification of successfully selling positions before purchasing positions
+        #
+        # TODO: Part of the issue stems from the fact that if we try to sell an asset when our sell price is less than
+        #  the price of the asset the order does not go through but the rebalance method expects to have that cash
+        #  available.
+        #  We can bandaid fix this issue by always selling 1 instead of 0. However, a more robust solution
+        #  should probably be discussed.
+        for symbol, difference in purchase_adjustments_list:
+            order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
+            processed_symbols.add(symbol)
+
+        # The set difference of weights_symbols - processed_symbols will be the set of symbols that have yet to be
+        # processed
+        weights_symbols = set(weights.keys())
+        remaining_symbols = weights_symbols.difference(processed_symbols)
+
+        for symbol in remaining_symbols:
+            desired_dollar_amount = weights[symbol] * total_balance
+            order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=desired_dollar_amount))
+
+        return order_list
 
     # Note: Using two methods instead of trying to inelegantly enforce mutually exclusive arguments, but would
     # appreciate any input on if there is a better way to enforce either a share amount or a cash amount
@@ -96,7 +130,7 @@ class Portfolio:
                                                time_in_force=time_in_force)
 
     def add_position_cash(self, symbol: str, dollar_amount: float, order_type: str = 'market',
-                          time_in_force: str = 'day'):
+                          time_in_force: str = 'day') -> Order:
         """
 
         Args:

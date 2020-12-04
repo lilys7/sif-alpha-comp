@@ -14,6 +14,7 @@ client exceeds this number, a 429 Too many requests status will be returned and 
 the retry environment variables as configured. 
 """
 
+
 # TODO: Point logging towards an external file instead of just std err
 
 class AlpacaExecutionAPI(AbstractExecutionAPI):
@@ -45,11 +46,17 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             return None
 
     def submit_order(self, symbol: str, order_type: str, time_in_force: str, quantity: Optional[int] = None,
-                     cash_amount: Optional[float] = None,) -> Order:
+                     cash_amount: Optional[float] = None) -> Order:
         """
-        Submits an order using the Alpaca API.
-        'buy' if quantity/cash_amount is positive, 'sell' if negative
-        Returns: None if order submission API call fails, else returns a SIF order object
+
+        Args:
+            symbol:
+            order_type:
+            time_in_force:
+            quantity:
+            cash_amount:
+
+        Returns:
 
         """
 
@@ -64,13 +71,15 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             order_side = 'buy' if quantity > 0 else 'sell'
             quantity = abs(quantity)
             try:
+                if order_side == 'buy':
+                    self.check_enough_cash_for_order(symbol=symbol, quantity=quantity)
                 order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
                                                   time_in_force=time_in_force)
                 sif_order = self.alpaca_order_to_sif_order(order_res)
                 logger.info(f'Submitted quantity order via Alpaca API: {sif_order}')
                 return sif_order
 
-            except tradeapi.rest.APIError as api_err:
+            except (tradeapi.rest.APIError, tradeapi.rest.HTTPError) as api_err:
                 logger.exception(f'Error in API call while attempting to submit order, see the following message for '
                                  f'additional details: {api_err}')
                 return None
@@ -82,8 +91,19 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 cur_price = self.api.get_last_trade(symbol=symbol).price
                 # Convert cash amount to share quantity using current share price
                 quantity_at_cur_price = math.floor(cash_amount / cur_price)
+                if order_side == 'sell' and quantity_at_cur_price == 0:
+                    """
+                    BANDAID FIX:
+                    See the portfolio rebalance method for more description. We are basically choosing to always sell
+                    a share of an asset even if we didn't need to sell just because we want to ensure we have cash
+                    available.
+                    """
+                    quantity_at_cur_price = 1
 
                 if quantity_at_cur_price > 0:
+                    if order_side == 'buy':
+                        self.check_enough_cash_for_order(symbol=symbol, quantity=quantity_at_cur_price)
+
                     order_res = self.api.submit_order(symbol=symbol, qty=quantity_at_cur_price, side=order_side,
                                                       type=order_type, time_in_force=time_in_force)
                     sif_order = self.alpaca_order_to_sif_order(order_res)
@@ -91,17 +111,30 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                     return sif_order
                 else:
                     logger.info(f'Cash amount is less than the current price, cannot purchase or sell: {symbol}. '
-                                f'Current price is {cur_price} and cash_amount of order was {cash_amount}.')
+                                f'Current price is {cur_price} and cash_amount of {order_side} order was {cash_amount}.')
                     return None
 
-            except tradeapi.rest.APIError as api_err:
+            except (tradeapi.rest.APIError, tradeapi.rest.HTTPError) as api_err:
                 logger.exception(f'Error in API call while attempting to submit order, see the following message for '
                                  f'additional details: {api_err}')
                 return None
 
+    def check_enough_cash_for_order(self, symbol: str, quantity: int) -> None:
+        cur_price = self.api.get_last_trade(symbol=symbol).price
+        cur_available_cash = self.get_account_balance()['cash']
+        if cur_price * quantity > cur_available_cash:
+            logger.exception(f'Insufficient available cash to process the following order: '
+                             f'{quantity} shares of {symbol} at current price of {cur_price}. '
+                             f'Cur available cash is {cur_available_cash}')
+            raise ValueError('Insufficient available cash')
+
     def get_orders(self, status: str, num_orders: int) -> List[Order]:
         """
-        Get order history.
+
+        Args:
+            status:
+            num_orders:
+
         Returns:
 
         """
@@ -124,7 +157,10 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def get_positions(self, symbols: List[str]) -> List[Position]:
         """
-        Get Alpaca positions and convert to SIF Positions.
+
+        Args:
+            symbols:
+
         Returns:
 
         """
@@ -146,9 +182,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def get_all_positions(self) -> List[Position]:
         """
-        Get all positions in a portfolio
+
         Returns:
-            a list of SIF positions
 
         """
         try:
@@ -202,8 +237,6 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                         side=alpaca_position.side)
 
     def get_alpaca_position_fill_date(self, alpaca_position: tradeapi.entity.Position) -> Optional[Position]:
-        # TODO: It appears that this method is not functioning correctly, it returns None (but isn't throwing an
-        #  exception so it means it's simply not comparing against the order correctly)
         """
         Alpaca positions do not include their purchase date by default (as a single position could be contributed to by
         multiple orders). In order to determine a buy date for a position, we query the list of orders from Alpaca and
