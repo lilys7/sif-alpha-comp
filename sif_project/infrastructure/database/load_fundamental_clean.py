@@ -81,7 +81,7 @@ def convert_to_usd(df: pd.DataFrame):
     """
     Converts factors in df to usd by dividing by fxusd
     Args:
-        data: Dataframe indexed by ticker with statement information
+        df: Dataframe indexed by ticker with statement information
     """
     for c in df.select_dtypes('number').columns:
         # Only adjust values that are not already in usd
@@ -96,7 +96,6 @@ def calculate_all_factors(data: List[pd.DataFrame]):
         data: List of dataframes, each corresponding to a single period (fiscal quarter).
         dataframe should be indexed by ticker
     """
-
     calculate_average_factors(data)
     for quarter in data:
         convert_to_usd(quarter)
@@ -108,7 +107,7 @@ def convert_data(cols, response):
     Converts data taken from the database to a
     Args:
         cols: List of column names
-        response: List of tuples, with each corresponding to a table row
+        response: List of tuples, with each corresponding to a table row sorted by reportperiod descending.
 
     Returns:
         List of dataframes, with each corresponding to a single fiscal quarter.
