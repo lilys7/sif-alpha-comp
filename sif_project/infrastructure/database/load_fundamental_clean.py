@@ -1,5 +1,5 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
-from typing import List
+from typing import List, Tuple
 from copy import deepcopy
 
 import pandas as pd
@@ -102,9 +102,9 @@ def calculate_all_factors(data: List[pd.DataFrame]):
         calculate_factors_period(quarter)
 
 
-def convert_data(cols, response):
+def convert_data(cols: List[str], response: List[Tuple]) -> List[pd.DataFrame]:
     """
-    Converts data taken from the database to a
+    Converts data taken from the database to a DataFrame
     Args:
         cols: List of column names
         response: List of tuples, with each corresponding to a table row sorted by reportperiod descending.
