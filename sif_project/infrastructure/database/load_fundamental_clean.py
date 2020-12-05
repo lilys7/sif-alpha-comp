@@ -34,49 +34,6 @@ def calculate_average_factors(data: List[pd.DataFrame], rolling_period=4):
     return data
 
 
-def calculate_factors_period(data: pd.DataFrame):
-    """
-    Calculates all factors for a single reporting period in-place. Please not that equityavg, assetsavg, and invcapavg
-    must be calculated separately (as they rely on more than one period of data). See #calculate_averages.
-    Note that this expects all data to be adjusted for USD already.
-    Args:
-        data: DataFrame for the day with fundamental data indexed by ticker
-    """
-    data.loc[:, 'ebt'] = data['taxexp'] + data['netinc']
-    data.loc[:, 'ebitda'] = data['ebt'] + data['depamor']
-    data.loc[:, 'ebitdausd'] = data['ebitda']
-    data.loc[:, 'marketcap'] = data['price'] * data['sharefactor'] * data['sharesbas']
-    data.loc[:, 'ev'] = data['marketcap'] + data['debtusd'] - data['cashnequsd']
-    data.loc[:, 'invcap'] = data['debt'] + data['assets'] - data['intangibles'] - \
-                            data['cashneq'] - data['liabilitiesc']
-    data.loc[:, 'tangibles'] = data['assets'] - data['intangibles']
-    data.loc[:, 'roe'] = data['netinccmn'] / data['equityavg']
-    data.loc[:, 'roa'] = data['netinccmn'] / data['assetsavg']
-    data.loc[:, 'fcf'] = data['ncfo'] - data['capex']
-    data.loc[:, 'roic'] = data['ebit'] / data['invcapavg']
-    data.loc[:, 'grossmargin'] = data['gp'] / data['revenue']
-    data.loc[:, 'netmargin'] = data['netinccmn'] / data['revenue']
-    data.loc[:, 'ebitdamargin'] = data['ebitda'] / data['revenue']
-    data.loc[:, 'ros'] = data['ebit'] / data['revenue']
-    data.loc[:, 'assetturnover'] = data['revenue'] / data['assetsavg']
-    data.loc[:, 'payoutratio'] = data['dps'] / data['epsusd']
-    data.loc[:, 'evebitda'] = data['ev'] / data['ebitdausd']
-    data.loc[:, 'evebit'] = data['ev'] / data['ebitusd']
-    data.loc[:, 'pe'] = data['marketcap'] / data['netinccmnusd']
-    data.loc[:, 'pe1'] = data['price'] / data['epsusd']
-    data.loc[:, 'sps'] = data['sharefactor'] * data['revenueusd'] / data['shareswa']
-    data.loc[:, 'ps1'] = data['price'] / data['sps']
-    data.loc[:, 'ps'] = data['marketcap'] / data['revenueusd']
-    data.loc[:, 'pb'] = data['marketcap'] / data['equityusd']
-    data.loc[:, 'de'] = data['liabilities'] / data['equity']
-    data.loc[:, 'divyield'] = data['dps'] / data['price']
-    data.loc[:, 'currentratio'] = data['assetsc'] / data['liabilitiesc']
-    data.loc[:, 'workingcapital'] = data['assetsc'] - data['liabilitiesc']
-    data.loc[:, 'fcfps'] = data['fcf'] / (data['shareswa'] * data['sharefactor'])
-    data.loc[:, 'bvps'] = data['sharefactor'] * data['equity'] / data['shareswa']
-    data.loc[:, 'tbvps'] = data['sharefactor'] * data['tangibles'] / data['shareswa']
-
-
 def convert_to_usd(df: pd.DataFrame):
     """
     Converts factors in df to usd by dividing by fxusd
@@ -99,7 +56,40 @@ def calculate_all_factors(data: List[pd.DataFrame]):
     calculate_average_factors(data)
     for quarter in data:
         convert_to_usd(quarter)
-        calculate_factors_period(quarter)
+
+        quarter.loc[:, 'ebt'] = quarter['taxexp'] + quarter['netinc']
+        quarter.loc[:, 'ebitda'] = quarter['ebt'] + quarter['depamor']
+        quarter.loc[:, 'ebitdausd'] = quarter['ebitda']
+        quarter.loc[:, 'marketcap'] = quarter['price'] * quarter['sharefactor'] * quarter['sharesbas']
+        quarter.loc[:, 'ev'] = quarter['marketcap'] + quarter['debtusd'] - quarter['cashnequsd']
+        quarter.loc[:, 'invcap'] = quarter['debt'] + quarter['assets'] - quarter['intangibles'] - \
+                                quarter['cashneq'] - quarter['liabilitiesc']
+        quarter.loc[:, 'tangibles'] = quarter['assets'] - quarter['intangibles']
+        quarter.loc[:, 'roe'] = quarter['netinccmn'] / quarter['equityavg']
+        quarter.loc[:, 'roa'] = quarter['netinccmn'] / quarter['assetsavg']
+        quarter.loc[:, 'fcf'] = quarter['ncfo'] - quarter['capex']
+        quarter.loc[:, 'roic'] = quarter['ebit'] / quarter['invcapavg']
+        quarter.loc[:, 'grossmargin'] = quarter['gp'] / quarter['revenue']
+        quarter.loc[:, 'netmargin'] = quarter['netinccmn'] / quarter['revenue']
+        quarter.loc[:, 'ebitdamargin'] = quarter['ebitda'] / quarter['revenue']
+        quarter.loc[:, 'ros'] = quarter['ebit'] / quarter['revenue']
+        quarter.loc[:, 'assetturnover'] = quarter['revenue'] / quarter['assetsavg']
+        quarter.loc[:, 'payoutratio'] = quarter['dps'] / quarter['epsusd']
+        quarter.loc[:, 'evebitda'] = quarter['ev'] / quarter['ebitdausd']
+        quarter.loc[:, 'evebit'] = quarter['ev'] / quarter['ebitusd']
+        quarter.loc[:, 'pe'] = quarter['marketcap'] / quarter['netinccmnusd']
+        quarter.loc[:, 'pe1'] = quarter['price'] / quarter['epsusd']
+        quarter.loc[:, 'sps'] = quarter['sharefactor'] * quarter['revenueusd'] / quarter['shareswa']
+        quarter.loc[:, 'ps1'] = quarter['price'] / quarter['sps']
+        quarter.loc[:, 'ps'] = quarter['marketcap'] / quarter['revenueusd']
+        quarter.loc[:, 'pb'] = quarter['marketcap'] / quarter['equityusd']
+        quarter.loc[:, 'de'] = quarter['liabilities'] / quarter['equity']
+        quarter.loc[:, 'divyield'] = quarter['dps'] / quarter['price']
+        quarter.loc[:, 'currentratio'] = quarter['assetsc'] / quarter['liabilitiesc']
+        quarter.loc[:, 'workingcapital'] = quarter['assetsc'] - quarter['liabilitiesc']
+        quarter.loc[:, 'fcfps'] = quarter['fcf'] / (quarter['shareswa'] * quarter['sharefactor'])
+        quarter.loc[:, 'bvps'] = quarter['sharefactor'] * quarter['equity'] / quarter['shareswa']
+        quarter.loc[:, 'tbvps'] = quarter['sharefactor'] * quarter['tangibles'] / quarter['shareswa']
 
 
 def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.DataFrame]:
