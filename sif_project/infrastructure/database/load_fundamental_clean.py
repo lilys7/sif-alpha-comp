@@ -102,7 +102,7 @@ def calculate_all_factors(data: List[pd.DataFrame]):
         calculate_factors_period(quarter)
 
 
-def convert_data(cols: List[str], response: List[Tuple]) -> List[pd.DataFrame]:
+def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.DataFrame]:
     """
     Converts data taken from the database to a DataFrame
     Args:
@@ -121,15 +121,15 @@ def convert_data(cols: List[str], response: List[Tuple]) -> List[pd.DataFrame]:
     ticker_index = cols.index('ticker')
     # Go through and group the data by quarter
     data = []
-    curr_reportperiod = response[0][rp_index]
+    curr_report_period = response[0][rp_index]
     period_data = deepcopy(df_format)
     included_tickers = []
     for d in response:
-        if d[rp_index] != curr_reportperiod:
+        if d[rp_index] != curr_report_period:
             # We're moving on to a new fiscal quarter
             data.append(pd.DataFrame(period_data).set_index(['ticker']))
             period_data = deepcopy(df_format)
-            curr_reportperiod = d[rp_index]
+            curr_report_period = d[rp_index]
             included_tickers = []
         # Make sure this isn't a duplicate entry
         if d[ticker_index] not in included_tickers:
@@ -151,6 +151,6 @@ def testing():
     cols = list(np.load('cols.npy'))
     response = list(np.load('response.npy', allow_pickle=True))
 
-    data = convert_data(cols, response)
+    data = convert_database_to_df(cols, response)
     calculate_all_factors(data)
     print(data)

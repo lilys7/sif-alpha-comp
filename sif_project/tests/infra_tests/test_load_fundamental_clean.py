@@ -1,6 +1,6 @@
 import pytest
 import pandas as pd
-from sif_project.infrastructure.database.load_fundamental_clean import convert_data
+from sif_project.infrastructure.database.load_fundamental_clean import convert_database_to_df, convert_to_usd
 from datetime import date
 
 
@@ -58,8 +58,23 @@ def create_test_multiple_companies():
     ]
 
 
-def test_convert_data(test_columns, test_multiple_companies):
-    data = convert_data(test_columns, test_multiple_companies)
+@pytest.fixture(name="test_forex")
+def create_test_forex():
+    d1 = date(2020, 3, 31)
+    d2 = date(2020, 6, 30)
+    return (1.2, 1.5, [  # Forex 1, Forex 2, factors
+        ('LUV', 'ARQ', d1, d1, d1, d1, 1, 10, 0, 0, 3, 2, 1, 3, 1, 15, 1, 15, 15, 3, 2, 2, 1, 2, 2, 1, .5, 1, 25, 25,
+         1.2, 34, 75, 0, 5, 5, 5, 5, 25, 25, 25, 3, 3, 3, 3, 3, 3, 2, 2, 1, 1, 2, 1, 1,
+         2, 3, 3, 1, 2, 3, 4, 5, 12, 2, 50, 50, 3, 2, 1, 8, 1, 1, 1, 0, 2, 2),
+        ('LUV', 'ARQ', d2, d2, d2, d2, 1, 10, 0, 0, 3, 2, 1, 3, 1, 15, 1, 15, 15, 3, 2, 2, 1, 2, 2, 1, .5, 1, 25, 25,
+         1.5, 34, 75, 0, 5, 5, 5, 5, 25, 25, 25, 3, 3, 3, 3, 3, 3, 2, 2, 1, 1, 2, 1, 1,
+         2, 3, 3, 1, 2, 3, 4, 5, 12, 2, 50, 50, 3, 2, 1, 8, 1, 1, 1, 0, 2, 2),
+        ]
+    )
+
+
+def test_convert_database_to_df(test_columns, test_multiple_companies):
+    data = convert_database_to_df(test_columns, test_multiple_companies)
 
     assert len(data) == 5
     for q in data:
@@ -67,7 +82,19 @@ def test_convert_data(test_columns, test_multiple_companies):
 
 
 def test_convert_to_usd(test_columns, test_forex):
-    pass
+    data = convert_database_to_df(test_columns, test_forex[2])
+    for i in range(0, 2):
+        quarter = data[i]
+        convert_to_usd(quarter)
+        exchange_rate = test_forex[i]
+
+        for c in quarter.select_dtypes('number').columns:
+            adj = quarter[c][0]
+            original = test_forex[2][i][test_columns.index(c)]
+            if 'usd' in c:
+                assert adj == original
+            else:
+                assert adj == original / exchange_rate
 
 
 def test_calculate_average_factors(test_columns, test_multiple_companies):
