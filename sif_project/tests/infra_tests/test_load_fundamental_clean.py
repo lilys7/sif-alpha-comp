@@ -69,16 +69,23 @@ def create_test_forex():
         ('LUV', 'ARQ', d2, d2, d2, d2, 1, 10, 0, 0, 3, 2, 1, 3, 1, 15, 1, 15, 15, 3, 2, 2, 1, 2, 2, 1, .5, 1, 25, 25,
          1.5, 34, 75, 0, 5, 5, 5, 5, 25, 25, 25, 3, 3, 3, 3, 3, 3, 2, 2, 1, 1, 2, 1, 1,
          2, 3, 3, 1, 2, 3, 4, 5, 12, 2, 50, 50, 3, 2, 1, 8, 1, 1, 1, 0, 2, 2),
-    ]
-            )
+    ])
 
 
 def test_convert_database_to_df(test_columns, test_multiple_companies):
     data = convert_database_to_df(test_columns, test_multiple_companies)
 
     assert len(data) == 5
-    for q in data:
-        assert q['reportperiod'][0] == q['reportperiod'][1]
+    for i in range(0, len(data)):
+        quarter = data[i]
+        assert quarter['reportperiod'][0] == quarter['reportperiod'][1]
+        # Exclude ticker
+        for j in range(1, len(test_columns)):
+            actual = quarter[test_columns[j]]
+            expected = test_multiple_companies[i * 2]
+
+            assert actual['LUV'] == test_multiple_companies[i * 2][j]
+            assert actual['AA'] == test_multiple_companies[i * 2 + 1][j]
 
 
 def test_convert_to_usd(test_columns, test_forex):
@@ -112,4 +119,11 @@ def test_calculate_average_factors(test_columns, test_multiple_companies):
 
 
 def test_calculate_all_factors(test_columns, test_multiple_companies):
-    pass
+    data = convert_database_to_df(test_columns, test_multiple_companies)
+    calculate_all_factors(data)
+
+    for quarter in data:
+        # Just sanity check a couple to make sure everything's adding correctly
+        assert quarter['ebt'].equals(quarter['taxexp'] + quarter['netinc'])
+        assert quarter['marketcap'].equals(quarter['price'] * quarter['sharefactor'] * quarter['sharesbas'])
+        assert quarter['roe'].equals(quarter['netinccmn'] / quarter['equityavg'])
