@@ -136,6 +136,7 @@ def convert_data(cols: List[str], response: List[Tuple]) -> List[pd.DataFrame]:
             included_tickers.append(d[ticker_index])
             for i in range(0, len(cols)):
                 period_data[cols[i]].append(d[i])
+    data.append(pd.DataFrame(period_data).set_index(['ticker']))
     return data
 
 
@@ -153,6 +154,3 @@ def testing():
     data = convert_data(cols, response)
     calculate_all_factors(data)
     print(data)
-
-
-testing()

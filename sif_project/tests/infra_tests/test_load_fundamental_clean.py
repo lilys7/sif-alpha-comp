@@ -62,4 +62,21 @@ def test_convert_data(test_columns, test_multiple_companies):
     data = convert_data(test_columns, test_multiple_companies)
 
     assert len(data) == 5
+    for q in data:
+        assert q['reportperiod'][0] == q['reportperiod'][1]
 
+
+def test_convert_to_usd(test_columns, test_forex):
+    pass
+
+
+def test_calculate_average_factors(test_columns, test_multiple_companies):
+    pass
+
+
+def test_calculate_factors_period(test_columns, test_multiple_companies):
+    pass
+
+
+def test_calculate_all_factors(test_columns, test_multiple_companies):
+    pass
