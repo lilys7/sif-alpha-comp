@@ -11,29 +11,6 @@ See https://www.quandl.com/databases/SF1/documentation?anchor=dimensions"""
 DIMENSION = 'ARQ'
 
 
-def calculate_average_factors(data: List[pd.DataFrame], rolling_period=4):
-    """
-    Calculates equityavg, assetsavg, and invcapavg in-place
-    Args:
-        data: Each element represents a reporting period, with each period containing a DataFrame with
-            fundamental data indexed by ticker
-        rolling_period: The number of periods to include in the average calculation. 4 (a full fiscal year) by default
-    """
-    for i in range(0, len(data)):
-        if i < rolling_period:
-            data_subset = data[0:i + 1]
-        else:
-            data_subset = data[i - 3:i + 1]
-        data[i].loc[:, 'equityavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
-        data[i].loc[:, 'assetsavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
-        data[i].loc[:, 'invcapavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
-        for quarter in data_subset:
-            data[i].loc[:, 'equityavg'] += quarter['equity'] / len(data_subset)
-            data[i].loc[:, 'assetsavg'] += quarter['assets'] / len(data_subset)
-            data[i].loc[:, 'invcapavg'] += quarter['invcap'] / len(data_subset)
-    return data
-
-
 def convert_to_usd(df: pd.DataFrame):
     """
     Converts factors in df to usd by dividing by fxusd
@@ -46,24 +23,38 @@ def convert_to_usd(df: pd.DataFrame):
             df.loc[:, c] = df[c] / df['fxusd']
 
 
-def calculate_all_factors(data: List[pd.DataFrame]):
+def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
     """
     Calculates all factors from the given data.
     Args:
         data: List of dataframes, each corresponding to a single period (fiscal quarter).
-        dataframe should be indexed by ticker
+              dataframe should be indexed by ticker
+        rolling_period: Number of quarters to calculate average factors with. Default is 4 (full year)
     """
-    calculate_average_factors(data)
-    for quarter in data:
+    for i in range(0, len(data)):
+        quarter = data[i]
         convert_to_usd(quarter)
+        quarter.loc[:, 'invcap'] = quarter['debt'] + quarter['assets'] - quarter['intangibles'] - \
+                                   quarter['cashneq'] - quarter['liabilitiesc']
+        # Calculate average factors
+        if i < rolling_period:
+            data_subset = data[0:i + 1]
+        else:
+            data_subset = data[i - 3:i + 1]
+        data[i].loc[:, 'equityavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+        data[i].loc[:, 'assetsavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+        data[i].loc[:, 'invcapavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+        for quarter in data_subset:
+            data[i].loc[:, 'equityavg'] += quarter['equity'] / len(data_subset)
+            data[i].loc[:, 'assetsavg'] += quarter['assets'] / len(data_subset)
+            data[i].loc[:, 'invcapavg'] += quarter['invcap'] / len(data_subset)
 
+        # Calculate rest of factors
         quarter.loc[:, 'ebt'] = quarter['taxexp'] + quarter['netinc']
         quarter.loc[:, 'ebitda'] = quarter['ebt'] + quarter['depamor']
         quarter.loc[:, 'ebitdausd'] = quarter['ebitda']
         quarter.loc[:, 'marketcap'] = quarter['price'] * quarter['sharefactor'] * quarter['sharesbas']
         quarter.loc[:, 'ev'] = quarter['marketcap'] + quarter['debtusd'] - quarter['cashnequsd']
-        quarter.loc[:, 'invcap'] = quarter['debt'] + quarter['assets'] - quarter['intangibles'] - \
-                                quarter['cashneq'] - quarter['liabilitiesc']
         quarter.loc[:, 'tangibles'] = quarter['assets'] - quarter['intangibles']
         quarter.loc[:, 'roe'] = quarter['netinccmn'] / quarter['equityavg']
         quarter.loc[:, 'roa'] = quarter['netinccmn'] / quarter['assetsavg']

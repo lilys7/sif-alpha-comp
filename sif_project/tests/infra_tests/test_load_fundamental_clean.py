@@ -1,6 +1,6 @@
 import pytest
 from sif_project.infrastructure.database.load_fundamental_clean import convert_database_to_df, convert_to_usd, \
-    calculate_average_factors
+    calculate_all_factors
 from datetime import date
 
 
@@ -98,18 +98,17 @@ def test_convert_to_usd(test_columns, test_forex):
 
 
 def test_calculate_average_factors(test_columns, test_multiple_companies):
-    equity_i = test_columns.index('equity')
-    assets_i = test_columns.index('assets')
-    invcap_i = test_columns.index('invcap')
     data = convert_database_to_df(test_columns, test_multiple_companies)
-    calculate_average_factors(data)
+    calculate_all_factors(data, rolling_period=4)
 
-    a = data[0]['equityavg']
-    print(a)
-
-
-def test_calculate_factors_period(test_columns, test_multiple_companies):
-    pass
+    for factor in ['equity', 'assets', 'invcap']:
+        assert data[0][f'{factor}avg'].equals(data[0][factor])
+        assert data[1][f'{factor}avg'].equals((data[0][factor] + data[1][factor]) / 2)
+        assert data[2][f'{factor}avg'].equals((data[0][factor] + data[1][factor] + data[2][factor]) / 3)
+        assert data[3][f'{factor}avg'].equals(
+            (data[0][factor] + data[1][factor] + data[2][factor] + data[3][factor]) / 4)
+        assert data[4][f'{factor}avg'].equals(
+            (data[1][factor] + data[2][factor] + data[3][factor] + data[4][factor]) / 4)
 
 
 def test_calculate_all_factors(test_columns, test_multiple_companies):
