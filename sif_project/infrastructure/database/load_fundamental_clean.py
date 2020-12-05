@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import pandas as pd
 import numpy as np
+import sif_project.siftools.sif_utils as su
 
 TABLE_NAME = 'fundamental_clean'
 """The dimension we're calculating factors from.
@@ -82,7 +83,6 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
         quarter.loc[:, 'bvps'] = quarter['sharefactor'] * quarter['equity'] / quarter['shareswa']
         quarter.loc[:, 'tbvps'] = quarter['sharefactor'] * quarter['tangibles'] / quarter['shareswa']
 
-
 def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.DataFrame]:
     """
     Converts data taken from the database to a DataFrame
@@ -98,19 +98,19 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
     for i in cols:
         df_format[i] = []
 
-    rp_index = cols.index('reportperiod')
+    cal_index = cols.index('calendardate')
     ticker_index = cols.index('ticker')
     # Go through and group the data by quarter
     data = []
-    curr_report_period = response[0][rp_index]
+    curr_report_period = response[0][cal_index]
     period_data = deepcopy(df_format)
     included_tickers = []
     for d in response:
-        if d[rp_index] != curr_report_period:
+        if d[cal_index] != curr_report_period:
             # We're moving on to a new fiscal quarter
             data.append(pd.DataFrame(period_data).set_index(['ticker']))
             period_data = deepcopy(df_format)
-            curr_report_period = d[rp_index]
+            curr_report_period = d[cal_index]
             included_tickers = []
         # Make sure this isn't a duplicate entry
         if d[ticker_index] not in included_tickers:
@@ -124,14 +124,19 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
 def testing():
     query = "SELECT * FROM fundamental_raw" \
             f" WHERE dimension='{DIMENSION}'" \
-            f" AND (ticker='MSFT' OR ticker='GE')" \
-            f"ORDER BY reportperiod ASC"
+            f"ORDER BY calendardate ASC"
     # cols, response = su.execute_query(query)
     # np.save(file='cols', arr=cols)
     # np.save(file='response', arr=response)
-    cols = list(np.load('cols.npy'))
-    response = list(np.load('response.npy', allow_pickle=True))
+    # cols = list(np.load('cols.npy'))
+    # response = list(np.load('response.npy', allow_pickle=True))
 
-    data = convert_database_to_df(cols, response)
+    # data = convert_database_to_df(cols, response)
+    # np.save(file='database_df', arr=data)
+    data = list(np.load('database_df.npy', allow_pickle=True))
     calculate_all_factors(data)
-    print(data)
+    print('processed...')
+
+
+testing()
+
