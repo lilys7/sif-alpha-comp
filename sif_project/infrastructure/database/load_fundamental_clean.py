@@ -7,7 +7,7 @@ import psycopg2
 from typing import List, Tuple
 from copy import deepcopy
 from datetime import date, timedelta
-from sif_project.configs.db_config import CONNECTION_PARAMS
+from sif_project.configs.db_config import CONNECTION_PARAMS, table_info
 from sif_project.infrastructure.database.update_table import create_upsert_template
 
 
@@ -155,8 +155,16 @@ def add_to_database(data: List[pd.DataFrame]):
     Args:
         data: List of DataFrames, each df representing a quarter.
     """
+    primary_keys = table_info[TABLE_NAME]["prime_keys"]
     with psycopg2.connect(**CONNECTION_PARAMS) as cnx:
-        pass
+        cursor = cnx.cursor()
+        for quarter in data:
+            columns = list(quarter.columns)
+            sql = create_upsert_template(TABLE_NAME, columns, primary_keys)
+            values = [tuple(x) for x in quarter.to_numpy()]
+            for t in values:
+                cursor.execute(sql, t)
+        cursor.commit()
 
 
 def process_all_data():
@@ -176,5 +184,5 @@ def process_all_data():
 
 # testing()
 # update_fundamental_clean_day(date(2020, 11, 8))
-data = list(np.load('database_df.npy', allow_pickle=True))[2]
-print(data)
+# data = list(np.load('database_df.npy', allow_pickle=True))[2]
+# print(data)
