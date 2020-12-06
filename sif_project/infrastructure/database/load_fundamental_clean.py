@@ -1,22 +1,20 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
 from typing import List, Tuple
 from copy import deepcopy
+from datetime import date, timedelta
 
 import pandas as pd
 import numpy as np
 import sif_project.siftools.sif_utils as su
 
 TABLE_NAME = 'fundamental_clean'
-"""The dimension we're calculating factors from.
-See https://www.quandl.com/databases/SF1/documentation?anchor=dimensions"""
-DIMENSION = 'ARQ'
 
 
 def convert_to_usd(df: pd.DataFrame):
     """
-    Converts factors in df to usd by dividing by fxusd
+    Converts factors in df to usd by dividing by fxusd.
     Args:
-        df: Dataframe indexed by ticker with statement information
+        df: Dataframe indexed by ticker with statement information.
     """
     for c in df.select_dtypes('number').columns:
         # Only adjust values that are not already in usd
@@ -29,8 +27,8 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
     Calculates all factors from the given data.
     Args:
         data: List of dataframes, each corresponding to a single period (fiscal quarter).
-              dataframe should be indexed by ticker
-        rolling_period: Number of quarters to calculate average factors with. Default is 4 (full year)
+              dataframe should be indexed by ticker.
+        rolling_period: Number of quarters to calculate average factors with. Default is 4 (full year).
     """
     for i in range(0, len(data)):
         quarter = data[i]
@@ -83,9 +81,10 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
         quarter.loc[:, 'bvps'] = quarter['sharefactor'] * quarter['equity'] / quarter['shareswa']
         quarter.loc[:, 'tbvps'] = quarter['sharefactor'] * quarter['tangibles'] / quarter['shareswa']
 
+
 def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.DataFrame]:
     """
-    Converts data taken from the database to a DataFrame
+    Converts data taken from the database to a DataFrame.
     Args:
         cols: List of column names
         response: List of tuples, with each corresponding to a table row sorted by reportperiod descending.
@@ -121,22 +120,52 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
     return data
 
 
-def testing():
-    query = "SELECT * FROM fundamental_raw" \
-            f" WHERE dimension='{DIMENSION}'" \
-            f"ORDER BY calendardate ASC"
-    # cols, response = su.execute_query(query)
-    # np.save(file='cols', arr=cols)
-    # np.save(file='response', arr=response)
-    # cols = list(np.load('cols.npy'))
-    # response = list(np.load('response.npy', allow_pickle=True))
+def update_fundamental_clean_day(last_update: date):
+    """
+    Updates fundamental_clean database with data from the new tickers added today.
+    """
+    ticker_query = "SELECT DISTINCT ticker FROM fundamental_raw" \
+                   " WHERE dimension='ARQ' AND" \
+                   f" lastupdated > '{last_update.strftime('%m/%d/%Y')}'"
+    cols, response = su.execute_query(ticker_query)
 
-    # data = convert_database_to_df(cols, response)
-    # np.save(file='database_df', arr=data)
-    data = list(np.load('database_df.npy', allow_pickle=True))
+    # Load data for the past four periods to compute average factors.
+    tickers = [a[0] for a in response]
+    tickers_or = "ticker='" + "' OR ticker='".join(tickers) + "'"
+    four_periods_ago = last_update - timedelta(days=366)
+    data_query = "SELECT * FROM fundamental_raw" \
+                 " WHERE dimension='ARQ' AND" \
+                 f" calendardate > '{four_periods_ago.strftime('%m/%d/%Y')}'" \
+                 f"AND ({tickers_or})" \
+                 f" ORDER BY calendardate ASC"
+    cols, response = su.execute_query(data_query)
+    data = convert_database_to_df(cols, response)
+    # Only send the most recent quarter (we only got the past quarters to calculate averages).
+    # TODO: Handle data revisions.
     calculate_all_factors(data)
-    print('processed...')
+    add_to_database(data)
 
 
-testing()
+def add_to_database(data: List[pd.DataFrame]):
+    pass
 
+
+def process_all_data():
+    """
+    Processes all data in the fundamental_raw database.
+    Returns: List of dataframes with factors calculated.
+    """
+    query = "SELECT * FROM fundamental_raw" \
+            " WHERE dimension='ARQ'" \
+            "ORDER BY calendardate ASC"
+    cols, response = su.execute_query(query)
+
+    data = convert_database_to_df(cols, response)
+    calculate_all_factors(data)
+    return data
+
+
+# testing()
+update_fundamental_clean_day(date(2020, 11, 8))
+# data = list(np.load('database_df.npy', allow_pickle=True))
+# print(data)
