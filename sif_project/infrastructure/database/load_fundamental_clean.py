@@ -158,13 +158,17 @@ def add_to_database(data: List[pd.DataFrame]):
     primary_keys = table_info[TABLE_NAME]["prime_keys"]
     with psycopg2.connect(**CONNECTION_PARAMS) as cnx:
         cursor = cnx.cursor()
+        print(f"Updating {len(data)} quarters.")
+        num_rows = 0
         for quarter in data:
             columns = list(quarter.columns)
             sql = create_upsert_template(TABLE_NAME, columns, primary_keys)
             values = [tuple(x) for x in quarter.to_numpy()]
+            num_rows += len(values)
             for t in values:
                 cursor.execute(sql, t)
         cursor.commit()
+        print(f"Updated {num_rows} rows across {len(data)} quarters.")
 
 
 def process_all_data():
