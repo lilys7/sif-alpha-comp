@@ -1,11 +1,15 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
-from typing import List, Tuple
-from copy import deepcopy
-from datetime import date, timedelta
-
 import pandas as pd
 import numpy as np
 import sif_project.siftools.sif_utils as su
+import psycopg2
+
+from typing import List, Tuple
+from copy import deepcopy
+from datetime import date, timedelta
+from sif_project.configs.db_config import CONNECTION_PARAMS
+from sif_project.infrastructure.database.update_table import create_upsert_template
+
 
 TABLE_NAME = 'fundamental_clean'
 
@@ -14,7 +18,7 @@ def convert_to_usd(df: pd.DataFrame):
     """
     Converts factors in df to usd by dividing by fxusd.
     Args:
-        df: Dataframe indexed by ticker with statement information.
+        df: Dataframe with statement information.
     """
     for c in df.select_dtypes('number').columns:
         # Only adjust values that are not already in usd
@@ -27,7 +31,6 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
     Calculates all factors from the given data.
     Args:
         data: List of dataframes, each corresponding to a single period (fiscal quarter).
-              dataframe should be indexed by ticker.
         rolling_period: Number of quarters to calculate average factors with. Default is 4 (full year).
     """
     for i in range(0, len(data)):
@@ -91,7 +94,6 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
 
     Returns:
         List of dataframes, with each corresponding to a single fiscal quarter.
-        Each dataframe is indexed by ticker.
     """
     df_format = {}
     for i in cols:
@@ -107,7 +109,7 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
     for d in response:
         if d[cal_index] != curr_report_period:
             # We're moving on to a new fiscal quarter
-            data.append(pd.DataFrame(period_data).set_index(['ticker']))
+            data.append(pd.DataFrame(period_data))
             period_data = deepcopy(df_format)
             curr_report_period = d[cal_index]
             included_tickers = []
@@ -116,7 +118,7 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
             included_tickers.append(d[ticker_index])
             for i in range(0, len(cols)):
                 period_data[cols[i]].append(d[i])
-    data.append(pd.DataFrame(period_data).set_index(['ticker']))
+    data.append(pd.DataFrame(period_data))
     return data
 
 
@@ -139,15 +141,22 @@ def update_fundamental_clean_day(last_update: date):
                  f"AND ({tickers_or})" \
                  f" ORDER BY calendardate ASC"
     cols, response = su.execute_query(data_query)
+
     data = convert_database_to_df(cols, response)
+    calculate_all_factors(data)
     # Only send the most recent quarter (we only got the past quarters to calculate averages).
     # TODO: Handle data revisions.
-    calculate_all_factors(data)
-    add_to_database(data)
+    add_to_database([data[-1]])
 
 
 def add_to_database(data: List[pd.DataFrame]):
-    pass
+    """
+    Adds the given data to the fundamental_clean database.
+    Args:
+        data: List of DataFrames, each df representing a quarter.
+    """
+    with psycopg2.connect(**CONNECTION_PARAMS) as cnx:
+        pass
 
 
 def process_all_data():
@@ -166,6 +175,6 @@ def process_all_data():
 
 
 # testing()
-update_fundamental_clean_day(date(2020, 11, 8))
-# data = list(np.load('database_df.npy', allow_pickle=True))
-# print(data)
+# update_fundamental_clean_day(date(2020, 11, 8))
+data = list(np.load('database_df.npy', allow_pickle=True))[2]
+print(data)
