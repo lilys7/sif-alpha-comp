@@ -30,7 +30,7 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
     """
     Calculates all factors from the given data.
     Args:
-        data: List of dataframes, each corresponding to a single period (fiscal quarter).
+        data: List of dataframes, each corresponding to a single period (fiscal quarter) and indexed by ticker.
         rolling_period: Number of quarters to calculate average factors with. Default is 4 (full year).
     """
     for i in range(0, len(data)):
@@ -43,13 +43,16 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
             data_subset = data[0:i + 1]
         else:
             data_subset = data[i - 3:i + 1]
-        data[i].loc[:, 'equityavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
-        data[i].loc[:, 'assetsavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
-        data[i].loc[:, 'invcapavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
-        for quarter in data_subset:
-            data[i].loc[:, 'equityavg'] += quarter['equity'] / len(data_subset)
-            data[i].loc[:, 'assetsavg'] += quarter['assets'] / len(data_subset)
-            data[i].loc[:, 'invcapavg'] += quarter['invcap'] / len(data_subset)
+        quarter.loc[:, 'equityavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+        quarter.loc[:, 'assetsavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+        quarter.loc[:, 'invcapavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+        for q in data_subset:
+            quarter.loc[:, 'equityavg'] += q['equity']
+            quarter.loc[:, 'assetsavg'] += q['assets']
+            quarter.loc[:, 'invcapavg'] += q['invcap']
+        quarter.loc[:, 'equityavg'] = quarter.loc[:, 'equityavg'] / len(data_subset)
+        quarter.loc[:, 'assetsavg'] = quarter.loc[:, 'assetsavg'] / len(data_subset)
+        quarter.loc[:, 'invcapavg'] = quarter.loc[:, 'invcapavg'] / len(data_subset)
 
         # Calculate rest of factors
         quarter.loc[:, 'ebt'] = quarter['taxexp'] + quarter['netinc']
@@ -93,7 +96,7 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
         response: List of tuples, with each corresponding to a table row sorted by reportperiod descending.
 
     Returns:
-        List of dataframes, with each corresponding to a single fiscal quarter.
+        List of dataframes, with each corresponding to a single fiscal quarter and indexed by ticker.
     """
     df_format = {}
     for i in cols:
@@ -109,7 +112,7 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
     for d in response:
         if d[cal_index] != curr_report_period:
             # We're moving on to a new fiscal quarter
-            data.append(pd.DataFrame(period_data))
+            data.append(pd.DataFrame(period_data).set_index('ticker'))
             period_data = deepcopy(df_format)
             curr_report_period = d[cal_index]
             included_tickers = []
@@ -118,7 +121,7 @@ def convert_database_to_df(cols: List[str], response: List[Tuple]) -> List[pd.Da
             included_tickers.append(d[ticker_index])
             for i in range(0, len(cols)):
                 period_data[cols[i]].append(d[i])
-    data.append(pd.DataFrame(period_data))
+    data.append(pd.DataFrame(period_data).set_index('ticker'))
     return data
 
 
@@ -153,7 +156,7 @@ def add_to_database(data: List[pd.DataFrame]):
     """
     Adds the given data to the fundamental_clean database.
     Args:
-        data: List of DataFrames, each df representing a quarter.
+        data: List of DataFrames, each df representing a quarter and is indexed by ticker.
     """
     primary_keys = table_info[TABLE_NAME]["prime_keys"]
     with psycopg2.connect(**CONNECTION_PARAMS) as cnx:
@@ -186,7 +189,11 @@ def process_all_data():
     return data
 
 
-# testing()
-# update_fundamental_clean_day(date(2020, 11, 8))
-# data = list(np.load('database_df.npy', allow_pickle=True))[2]
-# print(data)
+# cols = list(np.load('cols.npy'))
+# response = list(np.load('response.npy', allow_pickle=True))
+# data = convert_database_to_df(cols, response)
+# np.save('data_reduced', arr=data[0:7])
+data = list(np.load('data_reduced.npy', allow_pickle=True))
+calculate_all_factors(data)
+# data = list(np.load('database_df.npy', allow_pickle=True))
+print(data)
