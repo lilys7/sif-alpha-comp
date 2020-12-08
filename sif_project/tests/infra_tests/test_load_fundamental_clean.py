@@ -79,10 +79,12 @@ def test_convert_database_to_df(test_columns, test_multiple_companies):
     for i in range(0, len(data)):
         quarter = data[i]
         assert quarter['reportperiod'][0] == quarter['reportperiod'][1]
-        for j in range(0, len(test_columns)):
+        # Exclude ticker
+        for j in range(1, len(test_columns)):
             actual = quarter[test_columns[j]]
 
-            assert all(actual == [test_multiple_companies[i * 2][j], test_multiple_companies[i * 2 + 1][j]])
+            assert actual['LUV'] == test_multiple_companies[i * 2][j]
+            assert actual['AA'] == test_multiple_companies[i * 2 + 1][j]
 
 
 def test_convert_to_usd(test_columns, test_forex):

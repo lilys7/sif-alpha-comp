@@ -1,6 +1,5 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
 import pandas as pd
-import numpy as np
 import sif_project.siftools.sif_utils as su
 import psycopg2
 
@@ -10,6 +9,7 @@ from datetime import date, timedelta
 from sif_project.configs.db_config import CONNECTION_PARAMS, table_info
 
 TABLE_NAME = 'fundamental_clean'
+
 
 def create_upsert_template(table_name, columns, prime_key):
     """Creates template for inserting new data into table
@@ -29,6 +29,7 @@ def create_upsert_template(table_name, columns, prime_key):
     part5 = "ON CONFLICT (%s) DO UPDATE SET" % ",".join(prime_key)
     part6 = ','.join(f"{col}=EXCLUDED.{col}" for col in columns if col not in prime_key)
     return " ".join([part1, part2, part3, part4, part5, part6]) + ";"
+
 
 def convert_to_usd(df: pd.DataFrame):
     """
@@ -52,8 +53,8 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
     for i in range(0, len(data)):
         quarter = data[i]
         convert_to_usd(quarter)
-        quarter.loc[:, 'invcap'] = quarter['debt'] + quarter['assets'] - quarter['intangibles'] - \
-                                   quarter['cashneq'] - quarter['liabilitiesc']
+        quarter.loc[:, 'invcap'] = quarter['debt'] + quarter['assets'] - quarter['intangibles'] \
+            - quarter['cashneq'] - quarter['liabilitiesc']
         # Calculate average factors
         if i < rolling_period:
             data_subset = data[0:i]
@@ -209,16 +210,3 @@ def process_all_data():
     data = convert_database_to_df(cols, response)
     calculate_all_factors(data)
     return data
-
-
-# cols = list(np.load('cols.npy'))
-# response = list(np.load('response.npy', allow_pickle=True))
-# data = convert_database_to_df(cols, response)
-# print('conversion done')
-# np.save('data_reduced', arr=data[0:7])
-# data = list(np.load('data_reduced.npy', allow_pickle=True))
-# calculate_all_factors(data)
-# np.save('data_processed', data)
-data = list(np.load('data_processed.npy', allow_pickle=True))
-add_to_database(data)
-print('done!')
