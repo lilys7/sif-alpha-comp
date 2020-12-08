@@ -8,11 +8,27 @@ from typing import List, Tuple
 from copy import deepcopy
 from datetime import date, timedelta
 from sif_project.configs.db_config import CONNECTION_PARAMS, table_info
-from sif_project.infrastructure.database.update_table import create_upsert_template
-
 
 TABLE_NAME = 'fundamental_clean'
 
+def create_upsert_template(table_name, columns, prime_key):
+    """Creates template for inserting new data into table
+
+    Args:
+        table_name: String identifying which table to use in template
+        columns: List of strings, all columns names
+        prime_key: List of strings, each item is a prime key
+
+    Returns:
+        String - upsert template
+    """
+    part1 = "INSERT INTO %s" % table_name
+    part2 = "(" + ",".join(columns) + ")"
+    part3 = "VALUES"
+    part4 = "(" + ",".join(["%s" for i in range(len(columns))]) + ")"
+    part5 = "ON CONFLICT (%s) DO UPDATE SET" % ",".join(prime_key)
+    part6 = ','.join(f"{col}=EXCLUDED.{col}" for col in columns if col not in prime_key)
+    return " ".join([part1, part2, part3, part4, part5, part6]) + ";"
 
 def convert_to_usd(df: pd.DataFrame):
     """
@@ -164,13 +180,19 @@ def add_to_database(data: List[pd.DataFrame]):
         print(f"Updating {len(data)} quarters.")
         num_rows = 0
         for quarter in data:
-            columns = list(quarter.columns)
+            columns = ['ticker'] + list(quarter.columns)
             sql = create_upsert_template(TABLE_NAME, columns, primary_keys)
-            values = [tuple(x) for x in quarter.to_numpy()]
+
+            values = [list(x) for x in quarter.to_numpy()]
+            # Re-add the ticker to the values
+            for i in range(0, len(values)):
+                val = [quarter.index[i]] + values[i]
+                values[i] = tuple(val)
+
             num_rows += len(values)
             for t in values:
                 cursor.execute(sql, t)
-        cursor.commit()
+            cnx.commit()
         print(f"Updated {num_rows} rows across {len(data)} quarters.")
 
 
@@ -192,8 +214,11 @@ def process_all_data():
 # cols = list(np.load('cols.npy'))
 # response = list(np.load('response.npy', allow_pickle=True))
 # data = convert_database_to_df(cols, response)
+# print('conversion done')
 # np.save('data_reduced', arr=data[0:7])
-data = list(np.load('data_reduced.npy', allow_pickle=True))
-calculate_all_factors(data)
-# data = list(np.load('database_df.npy', allow_pickle=True))
-print(data)
+# data = list(np.load('data_reduced.npy', allow_pickle=True))
+# calculate_all_factors(data)
+# np.save('data_processed', data)
+data = list(np.load('data_processed.npy', allow_pickle=True))
+add_to_database(data)
+print('done!')
