@@ -40,19 +40,19 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
                                    quarter['cashneq'] - quarter['liabilitiesc']
         # Calculate average factors
         if i < rolling_period:
-            data_subset = data[0:i + 1]
+            data_subset = data[0:i]
         else:
-            data_subset = data[i - 3:i + 1]
-        quarter.loc[:, 'equityavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
-        quarter.loc[:, 'assetsavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
-        quarter.loc[:, 'invcapavg'] = pd.Series(np.full(len(data[i].index), 0), data[i].index)
+            data_subset = data[i - 3:i]
+        quarter.loc[:, 'equityavg'] = quarter['equity'].copy()
+        quarter.loc[:, 'assetsavg'] = quarter['assets'].copy()
+        quarter.loc[:, 'invcapavg'] = quarter['invcap'].copy()
         for q in data_subset:
-            quarter.loc[:, 'equityavg'] += q['equity']
-            quarter.loc[:, 'assetsavg'] += q['assets']
-            quarter.loc[:, 'invcapavg'] += q['invcap']
-        quarter.loc[:, 'equityavg'] = quarter.loc[:, 'equityavg'] / len(data_subset)
-        quarter.loc[:, 'assetsavg'] = quarter.loc[:, 'assetsavg'] / len(data_subset)
-        quarter.loc[:, 'invcapavg'] = quarter.loc[:, 'invcapavg'] / len(data_subset)
+            quarter.loc[:, 'equityavg'] = quarter['equityavg'].add(q['equity'], fill_value=0)
+            quarter.loc[:, 'assetsavg'] = quarter['assetsavg'].add(q['assets'], fill_value=0)
+            quarter.loc[:, 'invcapavg'] = quarter['invcapavg'].add(q['invcap'], fill_value=0)
+        quarter.loc[:, 'equityavg'] = quarter.loc[:, 'equityavg'] / (len(data_subset) + 1)
+        quarter.loc[:, 'assetsavg'] = quarter.loc[:, 'assetsavg'] / (len(data_subset) + 1)
+        quarter.loc[:, 'invcapavg'] = quarter.loc[:, 'invcapavg'] / (len(data_subset) + 1)
 
         # Calculate rest of factors
         quarter.loc[:, 'ebt'] = quarter['taxexp'] + quarter['netinc']
