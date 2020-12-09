@@ -9,9 +9,12 @@ from datetime import date, timedelta
 from sif_project.configs.db_config import CONNECTION_PARAMS, table_info
 
 TABLE_NAME = 'fundamental_clean'
+"""Columns that are already in USD, and hence don't need to be converted. Directly from Shradar API."""
+USD_COLS = {'ebitdausd', 'ev', 'debtusd', 'cashnequsd', 'dps', 'marketcap', 'sps', 'equityusd', 'ebitusd',
+            'price', 'epsusd', 'netinccmnusd', 'revenueusd'}
 
 
-def create_upsert_template(table_name, columns, prime_key):
+def create_upsert_template(table_name: str, columns: List[str], prime_key: List[str]):
     """Creates template for inserting new data into table
 
     Args:
@@ -39,7 +42,7 @@ def convert_to_usd(df: pd.DataFrame):
     """
     for c in df.select_dtypes('number').columns:
         # Only adjust values that are not already in usd
-        if 'usd' not in c:
+        if c not in USD_COLS:
             df.loc[:, c] = df[c] / df['fxusd']
 
 
