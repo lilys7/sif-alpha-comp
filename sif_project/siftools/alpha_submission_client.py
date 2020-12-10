@@ -2,6 +2,7 @@ import requests
 import dill
 import base64
 import time
+import json
 
 # Local imports
 from sif_project.siftools.abstractalpha import AbstractAlpha
@@ -41,7 +42,8 @@ def server_backtest(
 
         # On successful get request return returns, holdings
         if get_resp.status_code == 200:
-            return contents['returns'], contents['holdings']
+            # TODO: return prettier dataframes
+            return json.loads(contents['returns']), json.loads(contents['holdings'])
         else:
             raise ServerBacktestError(contents['message'])
     else:
