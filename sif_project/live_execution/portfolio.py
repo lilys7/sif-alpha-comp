@@ -32,7 +32,7 @@ class Portfolio:
     def get_balance_information(self):
         """
 
-        Returns: A dict of ('cash': current_cash_dollar_amount, 'equity': current_equity_dollar_amount)
+        Returns: A dict of {'cash': current_cash_dollar_amount, 'equity': current_equity_dollar_amount}
 
         """
         return self.execution_api.get_account_balance()
@@ -148,7 +148,7 @@ class Portfolio:
 
     def get_orders(self, status: str = 'open', num_orders: int = 50) -> List[Order]:
         """
-
+        Queries Alpaca API to retrieve orders associated with our portfolio.
         Args:
             status: 'open', 'closed', or 'all'
             num_orders: integer number of orders to retrieve

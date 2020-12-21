@@ -1,5 +1,6 @@
 import math
 from typing import List, Optional, Dict
+from datetime import datetime
 import alpaca_trade_api as tradeapi
 import alpaca_trade_api.entity
 from loguru import logger
@@ -21,7 +22,6 @@ the retry environment variables as configured.
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def __init__(self):
-        # TODO: use environment variables instead of hardcoding our API key...
         self.api = tradeapi.REST(ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY,
                                  base_url='https://paper-api.alpaca.markets')
         self.account = self.api.get_account()
@@ -47,17 +47,24 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             return None
 
     def submit_order(self, symbol: str, order_type: str, time_in_force: str, quantity: Optional[int] = None,
-                     cash_amount: Optional[float] = None) -> Order:
+                     cash_amount: Optional[float] = None) -> Optional[Order]:
         """
+        Submits order requests via the Alpaca API.
+        The caller should pass in EITHER an integer quantity or a float cash amount. If both are submitted, this method
+        defaults to using the integer quantity as Alpaca naturally uses an int quantity and does not support submitting
+        cash amounts. Cash amounts are converted into an integer quantity based on current share price.
 
         Args:
-            symbol:
-            order_type:
-            time_in_force:
-            quantity:
-            cash_amount:
+            symbol: str representing the ticker/symbol that an asset trades under
+            order_type: str representing type of order, e.g. 'market', 'limit', 'stop_limit' etc.
+            time_in_force: str specifying order time-in-force: e.g. day, fill or kill, good until canceled, etc.
+                            Currently only supporting the standard 'day' time-in-force designation.
+            quantity: int quantity of shares to purchase
+            cash_amount: float amount of cash to purchase shares with
 
         Returns:
+            A SIF Order object with order information if the order is successfully submitted
+            None if order submission is unsuccessful
 
         """
 
@@ -95,8 +102,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 if order_side == 'sell' and quantity_at_cur_price == 0:
                     """
                     BANDAID FIX:
-                    See the portfolio rebalance method for more description. We are basically choosing to always sell
-                    a share of an asset even if we didn't need to sell just because we want to ensure we have cash
+                    See the portfolio.py rebalance() method for more description. We are basically choosing to always 
+                    sell a share of an asset even if we didn't need to sell just because we want to ensure we have cash
                     available.
                     """
                     quantity_at_cur_price = 1
@@ -121,22 +128,36 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 return None
 
     def check_enough_cash_for_order(self, symbol: str, quantity: int) -> None:
+        """
+        Checks the Alpaca portfolio's cash balance to ensure that a potential buy order does not try to spend more
+        money than the portfolio has available. Currently only used to address buy orders.
+
+        Args:
+            symbol: str representing symbol/ticker
+            quantity: int > 0 that represents a quantity of the asset to be purchased.
+
+        Returns:
+
+        """
         cur_price = self.api.get_last_trade(symbol=symbol).price
         cur_available_cash = self.get_account_balance()['cash']
         if cur_price * quantity > cur_available_cash:
             logger.exception(f'Insufficient available cash to process the following order: '
                              f'{quantity} shares of {symbol} at current price of {cur_price}. '
                              f'Cur available cash is {cur_available_cash}')
-            raise ValueError('Insufficient available cash')
+            raise ValueError('Insufficient available cash to process order')
 
     def get_orders(self, status: str, num_orders: int) -> List[Order]:
         """
+        Gets the most recent orders submitted to our portfolio up until a limit of the 500 most recent orders in a
+        single API call.
 
         Args:
-            status:
-            num_orders:
+            status: str representing which orders to get, The three options are 'open', 'closed', or 'all'.
+            num_orders: An amount of orders < 500 to get.
 
         Returns:
+            A list containing the num_orders most recent orders
 
         """
         try:
@@ -158,11 +179,14 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def get_positions(self, symbols: List[str]) -> List[Position]:
         """
+        Yields a list of SIF positions from repeated queries to the Alpaca API to get the portfolio's current position
+        in each asset from the list of symbols that is passed into the function.
 
         Args:
-            symbols:
+            symbols: List of strings representing symbols/tickers
 
         Returns:
+            List of Positions corresponding to the list of symbols that was passed in.
 
         """
         try:
@@ -183,9 +207,11 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def get_all_positions(self) -> List[Position]:
         """
+        Yields a list of SIF positions from repeated queries to the Alpaca API to get all of the portfolio's current
+        positions
 
         Returns:
-
+            List of SIF Positions representing all current portfolio positions
         """
         try:
             alpaca_positions: List[tradeapi.entity.Position] = self.api.list_positions()
@@ -203,6 +229,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def alpaca_order_to_sif_order(self, alpaca_order: tradeapi.entity.Order) -> Order:
         """
+        Direct conversion of Alpaca Order to SIF Order.
 
         Args:
             alpaca_order:
@@ -220,6 +247,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def alpaca_position_to_sif_position(self, alpaca_position: tradeapi.entity.Position) -> Position:
         """
+        Direct conversion of Alpaca Position to SIF Position
 
         Args:
             alpaca_position:
@@ -237,7 +265,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                         gain=float(alpaca_position.unrealized_pl),
                         side=alpaca_position.side)
 
-    def get_alpaca_position_fill_date(self, alpaca_position: tradeapi.entity.Position) -> Optional[Position]:
+    def get_alpaca_position_fill_date(self, alpaca_position: tradeapi.entity.Position) -> Optional[datetime]:
         """
         Alpaca positions do not include their purchase date by default (as a single position could be contributed to by
         multiple orders). In order to determine a buy date for a position, we query the list of orders from Alpaca and
@@ -246,8 +274,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             alpaca_position:
 
         Returns:
-            None if no corresponding order is found, else the date of the first (most recent) order in the order
-        list that matches the position's symbol.
+            The date of the first (most recent) order in the order list that matches the position's symbol.
+            None if no corresponding order is found or if an error occurs
 
         """
         try:
@@ -256,7 +284,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 if order.symbol == alpaca_position.symbol:
                     # TODO: How are we handling this date (in terms of type (datetime?) and whether we want to deal
                     #  with timezones)
-                    return order.created_at
+                    return order.created_at.to_pydatetime()
             return None
         except tradeapi.rest.APIError as api_err:
             logger.exception(f'Error in API call while attempting to list positions, see the following message for '
