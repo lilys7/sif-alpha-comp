@@ -6,6 +6,7 @@ from loguru import logger
 from sif_project.live_execution.execution_apis.abstract_execution_api import AbstractExecutionAPI
 from sif_project.live_execution.order import Order
 from sif_project.live_execution.position import Position
+from sif_project.configs.db_config import ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY
 
 """
 Note from the Alpaca docs: 
@@ -21,7 +22,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
     def __init__(self):
         # TODO: use environment variables instead of hardcoding our API key...
-        self.api = tradeapi.REST('PKZDFVB46DXO70K9E0TI', 'Kl08FpKUJkCmvIDor84XuyP4axk3KK65ZhFPbsKN',
+        self.api = tradeapi.REST(ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY,
                                  base_url='https://paper-api.alpaca.markets')
         self.account = self.api.get_account()
 
