@@ -1,32 +1,25 @@
 import math
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, TypeVar
 
 from sif_project.live_execution.order import Order
 from sif_project.live_execution.position import Position
-from sif_project.live_execution.execution_apis.api_options import ExecutionAPIOption
 from sif_project.live_execution.execution_apis.alpaca_execution_api import AlpacaExecutionAPI
 from sif_project.live_execution.execution_apis.alpaca_execution_api import AbstractExecutionAPI
 
+A = TypeVar('A', bound=AbstractExecutionAPI)
 
-# TODO: Question: What is the exact purpose of the portfolio class? Should it be a persistent local version of our
-#  portfolio? Should we update a remote portfolio based off the changes to our local portfolio? How much does this
-#  Portfolio go beyond being an API wrapper/abstraction?
-# Answer, originally wanted to be more on our end, but due to API constraints the MVP for portfolio is more of a wrapper
 
 class Portfolio:
-
     @staticmethod
-    def create_execution_api(execution_api_option: ExecutionAPIOption) -> AbstractExecutionAPI:
-        if execution_api_option is ExecutionAPIOption.ALPACA:
-            return AlpacaExecutionAPI()
+    def create_execution_api(execution_api_class: A) -> AbstractExecutionAPI:
+        if issubclass(execution_api_class, AbstractExecutionAPI):
+            return execution_api_class()
         else:
-            raise ValueError(
-                f"Invalid execution API choice. Valid options are "
-                f"{[name for name, value in ExecutionAPIOption.__members__.items()]}")
+            raise ValueError(f"Invalid execution API choice. Valid options are AlpacaExecutionAPI")
 
-    def __init__(self, execution_api_option: ExecutionAPIOption = ExecutionAPIOption.ALPACA,
+    def __init__(self, execution_api_class: A,
                  is_paper_portfolio: bool = True):
-        self.execution_api = Portfolio.create_execution_api(execution_api_option)
+        self.execution_api = Portfolio.create_execution_api(execution_api_class)
         self.is_paper_portfolio = is_paper_portfolio
 
     def get_balance_information(self):
