@@ -51,4 +51,4 @@ pytest:
 sphinx:
   stage: auto-doc
   script:
-    - cd docs && make html && cd ..
+    - cd docs && poetry run make html && cd ..
