@@ -33,14 +33,20 @@ before_script:
   
 stages:
   - static-analysis
+  - testing
   - auto-doc
 
 flake8:
   stage: static-analysis
   script:
-    - poetry run flake8 --max-line-length=120 sif_project/infrastructure/
-    - poetry run flake8 --max-line-length=120 sif_project/siftools/
-    - poetry run flake8 --max-line-length=120 sif_project/tests/
+    - poetry run flake8 --max-line-length=120 sif/infrastructure/
+    - poetry run flake8 --max-line-length=120 sif/siftools/
+    - poetry run flake8 --max-line-length=120 sif/tests/
+
+pytest:
+  stage: testing
+  script:
+    - pytest sif/tests/
 
 sphinx:
   stage: auto-doc
