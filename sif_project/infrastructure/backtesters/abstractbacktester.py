@@ -1,18 +1,18 @@
 import datetime
 import functools
 import logging
+from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
 
-from sif_project.configs import config
 from sif_project.configs.config import DataStruct, Date
 from sif_project.siftools import sif_utils as su
 from sif_project.siftools.abstractalpha import AbstractAlpha
 
 
-class AbstractBacktester:
+class AbstractBacktester(ABC):
     """Serves as foundation for backtester classes which implements common helper functions
     needed in backtesting alpha instances. Also holds trading days and basic environment settings
     with simple implementation of saving and loading locally and convention for implementing
@@ -107,18 +107,19 @@ class AbstractBacktester:
         cleaned_dates = np.sort(np.unique(np_dates[np_dates <= self.end_date]))
         return cleaned_dates
 
-    @functools.lru_cache(maxsize=None)
-    def get_universes(self, n: int) -> pd.DataFrame:
+    def get_universes(self, n: int, meta_dict: Optional[Dict[str, Union[List[Any], Any]]] = None) -> pd.DataFrame:
         """Loads the ticker universe for each universe rebalance date
 
         Args:
             n: number of tickers to include in universe
+            meta_dict: Optional parameter to specify metadata fields to filter tickers on.
+                       See sif_project.siftools.sif_utils.get_universe_on_day for more details
 
         Returns:
             dictionary with rebalance dates as keys and universes as values
         """
         # Keeps cache of generated universes and returns from cache if already computed
-        return su.get_universe_on_day(self.all_rebalance_dates, n)
+        return su.get_universe_on_day(self.all_rebalance_dates, n, meta_dict=meta_dict)
 
     @staticmethod
     def partition_universe(data: DataStruct, tickers: List[str], factors: List[str]) -> DataStruct:
@@ -133,24 +134,27 @@ class AbstractBacktester:
             dictionary of factor numpy arrays
         """
         output = {}
-        for factor in factors + ['ret']:
-            if factor in config.table_columns['metadata']:
-                # If metadata, just select the tickers from the factor and convert to numpy
-                output[factor] = data[factor][tickers].values
-            else:
-                # Select the tickers from factor and then slice the unneeded lookback off
-                # TODO: Triple check indexes
-                ticker_diff = set(tickers) - set(data[factor].columns)
-                for missing_ticker in ticker_diff:
-                    data[factor][missing_ticker] = np.nan
+        for factor in set(factors).union({'ret'}):
+            df = data[factor]
+            try:
+                dtype = su.guess_factor_type(df, factor)
+            except ValueError as err:
+                raise ValueError(f"Error encountered getting type for factor: {factor}") from err
+            if dtype == 'series':
+                output[factor] = df
+            elif dtype == 'ticker':
+                output[factor] = df[tickers]
+            elif dtype == 'frame':
+                ticker_diff = set(tickers) - set(df.columns)
+                df[list(ticker_diff)] = np.nan
                 data[factor].sort_index(axis=1, inplace=True)
-                output[factor] = data[factor][tickers].values
+                output[factor] = df[tickers]
         return output
 
     @staticmethod
     def partition_daily(data: DataStruct, day: int, lookback: int) -> DataStruct:
         """Takes a dictionary of numpy array with factor data and filters down to just
-         a single days values
+                 a single days values
 
         Args:
             data: dictionary of numpy array containing data for each factor
@@ -162,12 +166,16 @@ class AbstractBacktester:
         """
         output = {}
         for factor, df in data.items():
-            if factor in config.table_columns['metadata']:
-                # No additional slicing is needed for metadata as it is static data
-                output[factor] = df
-            else:
-                # Selects the data from [today - lookback, today] inclusive (length = lookback + 1)
-                output[factor] = df[day - lookback: day, :]  # TODO: Triple check indexes
+            try:
+                dtype = su.guess_factor_type(df, factor)
+            except ValueError as err:
+                raise ValueError(f"Error encountered getting type for factor: {factor}\n{err}")
+            if dtype == 'series':
+                output[factor] = df.values[day - lookback: day + 1]
+            elif dtype == 'ticker':
+                output[factor] = df.values
+            elif dtype == 'frame':
+                output[factor] = df.values[day - lookback: day + 1]
         return output
 
     @classmethod
@@ -206,6 +214,7 @@ class AbstractBacktester:
         logging.info(f"Backtester succesfully saved to: {file_path}")
         return 0
 
+    @abstractmethod
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
     ) -> Union[Tuple[pd.Series, pd.DataFrame], Tuple[pd.DataFrame, List[pd.DataFrame]]]:

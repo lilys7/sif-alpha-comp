@@ -1,5 +1,6 @@
 import multiprocessing as mp
 from typing import Any, Dict, List, Optional, Tuple, Union
+from abc import ABC, abstractmethod
 
 import numpy as np
 import pandas as pd
@@ -12,7 +13,7 @@ from sif_project.siftools import sif_utils as su
 from sif_project.siftools.abstractalpha import AbstractAlpha
 
 
-class ChunkedBacktester(AbstractBacktester):
+class ChunkedBacktester(AbstractBacktester, ABC):
     def __init__(
             self,
             start_date: Date,
@@ -141,6 +142,7 @@ class ChunkedBacktester(AbstractBacktester):
         self.chunk_end = new_chunk_end
         return all_data
 
+    @abstractmethod
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
     ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
@@ -205,7 +207,7 @@ class ChunkedSingleBacktester(ChunkedBacktester):
             # Filter down to daily data and compute holdings for the day
             day_index = all_data['ret'].index.get_loc(day)
             daily_data = AbstractBacktester.partition_daily(alpha_data, day_index, alpha.lookback)
-            holdings = alpha.generate_day(alpha.lookback - 1, daily_data)
+            holdings = alpha.generate_day(alpha.lookback, daily_data)
 
             return_data = all_data['ret'][universe].loc[day].values
             ret = np.nansum((return_data * holdings))

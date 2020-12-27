@@ -50,3 +50,76 @@ table_info = {
         "prime_keys": ["ticker", "date"]
     }
 }
+
+TABLE_INFO = {
+    'fundamental_raw':
+        {
+            'factors':
+                {
+                    'revenue', 'cor', 'sgna', 'rnd', 'opex', 'intexp', 'taxexp', 'netincdis', 'consolinc', 'netincnci',
+                    'netinc', 'prefdivis', 'netinccmn', 'eps', 'epsdil', 'shareswa', 'shareswadil', 'capex', 'ncfbus',
+                    'ncfinv', 'ncff', 'ncfdebt', 'ncfcommon', 'ncfdiv', 'ncfi', 'ncfo', 'ncfx', 'ncf', 'sbcomp',
+                    'depamor', 'assets', 'cashneq', 'investments', 'investmentsc', 'investmentsnc', 'deferredrev',
+                    'deposits', 'ppnenet', 'inventory', 'taxassets', 'receivables', 'payables', 'intangibles',
+                    'liabilities', 'equity', 'retearn', 'accoci', 'assetsc', 'assetsnc', 'liabilitiesc',
+                    'liabilitiesnc', 'taxliabilities', 'debt', 'debtc', 'debtnc', 'ebt', 'ebit', 'ebitda', 'fxusd',
+                    'equityusd', 'epsusd', 'revenueusd', 'netinccmnusd', 'cashnequsd', 'debtusd', 'ebitusd',
+                    'ebitdausd', 'sharesbas', 'dps', 'sharefactor', 'marketcap', 'ev', 'invcap', 'equityavg',
+                    'assetsavg', 'invcapavg', 'tangibles', 'roe', 'roa', 'fcf', 'roic', 'gp', 'opinc', 'grossmargin',
+                    'netmargin', 'ebitdamargin', 'ros', 'assetturnover', 'payoutratio', 'evebitda', 'evebit', 'pe',
+                    'pe1', 'sps', 'ps1', 'ps', 'pb', 'de', 'divyield', 'currentratio', 'workingcapital', 'fcfps',
+                    'bvps', 'tbvps', 'price'
+                },
+            'data_type': 'frame',
+            'date_col': 'datekey',
+            'custom_load': None,
+            'kwargs_map':
+                {
+                    'factors': 'attributes', 'start_date': 'start_date', 'end_date': 'end_date', 'tickers': 'tickers'
+                }
+        },
+    'equity_raw':
+        {
+            'factors': {'open', 'high', 'low', 'close', 'volume', 'dividends', 'closeunadj'},
+            'data_type': 'frame',
+            'date_col': 'date',
+            'custom_load': None,
+            'kwargs_map': None
+        },
+    'metadata':
+        {
+            'factors':
+                {
+                    'name', 'exchange', 'isdelisted', 'category', 'cusips', 'siccode', 'sicsector', 'sicindustry',
+                    'famasector', 'famaindustry', 'sector', 'industry', 'scalemarketcap', 'scalerevenue',
+                    'relatedtickers', 'currency', 'location', 'secfilings', 'companysite'
+                },
+            'data_type': 'ticker',
+            'date_col': None,
+            'custom_load': None,
+            'kwargs_map': None
+        },
+    'fund_prices':
+        {
+            'factors': {
+                'fund_open', 'fund_high', 'fund_low', 'fund_close', 'fund_volume', 'fund_dividends', 'fund_closeunadj'
+            },
+            'data_type': 'frame',
+            'date_col': 'date',
+            'custom_load': None,
+            'kwargs_map': None
+        }
+}
+
+CUSTOM_KWARGS = ('factors', 'start_date', 'end_date', 'tickers')
+
+
+ALL_FACTORS = set()
+NUM_FACTORS = 0
+FACTOR_TYPES = {}
+for table in TABLE_INFO.values():
+    FACTOR_TYPES.update({factor: table['data_type'] for factor in table['factors']})
+    ALL_FACTORS = ALL_FACTORS.union(table['factors'])
+    NUM_FACTORS += len(table['factors'])
+
+assert len(ALL_FACTORS) == NUM_FACTORS
