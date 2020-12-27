@@ -1,7 +1,9 @@
 """Includes different class variations of Full backtest type which loads all data into memory
 before performing backtest"""
+import re
 import logging
 import multiprocessing as mp
+from abc import ABC, abstractmethod
 from functools import partial
 from typing import Any, Dict, List, Optional, Tuple, Union
 
@@ -9,7 +11,7 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from sif_project.configs import config
+from sif_project.configs.db_config import ALL_FACTORS
 from sif_project.configs.config import DataStruct, Date
 from sif_project.infrastructure.backtesters.abstractbacktester import AbstractBacktester
 from sif_project.siftools import sif_utils as su
@@ -21,7 +23,7 @@ logging.basicConfig(
 )
 
 
-class FullBacktester(AbstractBacktester):
+class FullBacktester(AbstractBacktester, ABC):
     """Child of AbstractBacktester which implements functionality for loading all data initially,
     and then performing the backtest process with all data stored in memory.
 
@@ -36,6 +38,8 @@ class FullBacktester(AbstractBacktester):
         universe_size: number of tickers to be in trading universe at each given rebalance date
         factors: list of factors needed for alpha holdings computation. Alpha instance must use
                  a subset of this list of factors in its generate_day method
+        meta_dict: Optional parameter to specify metadata fields to filter tickers on.
+                   See sif_project.siftools.sif_utils.get_universe_on_day for more details
         local_data: numpy data loaded from local disk, used to skip API calling. Should not be used
                     by user, but is accessed through the from_local method.
     """
@@ -47,12 +51,13 @@ class FullBacktester(AbstractBacktester):
             max_lookback: int,
             universe_size: int,
             factors: List[str],
+            meta_dict: Optional[Dict[str, Union[List[Any], Any]]] = None,
             local_data: Optional[str] = None,
     ):
         # Check invalid parameters specific to FullBacktester
         if universe_size < 1:
             raise AttributeError("Universe size must be >= 1")
-        if not factors or not all(factor in config.all_factors for factor in factors):
+        if not factors or not all(factor in ALL_FACTORS for factor in factors):
             raise AttributeError("Factors is empty or contains factor not available in database")
 
         super(FullBacktester, self).__init__(
@@ -60,14 +65,14 @@ class FullBacktester(AbstractBacktester):
         )
         logging.info('Initializing full backtester settings')
         self.universe_size = universe_size
-        self.factors = factors
+        self.factors = factors if ['close'] in factors else factors + ['close']
 
         if local_data is not None:
             logging.info('Loading data and universes from local data')
             self.data, self.universes = self.loaded_data
         else:
             logging.info('Getting universes from api')
-            self.universes = self.get_universes(self.universe_size)
+            self.universes = self.get_universes(self.universe_size, meta_dict=meta_dict)
             logging.info('Getting data')
             self.data = self.get_data()
 
@@ -98,6 +103,7 @@ class FullBacktester(AbstractBacktester):
         np.save(file_path, (self.settings, self.trading_days, self.data, self.universes))
         return 0
 
+    @abstractmethod
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]], use_env_universe: bool = False
     ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
@@ -112,58 +118,107 @@ class FullBacktester(AbstractBacktester):
             dictionary of dataframes for each factor
         """
         tickers = np.unique(self.universes.values.flatten()).tolist()
-        tables = config.table_columns
         # Must pull data + max_lookback data points so full backtest can be conducted out of sample
         logging.info('Finding buffered start from api')
         buffered_start_date = su.trading_days_to_date(
             self.start_date, self.max_lookback, lookback=True
         )
-        buffered_trading_days = su.get_trading_days(buffered_start_date, self.start_date)
-        buffered_trading_days = pd.Series(buffered_trading_days.append(self.trading_days).unique())
-
-        # Loads all factors from each data table for required date range
-        # using settings defined in config.py
-        logging.info('Loading fundamental filled data')
-        fund_data = su.get_fundamental_filled(
-            tickers,
-            buffered_start_date,
-            self.end_date,
-            list(set(self.factors).intersection(set(tables['fundamental']))),
-            dates=buffered_trading_days,
-        )
-        logging.info('Loading daily equity data')
-        equity_data = su.get_equity_data(
-            tickers,
-            buffered_start_date,
-            self.end_date,
-            list(set(self.factors).intersection(set(tables['equity']))),
-        )
-        logging.info('Loading metadata')
-        metadata = su.get_metadata(
-            tickers, list(set(self.factors).intersection(set(tables['metadata'])))
-        )
-        metadata.index = metadata['ticker']  # make the ticker the index for the metadata
-        metadata.drop('ticker', axis=1, inplace=True)
-
-        logging.info('Creating data structure')
-        # Combine all dictionaries
-        data = {}
-        data.update(fund_data)
-        data.update(equity_data)
-        data.update(metadata)
-
-        # Ensure all factors were successfully loaded
-        if not set(self.factors).issubset(set(data.keys())):
-            raise Exception(
-                "Not all factors were able to be loaded. Missing factors: {}".format(
-                    set(self.factors) - set(data.keys())
-                )
-            )
-
+        # Loads all factors from each data table for required date range and ticker universe
+        data = su.get_data_main(self.factors, buffered_start_date, self.end_date, tickers)
         logging.info('Calculating return dataframe')
         data['ret'] = data['close'].pct_change()  # compute returns to use later
-
         return data
+
+    def add_factor(self, factor: Union[pd.Series, pd.Series], name: str, overwrite: bool = False) -> DataStruct:
+        """Method that allows the user to insert additional data not provided by the API
+
+        The data must have the same format as the other data. This means Series and DataFrames must have the appropriate
+        shapes corresponding to the backtester's environment. Additionally, DataFrame columns must match the available
+        tickers in the backtester's universe. If a datetime index is not provided, one will be inserted that matches
+        the other factors. If the data was not sorted, this would cause a problem.
+
+        Args:
+            factor: Series or DataFrame of new factor data being added to the backtester
+            name: data key to assign to the factor
+            overwrite: If the factor name already exists in the backtester, this flag determines whether to overwrite it
+
+        Returns:
+            Updates self.data with the new factor data and returns the resulting DataStruct
+        """
+        if name in self.data.keys() and not overwrite:
+            raise AttributeError(f"{name} is already the name of a factor in this backtesting environment. If you would"
+                                 f"like to overwrite this factor, run this method with overwrite=True")
+        if isinstance(factor, pd.Series):
+            if factor.shape[0] == self.data['ret'].shape[0]:
+                if isinstance(factor.index, pd.DatetimeIndex):
+                    self.data[name] = factor.sort_index()
+                else:
+                    self.data[name] = pd.Series(factor, index=factor['ret'].index)
+            else:
+                raise AttributeError(f"The given Series does not match the length of the backtester's data.\nExpected:"
+                                     f" {self.data['ret'].shape[0]}\nGot: {factor.shape[0]}")
+        elif isinstance(factor, pd.DataFrame):
+            if factor.shape == self.data['ret'].shape and set(factor.columns) == set(self.data['ret'].columns):
+                factor = factor.sort_index(axis=1)
+                if isinstance(factor.index, pd.DatetimeIndex):
+                    self.data[name] = factor.sort_index()
+                else:
+                    self.data[name] = pd.DataFrame(factor.values, columns=factor.columns, index=self.data['ret'].index)
+            else:
+                raise AttributeError(f"The given DataFrame does not match the shape of the backtester's data\nExpected:"
+                                     f" {self.data['ret'].shape}\nGot: {factor.shape}")
+        else:
+            raise AttributeError(f"Factor must be of type pandas Series or DataFrame. Got: {type(factor)}")
+        self.factors.append(name)
+        return self.data
+
+    def eval_factor(self, expr: str, name: Optional[str] = None, overwrite: bool = False, **kwargs):
+        """Evaluate a mathematical expression to add new factors to backtesting environment
+
+        Args:
+            expr: Expression that is evaluated using current data factors in the backtesting environment
+            name: If provided, will set the new factor to this name. If one is not provided, an equals sign must be
+            included in the expression, where the left hand side of the equals the name of the new factor
+            overwrite: If the factor name already exists in the backtester, this flag determines whether to overwrite it
+            **kwargs: Additional keyword arguments to provide to pd.eval(..., kwargs)
+
+        Returns:
+            Updates self.data with the new factor data and returns the resulting DataStruct
+        """
+        OPS = ('+', '-', '*', '/', '**', '%', '//', '(', ')')
+        if '=' in expr:
+            if name is not None:
+                left, expr, *_ = expr.split('=')
+            else:
+                left, expr, *_ = expr.split('=')
+                left = left.strip()
+                if not any(invalid in left for invalid in (' ', '\t', '\n') + OPS):
+                    name = left
+                else:
+                    raise ValueError(f"Left side of expression assignment is not a valid factor: {left}\n"
+                                     f"Cannot contain whitespace of mathematical operators")
+        elif name is None:
+            raise AttributeError("No name was provided and = assignment not found in expression")
+
+        if name in self.data.keys() and not overwrite:
+            raise AttributeError(f"{name} is already the name of a factor in this backtesting environment. If you would"
+                                 f"like to overwrite this factor, run this method with overwrite=True")
+
+        def parse_expr(elem):
+            if elem in OPS:  # match operators
+                return elem
+            elif re.findall(r'^-?\d*\.?\d+$|^-?\d+\.?\d*$', elem):  # match numeric robust
+                return elem
+            elif elem in self.data:  # match factors
+                return f"self.data['{elem}']"
+            else:
+                raise ValueError(f"Found unsupported operator in eval: {elem}")
+
+        expr = ' '.join(map(parse_expr, expr.split()))
+        factor = pd.eval(expr, **kwargs)
+        self.data[name] = factor
+        self.factors.append(name)
+        return self.data
 
 
 class FullSingleBacktester(FullBacktester):
@@ -216,7 +271,10 @@ class FullSingleBacktester(FullBacktester):
             self.data, current_universe, alpha_factors
         )  # Starting data
         logging.info("Backtesting")
-        for i, day in tqdm(enumerate(self.trading_days), disable=not progress_bar):
+        for i, day in (pbar := tqdm(
+                enumerate(self.trading_days), disable=not progress_bar, total=len(self.trading_days))
+        ):
+            pbar.set_description(f"{day}")
             logging.info(f"{i}: {day}")
             # Rebalance
             if len(rebalance_dates) > 0 and day >= rebalance_dates[0]:
@@ -233,15 +291,16 @@ class FullSingleBacktester(FullBacktester):
             day_index = self.data['ret'].index.get_loc(day)
             daily_data = self.partition_daily(alpha_data, day_index, lookback)
             logging.info('Calculating holdings')
-            holdings = alpha.generate_day(lookback - 1, daily_data)
+            holdings = alpha.generate_day(lookback, daily_data)
             logging.info('Holdings calculated')
 
             # compute returns using current_universe, store returns
             # TODO: CHECK INDEX!
             return_data = self.data['ret'][current_universe].loc[day].values
-            ret = (return_data * holdings).sum()
+            ret = np.nansum(return_data * holdings)
             holdings_df.loc[day, current_universe] = holdings
             returns.loc[day] = ret
+        pbar.close()
 
         return returns, holdings_df
 
@@ -276,11 +335,13 @@ class FullMultipleBacktester(FullSingleBacktester):
         returns = pd.DataFrame(index=self.trading_days, columns=names)
         holdings = []
         # Iterate through alphas and compute results sequentially using single backtest function
-        for name, a in tqdm(zip(names, alpha), disable=not progress_bar):
+        for name, a in (pbar := tqdm(zip(names, alpha), disable=not progress_bar, total=len(alpha))):
+            pbar.set_description(name)
             logging.info(f"Backtesting alpha: {name}")
             ret, hold = super().backtest(a, use_env_universe=use_env_universe, progress_bar=False)
             returns[name] = ret
             holdings.append(hold)
+        pbar.close()
 
         return returns, holdings
 
@@ -327,13 +388,13 @@ class FullMultipleBacktester(FullSingleBacktester):
 
         logging.info("Running pooled multiprocessing backtest")
         pool = mp.Pool(processes=processes) if processes != 0 else mp.Pool(processes=mp.cpu_count())
-        results = tqdm(pool.imap(bt_func, alpha), disable=not progress_bar)
-
-        # Process results into output format
-        logging.info("Processing results into output format")
-        for name, (ret, hold) in zip(names, results):
-            returns[name] = ret
-            holdings.append(hold)
+        with tqdm(total=len(alpha), disable=not progress_bar) as pbar:
+            pbar.set_description(names[0])
+            for name, desc, (ret, hold) in zip(names, names[1:] + ['Done!'], pool.imap(bt_func, alpha)):
+                pbar.set_description(desc)
+                returns[name] = ret
+                holdings.append(hold)
+                pbar.update(1)
 
         return returns, holdings
 

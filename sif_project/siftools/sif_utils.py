@@ -1,9 +1,13 @@
-import pandas as pd
-import numpy as np
 import datetime
+from functools import reduce
+from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
+
+import numpy as np
+import pandas as pd
 import psycopg2
-from typing import Union, Tuple, List, Dict, Any, Optional
-from sif_project.configs.db_config import CONNECTION_PARAMS
+
+from sif_project.configs.config import DataStruct
+from sif_project.configs.db_config import CONNECTION_PARAMS, CUSTOM_KWARGS, TABLE_INFO, FACTOR_TYPES, ALL_FACTORS
 
 array_1d = Union[List, Tuple, pd.Series, np.ndarray]
 date_obj = Union[datetime.datetime, datetime.date]
@@ -123,8 +127,7 @@ def get_metadata(
     if not attributes:
         attr_string = '*'
     else:
-        if 'ticker' not in attributes:
-            attributes = ['ticker'] + attributes
+        attributes = set(attributes).union({'ticker'})
         attr_string = ','.join(attributes)
 
     # Build full query string
@@ -173,11 +176,7 @@ def get_data(table_name: str, tickers: Optional[Union[str, array_1d]] = None,
     # Keeps track of placeholder values
     query_params = []
     # date column name
-    date_col_name = (
-        'date'
-        if (table_name == 'equity' or table_name == 'equity_raw')
-        else 'datekey'
-    )
+    date_col_name = 'datekey' if table_name in ['fundamental', 'fundamental_raw'] else 'date'
 
     # Add WHERE conditions for each ticker
     if tickers:
@@ -202,15 +201,10 @@ def get_data(table_name: str, tickers: Optional[Union[str, array_1d]] = None,
     date_query = " AND ".join(date_conds)
 
     # Build attributes string
-    # TODO: Currently attributes can only be a list. Add functionality for sets,
-    #  tuples etc. https://gitlab.com/sif_quant_team/siftools/-/issues/1
     if not attributes:
         attr_string = '*'
     else:
-        if date_col_name not in attributes:
-            attributes = [date_col_name] + attributes
-        if 'ticker' not in attributes:
-            attributes = ['ticker'] + attributes
+        attributes = set(attributes).union({date_col_name, 'ticker'})
         attr_string = ','.join(attributes)
 
     # Construct WHERE clause for query string
@@ -262,7 +256,7 @@ def get_fundamental_data_day(
     # date column name
 
     # Add WHERE conditions for each ticker
-    if tickers:
+    if tickers is not None:
         if isinstance(tickers, (list, tuple)):
             for t in tickers:
                 ticker_conds.append("ticker = %s")
@@ -279,10 +273,7 @@ def get_fundamental_data_day(
     if not attributes:
         attr_string = '*'
     else:
-        if 'ticker' not in attributes:
-            attributes = ['ticker'] + attributes
-        if 'datekey' not in attributes:
-            attributes = ['datekey'] + attributes
+        attributes = set(attributes).union({'ticker', 'datekey'})
         attr_string = ','.join(attributes)
 
     # Build full query
@@ -370,7 +361,7 @@ def get_fundamental_filled(
         end_date: Optional[date_obj] = None,
         attributes: Optional[array_1d] = None,
         day_threshold: int = 365,
-        dates: Optional[array_1d] = None,
+        dates: Optional[Union[array_1d, str]] = 'd',
 ) -> Dict[str, pd.DataFrame]:
     """Pulls data from fundamental_raw table by first finding the most recent
     data, and then forward filling any missing data
@@ -380,11 +371,10 @@ def get_fundamental_filled(
         start_date: Gets data from after this date (inclusive)
         end_date: Gets data from before this date (inclusive)
         attributes: Gets data for columns corresponding to list of attributes
-        day_threshold: threshold for recent data. Default is 365 days
-                       If data is not found in that range for a given
+        day_threshold: Threshold for recent data. Default is 365 days. If data is not found in that range for a given
                        ticker, that ticker's fill data wil be replaced with NaN
-        dates: Dates to reindex data for. Default is None, no resampling will be
-               done. Otherwise, if dates are provided, output will be processed
+        dates: Dates to reindex data for. Default is 'd' for daily (trading days only). If none no resampling will be
+               done. Otherwise, if dates or resampling string are provided, output will be processed
                by resample_index_dict before returning
     Returns:
         A Dictionary of DataFrames keyed by attributes
@@ -403,31 +393,43 @@ def get_fundamental_filled(
 
     # If clean data was not found for certain tickers, add NaN in their place
     initial_tickers = set(initial_data.columns)
-    fund_tickers = set(fund_data[list(fund_data.keys())[0]].columns)
-    missing_tickers = fund_tickers - initial_tickers
-    missing_data = np.full(
-        (initial_data.shape[0], len(missing_tickers)), np.nan
-    )
-    missing_df = pd.DataFrame(
-        missing_data, columns=missing_tickers, index=initial_data.index
-    )
+    fund_attr = list(fund_data.keys())[0]
+    fund_tickers = set(fund_data[fund_attr].columns)
+    all_tickers = initial_tickers | fund_tickers
+    initial_missing = all_tickers - initial_tickers
+
+    initial_missing_data = np.full((initial_data.shape[0], len(initial_missing)), np.nan)
+    initial_missing_df = pd.DataFrame(initial_missing_data, columns=initial_missing, index=initial_data.index)
 
     # Construct full initial dataframe with NaNs from the missing tickers
-    full_initial = pd.concat([initial_data, missing_df], axis=1)
+    full_initial = pd.concat([initial_data, initial_missing_df], axis=1)
     full_initial = full_initial.reindex(sorted(full_initial.columns), axis=1)
 
     idxs = [fund_data[attr].index for attr in attributes]  # Store original indexes
     # For each attribute, set the first day as the clean initial data for all
     # tickers, forward fill, and then reindex using the original index
     for attr in attributes:
-        # idx = fund_data[attr].index
+        attr_missing = all_tickers - set(fund_data[attr].columns)
+        if attr_missing:
+            attr_missing_data = np.full((fund_data[attr].shape[0], len(attr_missing)), np.nan)
+            attr_missing_df = pd.DataFrame(attr_missing_data, columns=attr_missing, index=fund_data[attr].index)
+            fund_data[attr] = pd.concat([fund_data[attr], attr_missing_df], axis=1)
+            fund_data[attr] = fund_data[attr].reindex(sorted(fund_data[attr].columns), axis=1)
+
         cols = fund_data[attr].columns
         fund_data[attr].loc[start_date] = full_initial.loc[attr, cols]
         fund_data[attr].sort_index(inplace=True)
         fund_data[attr].fillna(method='ffill', inplace=True)
-        # fund_data[attr] = fund_data[attr].loc[idx]
 
     if dates is not None:
+        if isinstance(dates, str):
+            if dates.casefold() == 'd':
+                dates = get_trading_days(start_date, end_date)
+            else:
+                dates = pd.Series(index=[start_date, end_date]).resample(dates).ffill().index.to_pydatetime()
+                start_arr = np.array([start_date, end_date])
+                dates = np.unique(np.concatenate([start_arr, dates]))
+                dates = dates[dates <= end_date]
         fund_data = resample_index_dict(fund_data, dates, True)
     else:
         # Otherwise, restore original indexes
@@ -551,45 +553,6 @@ def merge_price_fundmental(
     # drop rows of just fundamental data
     merged.dropna(subset=price_df.columns, inplace=True, how='all')
     return merged
-
-
-def get_universe_tickers(
-        n: int, start_date: date_obj, end_date: date_obj, make_filter: bool = False
-) -> Union[List[str], Tuple[List[str], pd.DataFrame]]:
-    """Returns a list of tickers of the top N stocks by market cap for at least
-    one day between start and end date
-
-    Args:
-        start_date: datetime object of start date
-        end_date: date time object of end date
-        n: Top N companies to slice for each quarter
-        make_filter: If true, boolean dataframe is created to show possible
-                     future bias in dataset. More specifically, booleans
-                     correspond to the dates each individual ticker is actually
-                     in top_n. This changes output to Tuple when true.
-    Returns:
-        list of tickers in the Top N marketcap between start end date
-    """
-    dates = get_trading_days(start_date, end_date)
-    marketcap = get_fundamental_filled(
-        None, start_date, end_date, ['marketcap'], dates=dates
-    )['marketcap']
-
-    top_df = pd.DataFrame(index=dates, columns=range(n))
-    # For each date in the date range, add the tickers in the top N to a se
-    for date in dates:
-        top_n = pd.Series(marketcap.loc[date].nlargest(n).index).tolist()
-        top_df.loc[date] = top_n
-
-    tickers = np.unique(top_df.values.flatten())
-
-    if make_filter:
-        filter_df = pd.DataFrame(index=dates, columns=tickers)
-        # For each date, check what tickers are in top n
-        for date in dates:
-            filter_df.loc[date] = np.isin(tickers, top_df.loc[date].values)
-        return list(tickers), filter_df
-    return list(tickers)
 
 
 def get_data_by_universe(universe_size: int, attributes: array_1d,
@@ -746,14 +709,18 @@ def resample_index(
         raise Exception("Data index does not overlap with new index.")
 
     comb_index = sorted(set(list(data.index) + list(index)))
-    full_df = pd.DataFrame(index=comb_index, columns=data.columns)
+    if isinstance(data, pd.Series):
+        full = pd.Series(index=comb_index)
+    elif isinstance(data, pd.DataFrame):
+        full = pd.DataFrame(index=comb_index, columns=data.columns)
+    else:
+        raise AttributeError(f"Data must be of type pd.DataFrame or pd.Series, got: {type(data)}")
 
-    full_df.loc[data.index] = data
-    full_df.sort_index(inplace=True)
+    full.loc[data.index] = data
+    full.sort_index(inplace=True)
     if fill:
-        full_df.fillna(method='ffill', inplace=True)
-
-    return full_df.loc[index]
+        full.fillna(method='ffill', inplace=True)
+    return full.loc[index]
 
 
 def resample_index_dict(
@@ -772,30 +739,61 @@ def resample_index_dict(
     return resampled
 
 
+def get_tickers_matching_meta(meta_dict: Optional[Dict[str, Union[List[Any], Any]]] = None) -> Optional[List[str]]:
+    """Selects tickers from metadata table which match the provided metadata dictionary
+
+    Args:
+        meta_dict: The structure of the meta_dict is a dictionary where the keys are metadata attributes and the
+                   corresponding values are equality matches for that attribute. Values can also be a list to be joined
+                   with "or" in the query. Default None.
+
+    Returns:
+        tickers matching the specified meta_dict. None if meta_dict is None.
+    """
+    def _get_query(column, vals):
+        if isinstance(vals, (list, tuple)):  # If list, join them with "or"
+            query = ' | '.join(f"({column} == \"{val}\")" for val in vals)
+            return f"({query})"
+        else:  # Else just return the single value query
+            return f"({column} == \"{vals}\")"
+
+    if meta_dict is not None:
+        metadata = get_data_main(set(meta_dict.keys()), enforce_dtype='ticker')
+        metadata = pd.DataFrame(metadata).dropna().astype(str)
+        pd_query = ' & '.join(_get_query(k, v) for k, v in meta_dict.items())
+        metadata = metadata.query(pd_query)
+        tickers = metadata.index.unique().tolist()  # Get remaining tickers after query filter
+    else:
+        tickers = None
+    return tickers
+
+
 def get_universe_on_day(
-        dates: Union[date_obj, array_1d], n: int
+        dates: Union[date_obj, array_1d], n: int, meta_dict: Optional[Dict[str, Union[List[Any], Any]]] = None
 ) -> Union[pd.Series, pd.DataFrame]:
     """Gets the top N tickers by marketcap on each date
 
     Args:
         dates: datetime object or list of datetime objects
         n: size of universe
+        meta_dict: If provided, tickers will only be included if they match the given metadata.
+                   See sif_project.siftools.sif_utils.get_tickers_from_meta_dict for more details
+
     Returns:
         1xN series if single date, or len(date)xN dataframe if list
     """
+    tickers = get_tickers_matching_meta(meta_dict)
+    if tickers is not None and len(tickers) < n:
+        raise ValueError(f"Only found {len(tickers)} matching the given meta_dict. Cannot build universes of size {n}")
+
     is_list = isinstance(dates, (tuple, list, np.ndarray, pd.Series))
     if is_list:
         dates = pd.to_datetime(dates).sort_values().tolist()
         dates_pad = pd.Series(
-            [dates[0] + datetime.timedelta(days=i) for i in range(1, 21)]
-            + dates
+            [dates[0] - datetime.timedelta(days=i) for i in range(1, 21)] + dates
         ).sort_values()
         marketcap = get_fundamental_filled(
-            None,
-            dates[0] - datetime.timedelta(days=20),
-            dates[-1],
-            ['marketcap'],
-            dates=dates_pad,
+            tickers, dates[0] - datetime.timedelta(days=20), dates[-1], ['marketcap'], dates=dates_pad,
         )['marketcap']
 
         output = pd.DataFrame(index=dates, columns=range(1, n + 1))
@@ -804,11 +802,61 @@ def get_universe_on_day(
                 marketcap.loc[date].nlargest(n).index
             ).tolist()
     else:
-        marketcap = get_fundamental_data_day(None, dates, ['marketcap'])
+        marketcap = get_fundamental_data_day(tickers, dates, ['marketcap'])
         marketcap.index = marketcap['ticker']
         marketcap = marketcap['marketcap']
         output = pd.Series(marketcap.nlargest(n).index)
     return output
+
+
+def get_universe_tickers(
+        n: int,
+        start_date: date_obj,
+        end_date: date_obj,
+        meta_dict: Optional[Dict[str, Union[List[Any], Any]]] = None,
+        make_filter: bool = False
+) -> Union[List[str], Tuple[List[str], pd.DataFrame]]:
+    """Returns a list of tickers of the top N stocks by market cap for at least
+    one day between start and end date
+
+    Args:
+        start_date: datetime object of start date
+        end_date: date time object of end date
+        n: Top N companies to slice for each quarter
+        meta_dict: If provided, tickers will only be included if they match the given metadata.
+                   See sif_project.siftools.sif_utils.get_tickers_from_meta_dict for more details
+        make_filter: If true, boolean dataframe is created to show possible
+                     future bias in dataset. More specifically, booleans
+                     correspond to the dates each individual ticker is actually
+                     in top_n. This changes output to Tuple when true.
+
+    Returns:
+        list of tickers in the Top N marketcap between start end date
+    """
+    tickers = get_tickers_matching_meta(meta_dict)
+    if tickers is not None and len(tickers) < n:
+        raise ValueError(f"Only found {len(tickers)} matching the given meta_dict. Cannot build universes of size {n}")
+
+    dates = get_trading_days(start_date, end_date)
+    marketcap = get_fundamental_filled(
+        tickers, start_date, end_date, ['marketcap'], dates=dates
+    )['marketcap']
+
+    top_df = pd.DataFrame(index=dates, columns=range(n))
+    # For each date in the date range, add the tickers in the top N to a se
+    for date in dates:
+        top_n = pd.Series(marketcap.loc[date].nlargest(n).index).tolist()
+        top_df.loc[date] = top_n
+
+    tickers = np.unique(top_df.values.flatten())
+
+    if make_filter:
+        filter_df = pd.DataFrame(index=dates, columns=tickers)
+        # For each date, check what tickers are in top n
+        for date in dates:
+            filter_df.loc[date] = np.isin(tickers, top_df.loc[date].values)
+        return list(tickers), filter_df
+    return list(tickers)
 
 
 def get_sp_close(start_date: date_obj, end_date: date_obj) -> pd.Series:
@@ -848,3 +896,236 @@ def get_sp_close(start_date: date_obj, end_date: date_obj) -> pd.Series:
         ]
     sp500_data.index = sp500_data['date']
     return sp500_data['close']
+
+
+TABLE_INFO['fundamental_raw']['custom_load'] = get_fundamental_filled  # Don't know how else to do w/o circular import
+
+
+def get_table_factors(factors):
+    factors = set(factors)
+    table_factors = {}
+    for table in TABLE_INFO:
+        cols = factors.intersection(TABLE_INFO[table]['factors'])
+        if cols:
+            table_factors[table] = cols
+    return table_factors
+
+
+def _custom_load(table, factors, start_date, end_date, tickers) -> DataStruct:
+    """Handles execution of custom loading functions for get_data_main
+
+    Args:
+        table: name of table with custom loading function
+        factors: factors needed from the specified table
+        start_date: start date for data range
+        end_date: end data for data range
+        tickers: tickers to pull data for, if applicable
+
+    Returns:
+        DataStruct resulting from executing the custom loading function with the proper parameters
+    """
+    # Must provide mapping for keyword arguments
+    if TABLE_INFO[table]['kwargs_map'] is None:
+        raise ValueError(
+            f"Attempted to use custom loading function for {table} table, but no kwargs"
+            f" map was provided in the config"
+        )
+    load_func = TABLE_INFO[table]['custom_load']
+    k_map = TABLE_INFO[table]['kwargs_map']
+
+    kwargs = {}
+    # For each parameter, if the loading function uses that parameter, find the corresponding keyword mapping for it
+    for kwarg, val in zip(CUSTOM_KWARGS, (factors, start_date, end_date, tickers)):
+        if kwarg in k_map:
+            keyword = k_map[kwarg]
+            kwargs[keyword] = val
+
+    return load_func(**kwargs)
+
+
+def get_data_main(
+        factors: Optional[Iterable[str]] = None,
+        start_date: Optional[date_obj] = None,
+        end_date: Optional[date_obj] = None,
+        tickers: Optional[List[str]] = None,
+        enforce_dtype: Optional[Union[str, List[str]]] = None
+) -> DataStruct:
+    """Main query function for pulling any factor from SIF database
+
+    This method assumes factors are unique to one table. If a factor appears in more than one table, this function
+    will have unexpected behavior.
+
+
+    Args:
+        factors: List of factors to pull from database
+        start_date: start date of the range to pull data for
+        end_date: end date of the range to pull data for
+        tickers: what tickers, if any, to pull data for
+        enforce_dtype: If provided, will ensure that the factors provided match the provided dtype(s)
+
+    Returns:
+        Will return a dictionary where keys are the provided factor names and the corresponding values is the data
+        pulled from the database for that factor. Factors that use ticker in their query will be converted to a wide
+        format and added as a dataframe. All other factors will only be queried on date and will return a series for
+        each factor.
+    """
+    if factors is None:
+        factors = ALL_FACTORS
+    if enforce_dtype is not None:
+        if isinstance(enforce_dtype, str):
+            enforce_dtype = [enforce_dtype]
+        for dtype in enforce_dtype:
+            if dtype not in ('frame', 'series', 'ticker'):
+                raise AttributeError(
+                    f"Error when attempting to enforce dtype(s). Unexpected dtype encountered: {dtype}"
+                )
+        for factor in factors:
+            if FACTOR_TYPES[factor] not in enforce_dtype:
+                raise ValueError(
+                    f"Invalid factor encountered when enforcing dtype(s): {factor}\n{factor} has type"
+                    f" {FACTOR_TYPES[factor]}, but the enforced dtype(s) are: {enforce_dtype}"
+                )
+
+    # Separates the factors into their respective tables
+    factors = set(factors)
+    table_factors = get_table_factors(factors)
+
+    # Makes sure all factors are accounted for
+    found_factors = reduce(lambda s, e: s | set(e), table_factors.values(), set())
+    if found_factors != factors:
+        raise AttributeError(
+            f"Was not able to find all factors in the database's tables.\nMissing: {factors - found_factors}"
+        )
+
+    trading_days = get_trading_days(start_date, end_date)
+    ticker_query = ' OR '.join(["ticker = %s"] * len(tickers)) if tickers is not None else ""
+    output = {}
+    for table in table_factors:
+        if TABLE_INFO[table]['custom_load'] is not None:
+            data = _custom_load(table, table_factors[table], start_date, end_date, tickers)
+            output.update(data)
+            continue
+
+        # Build query for dates # TODO: Could be generalized with some finessing, or standardize date column
+        date_col = TABLE_INFO[table]['date_col']
+        date_conds = []
+        date_params = []
+        if start_date is not None:
+            date_conds.append(f"{date_col} >= %s")
+            date_params.append(start_date)
+        if end_date is not None:
+            date_conds.append(f"{date_col} <= %s")
+            date_params.append(end_date)
+        date_query = " AND ".join(date_conds)
+
+        data_type = TABLE_INFO[table]['data_type']
+        if data_type == 'frame':  # primary key is [ticker, date_col]
+            base_query = f"SELECT {','.join(table_factors[table].union({'ticker', date_col}))} FROM {table}"
+            # If uses tickers then we know output will be dataframe for each output where cols = tickers, index = dates
+            if ticker_query and date_query:
+                query = f"{base_query} WHERE ({ticker_query}) AND {date_query}"
+                params = tickers + date_params
+            elif ticker_query:
+                query = f"{base_query} WHERE {ticker_query}"
+                params = tickers
+            elif date_query:
+                query = f"{base_query} WHERE {date_query}"
+                params = date_params
+            else:
+                query = base_query
+                params = []
+            cols, data = execute_query(query, params)
+
+            # Format output into DataFrame and set index as appropriate
+            data = pd.DataFrame(data, columns=cols)
+            data[date_col] = pd.to_datetime(data[date_col])
+            data = data.drop_duplicates(subset=["ticker", date_col], keep="first")
+            data = data.sort_values(date_col).set_index(date_col)
+
+            # Convert to dictionary of factors, {factor: pd.DataFrame}, and add to output
+            data = create_attribute_dictionary(data, table_factors[table])
+            data = resample_index_dict(data, trading_days, True)
+            output.update(data)
+        elif data_type == 'series':  # primary key is date column
+            base_query = f"SELECT {','.join(table_factors[table].union({date_col}))} FROM {table}"
+            # If table does not use tickers, output will be dataframe where each column is a factor, index = dates
+            if date_query:
+                query = f"{base_query} WHERE {date_query}"
+                params = date_params
+            else:
+                query = base_query
+                params = []
+            cols, data = execute_query(query, params)
+
+            # Format output into DataFrame and set index to dates
+            data = pd.DataFrame(data, columns=cols)
+            data = data.drop_duplicates(subset=[date_col], keep="first")
+            data = data.sort_values(date_col).set_index(date_col)
+
+            # Convert to dictionary of factors, {column: series}, and add to output
+            data = data.to_dict(orient='series')
+            data = resample_index_dict(data, trading_days, True)
+            output.update(data)
+        elif data_type == 'ticker':  # primary key is ticker column
+            base_query = f"SELECT {','.join(table_factors[table].union({'ticker'}))} FROM {table}"
+            if ticker_query:
+                query = f"{base_query} WHERE {ticker_query}"
+                params = list(tickers)
+            else:
+                query = base_query
+                params = []
+            cols, data = execute_query(query, params)
+
+            # Format output into DataFrame and set index to tickers
+            data = pd.DataFrame(data, columns=cols)
+            data = data.drop_duplicates(subset=['ticker'], keep='last').sort_values('ticker').set_index('ticker')
+
+            # Convert to dictionary of factors, {column: series}, and add to output
+            data = data.to_dict(orient='series')
+            output.update(data)
+        else:
+            raise ValueError(f"Invalid data_type for table: {table}. Does not support processing {data_type} type!")
+
+    # Make sure all factors were queried and added to output properly
+    if factors - set(output.keys()):
+        missing = factors - set(output.keys())
+        raise ValueError(f"Failed to pull all factors from database.\nFailed with: {missing}. Please report this issue")
+    return output
+
+
+def guess_factor_type(data: Union[pd.Series, pd.DataFrame], factor: Optional[str] = None):
+    """Basic function for detecting the datatype of an input
+
+    Uses indexes and dimensions to fit datasets into either: 'frame', 'series', or 'ticker'
+
+    Args:
+        data: provided data to categorize into data type
+        factor: If available, provide factor name to look up datatype from config
+
+    Returns:
+        string of 'frame', 'series', or 'ticker' corresponding to type the data fits
+    """
+    if factor is not None and factor in FACTOR_TYPES:
+        return FACTOR_TYPES[factor]
+    if data.ndim == 1:
+        if isinstance(data.index, pd.core.indexes.datetimes.DatetimeIndex):
+            return 'series'
+        elif isinstance(data.index, pd.core.indexes.base.Index) and isinstance(data.index[0], str):
+            return 'ticker'
+        else:
+            raise ValueError(
+                f"Error while guessing type, data is 1 dimensional but does not have datetime index or ticker index!\n"
+                f"Index: {type(data.index)}"
+            )
+    elif data.ndim == 2:
+        if isinstance(data.index, pd.core.indexes.datetimes.DatetimeIndex):
+            return 'frame'
+        else:
+            raise ValueError(
+                f"Error while guessing type, data is 2 dimensional but does not have datetime index!\n"
+                f"Index: {type(data.index)}"
+            )
+    else:
+        raise ValueError(
+            f"Error while guessing type, data must be 1 or 2 dimensional!\nDimensions: {data.ndim}"
+        )
