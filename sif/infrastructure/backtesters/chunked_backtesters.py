@@ -6,11 +6,11 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from sif_project.configs import config
-from sif_project.configs.config import DataStruct, Date
-from sif_project.infrastructure.backtesters.abstractbacktester import AbstractBacktester
-from sif_project.siftools import sif_utils as su
-from sif_project.siftools.abstractalpha import AbstractAlpha
+from sif.configs import config
+from sif.configs.config import DataStruct, Date
+from sif.infrastructure.backtesters.abstractbacktester import AbstractBacktester
+from sif.siftools import sif_utils as su
+from sif.siftools.abstractalpha import AbstractAlpha
 
 
 class ChunkedBacktester(AbstractBacktester, ABC):

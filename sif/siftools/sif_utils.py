@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 import psycopg2
 
-from sif_project.configs.config import DataStruct
-from sif_project.configs.db_config import CONNECTION_PARAMS, CUSTOM_KWARGS, TABLE_INFO, FACTOR_TYPES, ALL_FACTORS
+from sif.configs.config import DataStruct
+from sif.configs.db_config import CONNECTION_PARAMS, CUSTOM_KWARGS, TABLE_INFO, FACTOR_TYPES, ALL_FACTORS
 
 array_1d = Union[List, Tuple, pd.Series, np.ndarray]
 date_obj = Union[datetime.datetime, datetime.date]
@@ -777,7 +777,7 @@ def get_universe_on_day(
         dates: datetime object or list of datetime objects
         n: size of universe
         meta_dict: If provided, tickers will only be included if they match the given metadata.
-                   See sif_project.siftools.sif_utils.get_tickers_from_meta_dict for more details
+                   See sif.siftools.sif_utils.get_tickers_from_meta_dict for more details
 
     Returns:
         1xN series if single date, or len(date)xN dataframe if list
@@ -824,7 +824,7 @@ def get_universe_tickers(
         end_date: date time object of end date
         n: Top N companies to slice for each quarter
         meta_dict: If provided, tickers will only be included if they match the given metadata.
-                   See sif_project.siftools.sif_utils.get_tickers_from_meta_dict for more details
+                   See sif.siftools.sif_utils.get_tickers_from_meta_dict for more details
         make_filter: If true, boolean dataframe is created to show possible
                      future bias in dataset. More specifically, booleans
                      correspond to the dates each individual ticker is actually

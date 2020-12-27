@@ -638,8 +638,9 @@ def neutralize(arr: np.ndarray, axis: int = 0) -> np.ndarray:
     """Sets mean of m x n array to 0 along axis
 
     Args:
-    arr: m x n numpy array of values
+        arr: m x n numpy array of values
         axis: axis to neutralize over
+    
     Returns:
         m x n numpy array
     """

@@ -1,10 +1,10 @@
 import datetime
 import unittest
 
-from sif_project.infrastructure.backtesters import chunked_backtesters as cb
-from sif_project.configs import config
-from sif_project.siftools import sif_utils as su
-from sif_project.infrastructure import example_alpha
+from sif.infrastructure.backtesters import chunked_backtesters as cb
+from sif.configs import config
+from sif.siftools import sif_utils as su
+from sif.infrastructure import example_alpha
 
 """
 Unit tests for alpha pool infrastructure

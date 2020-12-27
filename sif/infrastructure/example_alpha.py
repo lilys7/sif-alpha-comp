@@ -1,4 +1,4 @@
-from sif_project.siftools import abstractalpha
+from sif.siftools import abstractalpha
 import numpy as np
 
 settings = {'name': 'test_alpha',

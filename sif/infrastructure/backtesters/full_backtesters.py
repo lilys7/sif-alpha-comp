@@ -11,11 +11,11 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from sif_project.configs.db_config import ALL_FACTORS
-from sif_project.configs.config import DataStruct, Date
-from sif_project.infrastructure.backtesters.abstractbacktester import AbstractBacktester
-from sif_project.siftools import sif_utils as su
-from sif_project.siftools.abstractalpha import AbstractAlpha
+from sif.configs.db_config import ALL_FACTORS
+from sif.configs.config import DataStruct, Date
+from sif.infrastructure.backtesters.abstractbacktester import AbstractBacktester
+from sif.siftools import sif_utils as su
+from sif.siftools.abstractalpha import AbstractAlpha
 
 logging.basicConfig(
     format='%(asctime)s.%(msecs)03d (%(levelname)s): %(message)s',
@@ -39,7 +39,7 @@ class FullBacktester(AbstractBacktester, ABC):
         factors: list of factors needed for alpha holdings computation. Alpha instance must use
                  a subset of this list of factors in its generate_day method
         meta_dict: Optional parameter to specify metadata fields to filter tickers on.
-                   See sif_project.siftools.sif_utils.get_universe_on_day for more details
+                   See sif.siftools.sif_utils.get_universe_on_day for more details
         local_data: numpy data loaded from local disk, used to skip API calling. Should not be used
                     by user, but is accessed through the from_local method.
     """

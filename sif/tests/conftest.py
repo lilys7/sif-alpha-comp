@@ -5,8 +5,8 @@ from typing import Dict, Any
 import numpy as np
 import pandas as pd
 
-from sif_project.infrastructure.backtesters import abstractbacktester as ab
-from sif_project.configs.config import DataStruct, table_columns
+from sif.infrastructure.backtesters import abstractbacktester as ab
+from sif.configs.config import DataStruct, table_columns
 
 
 @pytest.fixture(name='seed')
