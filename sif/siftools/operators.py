@@ -640,7 +640,7 @@ def neutralize(arr: np.ndarray, axis: int = 0) -> np.ndarray:
     Args:
         arr: m x n numpy array of values
         axis: axis to neutralize over
-    
+
     Returns:
         m x n numpy array
     """
