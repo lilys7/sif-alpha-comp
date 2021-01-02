@@ -1,14 +1,13 @@
-import os
 import datetime
-from typing import Dict, Any
+import os
+from typing import Any, Dict
 
-import pytest
 import numpy as np
 import pandas as pd
-import abc
+import pytest
 
-from sif.infrastructure.backtesters import abstractbacktester as ab
 from sif.configs.config import table_columns
+from sif.infrastructure.backtesters import abstractbacktester as ab
 
 ab.AbstractBacktester.__abstractmethods__ = set()
 

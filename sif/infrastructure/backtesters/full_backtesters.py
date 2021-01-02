@@ -1,8 +1,8 @@
 """Includes different class variations of Full backtest type which loads all data into memory
 before performing backtest"""
-import re
 import logging
 import multiprocessing as mp
+import re
 from abc import ABC, abstractmethod
 from functools import partial
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -11,9 +11,10 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from sif.configs.db_config import ALL_FACTORS
 from sif.configs.config import DataStruct, Date
-from sif.infrastructure.backtesters.abstractbacktester import AbstractBacktester
+from sif.configs.db_config import ALL_FACTORS
+from sif.infrastructure.backtesters.abstractbacktester import \
+    AbstractBacktester
 from sif.siftools import sif_utils as su
 from sif.siftools.abstractalpha import AbstractAlpha
 

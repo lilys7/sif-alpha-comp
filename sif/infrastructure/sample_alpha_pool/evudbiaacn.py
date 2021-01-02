@@ -1,4 +1,5 @@
-from sif.siftools import operators as op, abstractalpha
+from sif.siftools import abstractalpha
+from sif.siftools import operators as op
 
 settings = {'name': 'test_alpha_3',
             'lookback': 250,

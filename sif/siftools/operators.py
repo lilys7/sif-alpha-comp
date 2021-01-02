@@ -1,7 +1,8 @@
-import scipy.stats.mstats as mstats
-from typing import List, Tuple, Callable, Union, Optional
+from typing import Callable, List, Optional, Tuple, Union
+
 import numpy as np
 import pandas as pd
+import scipy.stats.mstats as mstats
 
 np_output = Union[np.int32, np.int64, np.float32, np.float64, np.ndarray]
 

@@ -1,11 +1,13 @@
 """Command line interface for backtesting an alpha. See backtest.md for more extensive documentation."""
 import argparse
 import ast
+from datetime import datetime, timedelta
 from functools import reduce
 from pathlib import Path
-from datetime import datetime, timedelta
-from sif.infrastructure.backtesters.full_backtesters import FullMultipleBacktester
-from sif.infrastructure.alpha_engine import load_alphas, load_all_alphas
+
+from sif.infrastructure.alpha_engine import load_all_alphas, load_alphas
+from sif.infrastructure.backtesters.full_backtesters import \
+    FullMultipleBacktester
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Run backtest on a single alpha')

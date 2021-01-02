@@ -1,6 +1,7 @@
-import pytest
 import os
 from shutil import rmtree
+
+import pytest
 
 sample_alpha_folder = 'sif/infrastructure/sample_alpha_pool'
 alpha1 = f'{sample_alpha_folder}/buzywhqvvj.py'

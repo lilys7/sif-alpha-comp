@@ -1,7 +1,8 @@
 import datetime
 import unittest
-import pandas as pd
+
 import numpy as np
+import pandas as pd
 
 from sif.infrastructure.backtesters import abstractbacktester
 from sif.siftools import sif_utils as su
@@ -20,7 +21,6 @@ class TestAbstractBacktester(unittest.TestCase):
         dates = su.get_trading_days(start_date, end_date)
 
         # Creating close price data so that no two days have the same price
-        close_value = 10
         close_df = pd.DataFrame({'test_ticker': [10 + i for i in range(len(dates))]}, index=dates)
 
         data_dict = {'close': close_df}

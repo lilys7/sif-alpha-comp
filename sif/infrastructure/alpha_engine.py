@@ -3,6 +3,7 @@ import inspect
 import multiprocessing as mp
 
 import pandas as pd
+
 from sif.siftools import abstractalpha
 
 
@@ -188,9 +189,9 @@ def create_test_alphas(path="./sample_alpha_pool", example="./example_alpha.py",
     temp func to create a bunch of test alphas from an example copy
     """
     # Specific imports for creating test_alphas
-    import string
-    import shutil
     import random
+    import shutil
+    import string
 
     letters = string.ascii_lowercase
     for i in range(n):

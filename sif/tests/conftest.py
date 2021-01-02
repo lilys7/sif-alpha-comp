@@ -1,13 +1,13 @@
-import pytest
 import datetime
 import random
-from typing import Dict, Any
+from typing import Any, Dict
 
 import numpy as np
 import pandas as pd
+import pytest
 
-from sif.infrastructure.backtesters import abstractbacktester as ab
 from sif.configs.config import DataStruct, table_columns
+from sif.infrastructure.backtesters import abstractbacktester as ab
 
 
 @pytest.fixture(name='seed')

@@ -1,6 +1,6 @@
 import multiprocessing as mp
-from typing import Any, Dict, List, Optional, Tuple, Union
 from abc import ABC, abstractmethod
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -8,7 +8,8 @@ from tqdm import tqdm
 
 from sif.configs import config
 from sif.configs.config import DataStruct, Date
-from sif.infrastructure.backtesters.abstractbacktester import AbstractBacktester
+from sif.infrastructure.backtesters.abstractbacktester import \
+    AbstractBacktester
 from sif.siftools import sif_utils as su
 from sif.siftools.abstractalpha import AbstractAlpha
 

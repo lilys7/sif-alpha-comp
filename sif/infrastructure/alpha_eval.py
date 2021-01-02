@@ -5,8 +5,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from sif.siftools import metrics
 from sif.infrastructure.backtesters import abstractbacktester as ab
+from sif.siftools import metrics
 
 
 def returns_eval(returns: pd.DataFrame, holdings: List[pd.DataFrame]) -> List:

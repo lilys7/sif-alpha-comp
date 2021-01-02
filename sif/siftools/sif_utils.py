@@ -7,7 +7,8 @@ import pandas as pd
 import psycopg2
 
 from sif.configs.config import DataStruct
-from sif.configs.db_config import CONNECTION_PARAMS, CUSTOM_KWARGS, TABLE_INFO, FACTOR_TYPES, ALL_FACTORS
+from sif.configs.db_config import (ALL_FACTORS, CONNECTION_PARAMS,
+                                   CUSTOM_KWARGS, FACTOR_TYPES, TABLE_INFO)
 
 array_1d = Union[List, Tuple, pd.Series, np.ndarray]
 date_obj = Union[datetime.datetime, datetime.date]

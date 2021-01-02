@@ -40,7 +40,7 @@ class AbstractBacktester(ABC):
         if start_date >= end_date or max_lookback < 0 or delay < 0:
             raise AttributeError("Initial settings are invalid")
         if delay == 0:
-            logger.warning(
+            logging.warning(
                 "Using a delay of 0 allows the backtester to use the current day's data on each day. "
                 "This could lead to lookahead bias as most data is not available at the beginning of the day."
             )
