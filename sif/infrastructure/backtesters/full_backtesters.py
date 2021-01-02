@@ -49,6 +49,8 @@ class FullBacktester(AbstractBacktester, ABC):
             end_date: Date,
             universe_rebalance_dates: Union[List[Tuple[int, int]], str],
             max_lookback: int,
+            delay: int = 1,
+            *,
             universe_size: int,
             factors: List[str],
             meta_dict: Optional[Dict[str, Union[List[Any], Any]]] = None,
@@ -61,7 +63,7 @@ class FullBacktester(AbstractBacktester, ABC):
             raise AttributeError("Factors is empty or contains factor not available in database")
 
         super(FullBacktester, self).__init__(
-            start_date, end_date, universe_rebalance_dates, max_lookback, local_data=local_data
+            start_date, end_date, universe_rebalance_dates, max_lookback, delay, local_data=local_data
         )
         logging.info('Initializing full backtester settings')
         self.universe_size = universe_size
@@ -121,7 +123,7 @@ class FullBacktester(AbstractBacktester, ABC):
         # Must pull data + max_lookback data points so full backtest can be conducted out of sample
         logging.info('Finding buffered start from api')
         buffered_start_date = su.trading_days_to_date(
-            self.start_date, self.max_lookback, lookback=True
+            self.start_date, self.max_lookback + self.delay, lookback=True
         )
         # Loads all factors from each data table for required date range and ticker universe
         data = su.get_data_main(self.factors, buffered_start_date, self.end_date, tickers)
@@ -289,7 +291,7 @@ class FullSingleBacktester(FullBacktester):
 
             # Get data needed for today's computation
             day_index = self.data['ret'].index.get_loc(day)
-            daily_data = self.partition_daily(alpha_data, day_index, lookback)
+            daily_data = self.partition_daily(alpha_data, day_index, lookback, self.delay)
             logging.info('Calculating holdings')
             holdings = alpha.generate_day(lookback, daily_data)
             logging.info('Holdings calculated')
@@ -425,10 +427,10 @@ class FullMultipleBacktester(FullSingleBacktester):
         logging.info('Getting names for alphas')
         if names is None:
             # Get names from attribute of alpha instances
-            names = [a.name for a in alpha]
+            names = [str(a.name) for a in alpha]
             # If instance names are not unique, fail safe to range
             if len(set(names)) != len(names):
-                names = list(range(len(alpha)))
+                names = list(map(str, range(len(alpha))))
         else:
             if len(set(names)) != len(alpha):
                 raise AttributeError("Length of given alpha names does not match number of alphas "

@@ -20,11 +20,12 @@ class ChunkedBacktester(AbstractBacktester, ABC):
             end_date: Date,
             universe_rebalance_dates: List[Tuple[int, int]],
             max_lookback: int,
+            delay: int = 1,
             data_reload_freq: int = 252,
             local_data: Optional[Any] = None
     ):
         super(ChunkedBacktester, self).__init__(
-            start_date, end_date, universe_rebalance_dates, max_lookback, local_data=local_data
+            start_date, end_date, universe_rebalance_dates, max_lookback, delay, local_data=local_data
         )
 
         self.data_reload_freq = data_reload_freq
@@ -104,7 +105,7 @@ class ChunkedBacktester(AbstractBacktester, ABC):
         :return: trading date of end of chunk
         """
         end_date = su.trading_days_to_date(
-            start_date, self.data_reload_freq + self.max_lookback, lookback=False
+            start_date, self.data_reload_freq + self.max_lookback + self.delay, lookback=False
         )
 
         # Check calculated end does not exceed backtester end_date
@@ -172,7 +173,7 @@ class ChunkedSingleBacktester(ChunkedBacktester):
 
         # Load initial chunk
         self.chunk_start = su.trading_days_to_date(
-            self.start_date, self.max_lookback, lookback=True
+            self.start_date, self.max_lookback + self.delay, lookback=True
         )
         self.chunk_end = self.chunk_end_date(self.chunk_start)
         all_data = self.get_data_chunk(
@@ -181,7 +182,7 @@ class ChunkedSingleBacktester(ChunkedBacktester):
         alpha_data = AbstractBacktester.partition_universe(all_data, universe, alpha.factor_list)
 
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
-        returns = pd.Series(index=self.trading_days)
+        returns = pd.Series(index=self.trading_days, dtype=np.float64)
         # Run backtest
         for i, day in tqdm(enumerate(self.trading_days), disable=not progress_bar):
             print(self.trading_days[i])
@@ -206,7 +207,7 @@ class ChunkedSingleBacktester(ChunkedBacktester):
 
             # Filter down to daily data and compute holdings for the day
             day_index = all_data['ret'].index.get_loc(day)
-            daily_data = AbstractBacktester.partition_daily(alpha_data, day_index, alpha.lookback)
+            daily_data = AbstractBacktester.partition_daily(alpha_data, day_index, alpha.lookback, self.delay)
             holdings = alpha.generate_day(alpha.lookback, daily_data)
 
             return_data = all_data['ret'][universe].loc[day].values
@@ -220,7 +221,7 @@ class ChunkedSingleBacktester(ChunkedBacktester):
 class ChunkedMultipleBacktester(ChunkedBacktester):
     def _mp_backtest(self, bt_input):
         day_index, alpha, data, lookback = bt_input
-        daily_data = AbstractBacktester.partition_daily(data, day_index, lookback)
+        daily_data = AbstractBacktester.partition_daily(data, day_index, lookback, self.delay)
         holdings = alpha.generate_day(lookback - 1, daily_data)
         return holdings
 
@@ -267,7 +268,7 @@ class ChunkedMultipleBacktester(ChunkedBacktester):
 
         # Load initial chunk
         self.chunk_start = su.trading_days_to_date(
-            self.start_date, self.max_lookback, lookback=True
+            self.start_date, self.max_lookback + self.delay, lookback=True
         )
         self.chunk_end = self.chunk_end_date(self.chunk_start)
         all_data = self.get_data_chunk(

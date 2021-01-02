@@ -34,10 +34,16 @@ class AbstractBacktester(ABC):
             end_date: Date,
             universe_rebalance_dates: Union[List[Tuple[int, int]], str],
             max_lookback: int,
+            delay: int = 1,
             local_data: Optional[str] = None,
     ):
-        if start_date >= end_date or max_lookback < 0:
+        if start_date >= end_date or max_lookback < 0 or delay < 0:
             raise AttributeError("Initial settings are invalid")
+        if delay == 0:
+            logger.warning(
+                "Using a delay of 0 allows the backtester to use the current day's data on each day. "
+                "This could lead to lookahead bias as most data is not available at the beginning of the day."
+            )
 
         # Initialize Backtester settings
         logging.info('Initializing abstract settings')
@@ -45,6 +51,7 @@ class AbstractBacktester(ABC):
         self.end_date = end_date
         self.universe_rebalance_dates = universe_rebalance_dates
         self.max_lookback = max_lookback
+        self.delay = delay
 
         if local_data is not None:
             logging.info('Processing local data in abstract')
@@ -64,10 +71,13 @@ class AbstractBacktester(ABC):
         Returns:
             Dictionary of settings and their values
         """
-        settings = {'start_date': self.start_date,
-                    'end_date': self.end_date,
-                    'universe_rebalance_dates': self.universe_rebalance_dates,
-                    'max_lookback': self.max_lookback}
+        settings = {
+            'start_date': self.start_date,
+            'end_date': self.end_date,
+            'universe_rebalance_dates': self.universe_rebalance_dates,
+            'max_lookback': self.max_lookback,
+            'delay': self.delay
+        }
         return settings
 
     @functools.cached_property  # defines self.all_dates as the return value from below
@@ -152,7 +162,7 @@ class AbstractBacktester(ABC):
         return output
 
     @staticmethod
-    def partition_daily(data: DataStruct, day: int, lookback: int) -> DataStruct:
+    def partition_daily(data: DataStruct, day: int, lookback: int, delay: int) -> DataStruct:
         """Takes a dictionary of numpy array with factor data and filters down to just
                  a single days values
 
@@ -171,11 +181,11 @@ class AbstractBacktester(ABC):
             except ValueError as err:
                 raise ValueError(f"Error encountered getting type for factor: {factor}\n{err}")
             if dtype == 'series':
-                output[factor] = df.values[day - lookback: day + 1]
+                output[factor] = df.values[day - lookback - delay: day - delay + 1]
             elif dtype == 'ticker':
                 output[factor] = df.values
             elif dtype == 'frame':
-                output[factor] = df.values[day - lookback: day + 1]
+                output[factor] = df.values[day - lookback - delay: day - delay + 1]
         return output
 
     @classmethod
