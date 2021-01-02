@@ -21,18 +21,17 @@ class TestAbstractBacktester(unittest.TestCase):
 
         # Creating close price data so that no two days have the same price
         close_value = 10
-        close_df = pd.DataFrame(index=dates, columns=['test_ticker'])
-        for i in range(len(dates)):
-            close_df['test_ticker'].iloc[i] = close_value
-            close_value += 1
+        close_df = pd.DataFrame({'test_ticker': [10 + i for i in range(len(dates))]}, index=dates)
 
-        data_dict = {'close': close_df.values}
+        data_dict = {'close': close_df}
         day = 10
         lookback = 10
 
         # for each day do the partitioning and validate
         for i in range(day, len(dates)):
-            daily_data = abstractbacktester.AbstractBacktester.partition_daily(data_dict, day, lookback=lookback)
+            daily_data = abstractbacktester.AbstractBacktester.partition_daily(
+                data_dict, day, lookback=lookback, delay=1
+            )
 
             # Assert none of the prices in the daily_data are the same as today's price
             for close_price in daily_data['close'][:, 0]:

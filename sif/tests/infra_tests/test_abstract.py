@@ -5,9 +5,12 @@ from typing import Dict, Any
 import pytest
 import numpy as np
 import pandas as pd
+import abc
 
 from sif.infrastructure.backtesters import abstractbacktester as ab
 from sif.configs.config import table_columns
+
+ab.AbstractBacktester.__abstractmethods__ = set()
 
 
 def test_initializer(ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any]):
@@ -82,12 +85,11 @@ def test_partition_daily(sample_data: Dict[str, Any], seed: int):
     sample_size = 20
     sample_days = np.random.choice(np.arange(100, 400), sample_size, replace=False)
     sample_lookbacks = np.random.choice(np.arange(100), sample_size, replace=False)
-    np_data = {k: v.values for k, v in sample_data.items()}
 
     for day, lookback in zip(sample_days, sample_lookbacks):
-        output = ab.AbstractBacktester.partition_daily(np_data, day, lookback)
-        for factor in np_data.keys():
+        output = ab.AbstractBacktester.partition_daily(sample_data, day, lookback, 1)
+        for factor in sample_data.keys():
             if factor in table_columns['metadata']:
                 np.testing.assert_equal(output[factor], sample_data[factor])
             else:
-                assert output[factor].shape[0] == lookback
+                assert output[factor].shape[0] == lookback + 1
