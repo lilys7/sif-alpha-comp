@@ -46,7 +46,7 @@ flake8:
 pytest:
   stage: testing
   script:
-    - pytest sif/tests/
+    - poetry run pytest -W ignore sif/tests
 
 sphinx:
   stage: auto-doc
