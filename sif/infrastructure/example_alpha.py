@@ -16,6 +16,5 @@ class Alpha(abstractalpha.AbstractAlpha):
         self.universe_size = 500
 
     def generate_day(self, day, data):
-        factor = np.full_like(data['revenueusd'][day], self.pos)
-        factor /= data['revenueusd'][day].shape[0]
+        factor = np.full_like(data['revenueusd'][day], 1./self.universe_size)
         return factor
