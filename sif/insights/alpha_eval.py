@@ -1,32 +1,18 @@
 """This module provides functionality for applying more advanced alpha evaluation techniques"""
 import itertools
 from collections import defaultdict
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union, Iterable
 
 import numpy as np
 import pandas as pd
 import hyperopt
 
 from sif.infrastructure.backtesters import full_backtesters as fb
-from sif.tools import metrics
+from sif.tools import metrics, abstractalpha
 
 SCORE_COL = 'score'
 PARAMS_COL = 'params'
 PARAM_PREFIX = 'param_'
-
-
-def returns_eval(returns: pd.DataFrame, holdings: List[pd.DataFrame]) -> List:
-    """Scores backtest results by their cumulative return over the time period
-
-    Args:
-        returns: returns from MultipleBacktester results
-        holdings: holdings from MultipleBacktester results
-
-    Returns:
-        list of cumulative returns for each alpha backtested
-    """
-    scores = returns.sum().values
-    return scores
 
 
 def apply_metric_func(
@@ -66,12 +52,27 @@ def apply_metric_func(
 
 
 EVAL_FUNCS = {
-    'return': returns_eval,
+    'return': apply_metric_func(np.sum, ('a', None)),
     'sharpe': apply_metric_func(metrics.sharpe_ratio, ('daily_returns', None)),
     'sortino': apply_metric_func(metrics.sortino_ratio, ('daily_returns', None)),
     'calmar': apply_metric_func(metrics.calmar_ratio, ('daily_returns', None)),
     'drawdown': apply_metric_func(metrics.max_drawdown, ('daily_returns', None))
 }
+HYPEROPT_ALGOS = {
+    'anneal': hyperopt.anneal.suggest,
+    'atpe': hyperopt.atpe.suggest,
+    'rand': hyperopt.rand.suggest,
+    'tpe': hyperopt.tpe.suggest
+}
+
+
+class SearchResult:
+    def __init__(self, search_data: pd.DataFrame, alpha_mod: abstractalpha.AbstractAlpha, maximize: bool):
+        self.results = search_data
+        self.param_cols = self.results.columns[self.results.columns.str.startswith(PARAM_PREFIX)]
+        self.best_trial = search_data[SCORE_COL].argmax() if maximize else search_data[SCORE_COL].argmin()
+        self.best_params = search_data[PARAMS_COL][self.best_trial]
+        self.best_alpha = alpha_mod(**self.best_params)
 
 
 def create_weighted_eval(score_dict: Dict[Callable, float]):
@@ -158,7 +159,8 @@ def get_scorer(scorer: Union[str, Callable, Dict[Union[str, Callable], float]]):
                     'drawdown': returns list of maximum drawdowns
 
     Returns:
-
+        Function that takes returns and holdings results from FullMultipleBacktester and produces a 1 x N array of
+        scores, where N is the number of alphas included in the backtest
     """
     if isinstance(scorer, str):
         return map_score_str(scorer)
@@ -174,112 +176,59 @@ def get_scorer(scorer: Union[str, Callable, Dict[Union[str, Callable], float]]):
         )
 
 
-class ParamSearch:
+def grid_search(
+        alpha_mod,
+        backtester: fb.FullMultipleBacktester,
+        scorer: Union[str, Callable, Dict[Union[str, Callable], float]],
+        param_grid: Dict[str, Iterable],
+        n_trials: Optional[int] = None,
+        maximize: Optional[bool] = True,
+        seed: Optional[int] = None,
+        processes: Optional[int] = None
+) -> SearchResult:
     """
-    Performs search over given parameters to find the best Alpha as evaluated by the score parameter
+
+    Args:
+        alpha_mod: Uninitialized alpha class
+        backtester: FullMultipleBacktester used to backtest the given alpha
+        scorer: Scoring function for evaluation. Can specify string or pass custom callable function that takes
+                MultipleBacktester returns and holdings as parameters respectively and returns list of scores.
+                Additionally a Dictionary of str/callables with weights can be passed to use a weighted score, using
+                multiple different scoring methods. See alpha_eval.get_scorer for more details.
+        param_grid: Dictionary of parameters with an iterable of discrete values to test for the respective parameter
+        n_trials: Optionally set the maximum number of trials to test. If provided, the trials are selected at random.
+                  Otherwise the entire parameter space with be exhausted
+        maximize: Needed for SearchResult, flag that determines if scorer is supposed to be maximized or minimized
+        seed: If n_trials is set, this seed can be used for the random choice of parameters. If n_trials is not set,
+              this parameter will have no effect
+        processes: Number of CPUs to use for backtesting strategies.
+                   Default 0: uses all available CPUs
+                   If None: Does not use multiprocessing, runs single-threaded
+
+    Returns:
+        SearchResult object containing the results from the trials
     """
+    np.random.seed(seed)
 
-    def __init__(
-            self,
-            backtester: fb.FullMultipleBacktester,
-            alpha_mod,
-            param_grid: Dict[str, List[Any]],
-            scorer: Union[str, Callable, Dict[Union[str, Callable], float]] = 'return',
-            processes: Optional[int] = 0
-    ):
-        """Initializes ParamSearch instance
+    params = param_grid.keys()
+    options = param_grid.values()
 
-        Args:
-            alpha_mod: Uninitialized alpha class
-            param_grid: dictionary of parameters and lists of options
-            scorer: scoring function for evaluation. Can specify string or pass custom callable function that takes
-                    MultipleBacktester returns and holdings as parameters respectively and returns list of scores.
-                    Additionally a Dictionary of str/callables with weights can be passed to use a weighted score, using
-                    multiple different scoring methods. See alpha_eval.get_scorer for more details.
-            processes: Number of CPUs to use for backtesting strategies.
-                       Default 0: uses all available CPUs
-                       If None: Does not use multiprocessing, runs single-threaded
-        """
-        self.backtester = backtester
-        self.alpha_mod = alpha_mod
-        self.processes = processes
+    grid_iter = itertools.product(*options)  # Get parameter combinations
+    grids = [dict(zip(params, i)) for i in grid_iter]  # Create settings kwargs
+    if n_trials is not None:  # If limited number of trials, select random grids from list of grids
+        grids = [grids[idx] for idx in np.random.choice(range(len(grids)), n_trials, replace=False)]
 
-        params = param_grid.keys()
-        options = param_grid.values()
-        grid_iter = itertools.product(*options)  # Get parameter combinations
-        self.grids = [dict(zip(params, i)) for i in grid_iter]  # Create settings kwargs
-        self.alphas = [alpha_mod(**grid) for grid in self.grids]
-        self._scorer = get_scorer(scorer)
+    alphas = [alpha_mod(**grid) for grid in grids]
+    scorer = get_scorer(scorer)
 
-        self.alpha_returns, self.alpha_holdings = None, None
-        self.param_results = None
-        self.best_index = None
-        self.best_param = None
-        self.best_alpha = None
+    returns, holdings = backtester.backtest(alphas, processes=processes)
+    scores = scorer(returns, holdings)
 
-    def exhaustive_search(self, **bt_params):
-        """
-        Performs exhaustive search across all grid combinations
-
-        Args:
-            bt_params: additional parameters to be used in backtest
-        """
-        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(
-            self.alphas, processes=self.processes, **bt_params
-        )
-        self._update_results(self.grids)
-
-    def random_search(self, n_iter: int, seed: Optional[int] = None, **bt_params):
-        """Selects a random subset of grid settings to perform parameter search on
-
-        Args:
-            n_iter: number of grids/alphas to use in search
-            seed: If seed is set, this method will have reproducible results
-            bt_params: additional parameters to be used in backtest
-        """
-        if seed is not None:
-            np.random.seed(seed)
-
-        sample = np.random.choice(range(len(self.alphas)), n_iter, replace=False)
-        sample_alphas = [self.alphas[i] for i in sample]
-        sample_grids = [self.grids[i] for i in sample]
-
-        self.alpha_returns, self.alpha_holdings = self.backtester.backtest(
-            sample_alphas, processes=self.processes, **bt_params
-        )
-        self._update_results(sample_grids)
-
-    def _update_results(self, grids: List[Dict[str, Any]]):
-        """Updates instance variables from the most recent parameter search call
-
-        Args:
-            grids: The grid settings used in the parameter search
-        """
-        scores = self._scorer(self.alpha_returns, self.alpha_holdings)
-        self.best_index = int(np.argmax(scores))
-        self.best_param = grids[self.best_index]
-        self.best_alpha = self.alpha_mod(**self.best_param)
-
-        self.param_results = pd.DataFrame(grids)
-        self.param_results.columns = [f"{PARAM_PREFIX}{param}" for param in self.param_results.columns]
-        self.param_results[PARAMS_COL] = grids
-        self.param_results[SCORE_COL] = scores
-
-
-class SearchResult:
-    def __init__(self, search_data: pd.DataFrame, alpha_mod: AbstractAlpha):
-        self.results = search_data
-        self.best_trial = search_data[SCORE_COL].argmax()
-        self.best_params = search_data[PARAMS_COL][self.best_trial]
-        self.best_alpha = alpha_mod(**self.best_params)
-
-
-HYPEROPT_ALGOS = {
-    'anneal': hyperopt.anneal.suggest,
-    'atpe': hyperopt.atpe.suggest,
-    'rand': hyperopt.rand.suggest,
-    'tpe': hyperopt.tpe.suggest
-}
+    results = pd.DataFrame(grids)
+    results.columns = [f"{PARAM_PREFIX}{param}" for param in results.columns]
+    results[PARAMS_COL] = grids
+    results[SCORE_COL] = scores
+    return SearchResult(results, alpha_mod, maximize=maximize)
 
 
 def hyperopt_search(
@@ -287,10 +236,33 @@ def hyperopt_search(
         backtester: fb.FullMultipleBacktester,
         scorer: Union[str, Callable, Dict[Union[str, Callable], float]],
         space: Dict[str, hyperopt.pyll.base.Apply],
-        n_trials,
+        n_trials: int,
         algo: str = 'tpe',
-        maximize: bool = True
+        maximize: bool = True,
+        seed: Optional[int] = None
 ) -> SearchResult:
+    """Wrapper for hyperopt (hyperparameter optimization) that uses algorithms to smartly search the parameter space for
+    the best results
+
+    Args:
+        alpha_mod: Uninitialized alpha class
+        backtester: FullMultipleBacktester used to backtest the given alpha
+        scorer: Scoring function for evaluation. Can specify string or pass custom callable function that takes
+                MultipleBacktester returns and holdings as parameters respectively and returns list of scores.
+                Additionally a Dictionary of str/callables with weights can be passed to use a weighted score, using
+                multiple different scoring methods. See alpha_eval.get_scorer for more details.
+        space: The set of possible arguments to `alpha_mod` is the set of objects that could be created with non-zero
+               probability by drawing randomly from this stochastic program involving involving hp_<xxx> nodes
+               (see `hyperopt.hp` and `hyperopt.pyll_utils`).
+        n_trials: Number of trials to run
+        algo: search algorithm for optimizing parameters. Currently supports: ['anneal', 'rand', 'atpe', 'tpe']
+        maximize: boolean flag for signaling to maximize or minimize the the value returned by `scorer`
+        seed: Some search algorithms may use randomization in their sequences.
+              Provide a seed to have reproducible results, if None a random seed will be used.
+
+    Returns:
+        SearchResult object containing the results from the trials
+    """
     algo = algo.casefold()
     if algo not in HYPEROPT_ALGOS:
         raise AttributeError(
@@ -305,7 +277,9 @@ def hyperopt_search(
         return -result if maximize else result
 
     trials = hyperopt.Trials()
-    hyperopt.fmin(objective, space=space, algo=sampler, max_evals=n_trials, trials=trials)
+    hyperopt.fmin(
+        objective, space=space, algo=sampler, max_evals=n_trials, trials=trials, rstate=np.random.RandomState(seed)
+    )
 
     # Create search data DataFrame
     params_unrolled = defaultdict(list)
@@ -321,84 +295,47 @@ def hyperopt_search(
     if maximize:
         df[SCORE_COL] *= -1
 
-    return SearchResult(df, alpha_mod)
+    return SearchResult(df, alpha_mod, maximize=maximize)
 
 
-import itertools
-import numpy as np
+def rwa(df: pd.DataFrame, features: List[Any], target: Any, apply_signs: bool = False):
+    """Relative Weights Analysis (RWA) implementation from Toniandel and LeBreton (2015)
 
-from hyperopt import hp, fmin, Trials
-from hyperopt.base import miscs_update_idxs_vals
-from hyperopt.pyll.base import Apply
+    RWA is a method of calculating relative importance of predictor variables in contributing to an outcome variable.
+    RWA decomposes the total variance predicted in a regression model (R2) into weights that accurately reflect the
+    proportional contribution of the various predictor variables.
 
+    Args:
+        df: DataFrame containing the features and target columns to compute RWA scores for
+        features: List of columns corresponding to features in the dataframe
+        target: Column corresponding to the target in the dataframe
+        apply_signs: Boolean flag specifying whether to show the signs of the variance contribution for each feature
+                     Defaults to False
 
-def recursiveFindNodes(root, node_type='switch'):
-    nodes = []
-    if isinstance(root, (list, tuple)):
-        for node in root:
-            nodes.extend(recursiveFindNodes(node, node_type))
-    elif isinstance(root, dict):
-        for node in root.values():
-            nodes.extend(recursiveFindNodes(node, node_type))
-    elif isinstance(root, (Apply)):
-        if root.name == node_type:
-            nodes.append(root)
+    Returns:
+        Dictionary of features and their corresponding relative weights. The absolute sum of the weights equals 1
+    """
+    df = df[features + [target]]  # Get relevant columns
 
-        for node in root.pos_args:
-            if node.name == node_type:
-                nodes.append(node)
-        for _, node in root.named_args:
-            if node.name == node_type:
-                nodes.append(node)
-    return nodes
+    # Compute correlation matrix and divide between features and targets
+    corr_matrix = df.corr()
+    corr_feat = corr_matrix.loc[features, features]
+    corr_targets = corr_matrix.loc[features, target]
 
+    # Get eigen values from features correlation matrix and compute lambda
+    eig_values, eig_vectors = np.linalg.eig(corr_feat)
+    delta = np.sqrt(np.diag(eig_values))
+    lam = eig_vectors @ delta @ eig_vectors.T
+    lamsq = lam ** 2
 
-def parameters(space):
-    # Analyze the domain instance to find parameters
-    parameters = {}
-    if isinstance(space, dict):
-        space = list(space.values())
-    for node in recursiveFindNodes(space, 'switch'):
+    # To get partial effect of each independent variable on the dependent variable we multiply the inverse matrix on the
+    # correlation matrix between dependent and independent variables
+    beta = np.linalg.inv(lam) @ corr_targets
+    rsquared = (beta ** 2).sum()
+    weights = lamsq @ beta ** 2
+    rescaled_weights = weights / rsquared
 
-        # Find the name of this parameter
-        paramNode = node.pos_args[0]
-        assert paramNode.name == 'hyperopt_param'
-        paramName = paramNode.pos_args[0].obj
-
-        # Find all possible choices for this parameter
-        values = [literal.obj for literal in node.pos_args[1:]]
-        parameters[paramName] = np.array(range(len(values)))
-    return parameters
-
-
-def spacesize(space):
-    # Compute the number of possible combinations
-    params = parameters(space)
-    return np.prod([len(values) for values in params.values()])
-
-
-def suggest(new_ids, domain, trials, seed):
-
-    # Analyze the domain instance to find parameters
-    params = parameters(domain.expr)
-
-    # Compute all possible combinations
-    s = [[(name, value) for value in values] for name, values in params.items()]
-    values = list(itertools.product(*s))
-
-    rval = []
-    for _, new_id in enumerate(new_ids):
-        # -- sample new specs, idxs, vals
-        idxs = {name: np.array([new_id]) for name in params.keys()}
-        vals = {name: np.array([value]) for name, value in values[new_id]}
-
-        new_result = domain.new_result()
-        new_misc = dict(tid=new_id, cmd=domain.cmd, workdir=domain.workdir)
-        miscs_update_idxs_vals([new_misc], idxs, vals)
-        rval.extend(trials.new_trial_docs([new_id],
-                                          [None], [new_result], [new_misc]))
-    return rval
-
-
-
+    if apply_signs:
+        rescaled_weights *= (beta >= 0) * 2 - 1
+    return dict(zip(features, rescaled_weights))
 
