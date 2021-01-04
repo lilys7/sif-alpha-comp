@@ -9,7 +9,7 @@ import pandas as pd
 from bottleneck import nanargmax, nanmean, nanstd, nansum
 from scipy import stats
 
-import sif.siftools.operators as op
+import sif.tools.operators as op
 
 np_or_ser = Union[np.ndarray, pd.Series]
 array_like = Union[List, Tuple, List[List], List[Tuple], Tuple[List], Tuple[Tuple], np.ndarray, pd.Series, pd.DataFrame]

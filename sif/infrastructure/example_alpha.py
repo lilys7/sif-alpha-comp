@@ -1,6 +1,6 @@
 import numpy as np
 
-from sif.siftools import abstractalpha
+from sif.tools import abstractalpha
 
 settings = {'name': 'test_alpha',
             'lookback': 250,

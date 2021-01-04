@@ -10,8 +10,8 @@ from sif.configs import config
 from sif.configs.config import DataStruct, Date
 from sif.infrastructure.backtesters.abstractbacktester import \
     AbstractBacktester
-from sif.siftools import sif_utils as su
-from sif.siftools.abstractalpha import AbstractAlpha
+from sif.tools import sif_utils as su
+from sif.tools.abstractalpha import AbstractAlpha
 
 
 class ChunkedBacktester(AbstractBacktester, ABC):

@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 
 from sif.configs.config import DataStruct, Date
-from sif.siftools import sif_utils as su
-from sif.siftools.abstractalpha import AbstractAlpha
+from sif.tools import sif_utils as su
+from sif.tools.abstractalpha import AbstractAlpha
 
 
 class AbstractBacktester(ABC):
@@ -123,7 +123,7 @@ class AbstractBacktester(ABC):
         Args:
             n: number of tickers to include in universe
             meta_dict: Optional parameter to specify metadata fields to filter tickers on.
-                       See sif.siftools.sif_utils.get_universe_on_day for more details
+                       See sif.toolssif_utils.get_universe_on_day for more details
 
         Returns:
             dictionary with rebalance dates as keys and universes as values
