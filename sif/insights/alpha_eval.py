@@ -6,6 +6,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union, Iterable
 import numpy as np
 import pandas as pd
 import hyperopt
+import random
+import time
+from ray import tune
+from ray.tune.schedulers import ASHAScheduler
 
 from sif.infrastructure.backtesters import full_backtesters as fb
 from sif.tools import metrics, abstractalpha
@@ -36,15 +40,10 @@ def apply_metric_func(
     def inner(returns: pd.DataFrame, holdings: List[pd.DataFrame]):
         if kwarg_struct is not None:
             kwargs = {
-                k: v for k, v in zip(
-                    kwarg_struct, (returns, holdings)
-                )
+                k: v for k, v in zip(kwarg_struct, (returns.values.T, holdings))
                 if k is not None
             }
-            iter_kwargs = (
-                dict(zip(kwargs, (ret, hold)))
-                for ret, hold in zip(returns.values.T, holdings)
-            )
+            iter_kwargs = (dict(zip(kwargs, t)) for t in zip(*kwargs.values()))
             return [func(**kwargs_) for kwargs_ in iter_kwargs]
         else:
             return [func(ret, hold) for ret, hold in zip(returns.values.T, holdings)]
@@ -68,11 +67,15 @@ HYPEROPT_ALGOS = {
 
 class SearchResult:
     def __init__(self, search_data: pd.DataFrame, alpha_mod: abstractalpha.AbstractAlpha, maximize: bool):
+        # self.results = search_data.dropna(subset=[SCORE_COL])
         self.results = search_data
-        self.param_cols = self.results.columns[self.results.columns.str.startswith(PARAM_PREFIX)]
+        self.param_cols = self.results.columns[self.results.columns.str.startswith(PARAM_PREFIX)].tolist()
         self.best_trial = search_data[SCORE_COL].argmax() if maximize else search_data[SCORE_COL].argmin()
         self.best_params = search_data[PARAMS_COL][self.best_trial]
         self.best_alpha = alpha_mod(**self.best_params)
+
+    def parameter_importance(self):
+        return rwa(self.results, self.param_cols, SCORE_COL)
 
 
 def create_weighted_eval(score_dict: Dict[Callable, float]):
@@ -298,6 +301,76 @@ def hyperopt_search(
     return SearchResult(df, alpha_mod, maximize=maximize)
 
 
+def tune_search(
+        alpha_mod,
+        backtester: fb.FullMultipleBacktester,
+        scorer: Union[str, Callable, Dict[Union[str, Callable], float]],
+        space: Dict[str, tune.sample.Sampler],
+        n_trials: int,
+        algo: str = 'random',
+        maximize: bool = True,
+        stop: Optional[Dict[str, Any]] = None,
+        seed: Optional[int] = None,
+        resources: Optional[Dict[str, int]] = None,
+        search_kwargs: Optional[Dict[str, Any]] = None,
+        **run_kwargs
+) -> SearchResult:
+    mode = 'max' if maximize else 'min'
+    scorer = get_scorer(scorer)
+
+    if search_kwargs is None:
+        search_kwargs = {}
+    search = tune.create_searcher(
+        algo.casefold(),
+        metric='score',
+        mode=mode,
+        seed=seed,  random_state=seed, random_state_seed=seed,
+        **search_kwargs
+    )
+    space['seed'] = seed
+
+    if stop is None:
+        stop = {'training_iteration': 1}
+    elif 'training_iteration' not in stop:
+        stop['training_iteration'] = 1
+
+    class AlphaTune(tune.Trainable):
+        def setup(self, config):
+            s = config.pop('seed', None)
+            np.random.seed(s)
+            random.seed(s)
+            self.params = config
+
+        def step(self):
+            ret, hold = backtester.backtest([alpha_mod(**self.params)], progress_bar=False)
+            return {'score': scorer(ret, hold)[0]}
+
+    analysis = tune.run(
+        AlphaTune,
+        metric='score',
+        mode=mode,
+        config=space,
+        stop=stop,
+        num_samples=n_trials,
+        search_alg=search,
+        resources_per_trial=resources,
+        **run_kwargs
+    )
+
+    results = analysis.results_df
+    results.drop(['config.seed'], axis=1, inplace=True)  # Get rid of seed
+    results.rename(  # Rename config.[param_name] columns to [PARAM_PREFIX][param_name]
+        dict(zip(results.columns, results.columns.str.replace(r"config\.", f"{PARAM_PREFIX}"))),
+        axis=1, inplace=True
+    )
+
+    # Add aggregate param column that is a dictionary of the given parameters for that trial
+    params_df = results[results.columns[results.columns.str.startswith(PARAM_PREFIX)]]
+    params_df.rename(dict(zip(params_df.columns, params_df.columns.str.slice(len(PARAM_PREFIX)))), axis=1, inplace=True)
+    results[PARAMS_COL] = params_df.to_dict(orient='row')
+    return SearchResult(results, alpha_mod, maximize)
+
+
 def rwa(df: pd.DataFrame, features: List[Any], target: Any, apply_signs: bool = False):
     """Relative Weights Analysis (RWA) implementation from Toniandel and LeBreton (2015)
 
@@ -315,6 +388,12 @@ def rwa(df: pd.DataFrame, features: List[Any], target: Any, apply_signs: bool = 
     Returns:
         Dictionary of features and their corresponding relative weights. The absolute sum of the weights equals 1
     """
+    try:
+        features = list(features)
+    except ValueError as err:
+        raise AttributeError(
+            f"features parameter must be list, failed to coerce type: {type(features)} to a list!"
+        ) from err
     df = df[features + [target]]  # Get relevant columns
 
     # Compute correlation matrix and divide between features and targets
