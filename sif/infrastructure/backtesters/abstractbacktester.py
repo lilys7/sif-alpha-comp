@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from sif.configs.config import DataStruct, Date
+from sif.configs.config import DataStruct, Date, SBT_RESULT, MBT_RESULT
 from sif.tools import sif_utils as su
 from sif.tools.abstractalpha import AbstractAlpha
 
@@ -227,5 +227,5 @@ class AbstractBacktester(ABC):
     @abstractmethod
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
-    ) -> Union[Tuple[pd.Series, pd.DataFrame], Tuple[pd.DataFrame, List[pd.DataFrame]]]:
+    ) -> Union[SBT_RESULT, MBT_RESULT]:
         raise NotImplementedError('Class inheriting from Backtester must implement backtest method')

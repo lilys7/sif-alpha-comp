@@ -7,7 +7,7 @@ import pandas as pd
 from tqdm import tqdm
 
 from sif.configs import config
-from sif.configs.config import DataStruct, Date
+from sif.configs.config import DataStruct, Date, SBT_RESULT, MBT_RESULT
 from sif.infrastructure.backtesters.abstractbacktester import \
     AbstractBacktester
 from sif.tools import sif_utils as su
@@ -147,7 +147,7 @@ class ChunkedBacktester(AbstractBacktester, ABC):
     @abstractmethod
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]]
-    ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
+    ) -> Union[SBT_RESULT, MBT_RESULT]:
         raise NotImplementedError(
             'Class inheriting from ChunkedBacktester must implement backtest method'
         )
@@ -156,7 +156,7 @@ class ChunkedBacktester(AbstractBacktester, ABC):
 class ChunkedSingleBacktester(ChunkedBacktester):
     def backtest(
             self, alpha: AbstractAlpha, progress_bar: bool = True
-    ) -> Tuple[pd.Series, pd.DataFrame]:
+    ) -> SBT_RESULT:
         """Computes holdings and returns for alpha
 
         :param alpha: alpha object (subclass of abstractalpha) that will be backtested
@@ -232,7 +232,7 @@ class ChunkedMultipleBacktester(ChunkedBacktester):
             progress_bar: bool = True,
             names: Optional[List[str]] = None,
             processes: int = 0
-    ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+    ) -> MBT_RESULT:
         """Computes holdings and returns for list of alphas
 
         Args:
