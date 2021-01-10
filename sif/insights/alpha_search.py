@@ -21,7 +21,7 @@ AlphaGen = Callable[..., abstractalpha.AbstractAlpha]
 
 
 def apply_metric_func(
-        func: Callable[[pd.DataFrame, List[pd.DataFrame]], List[float]],
+        func: Callable[[pd.Series, pd.DataFrame], List[float]],
         kwarg_struct: Optional[Tuple[Optional[str], Optional[str]]] = None
 ) -> Callable:
     """Decorator function that applies the multiple alpha returns data structure to functions from
@@ -99,7 +99,7 @@ class SearchResult:
         return rwa(self.results, self.param_cols, SCORE_COL)
 
     @classmethod
-    def from_hyperopt_trials(cls, trials: List[hyperopt.Trials], alpha_mod: AlphaGen, maximize: bool) -> SearchResult:
+    def from_hyperopt_trials(cls, trials: List[hyperopt.Trials], alpha_mod: AlphaGen, maximize: bool) -> 'SearchResult':
         """Converts hyperopt trials to SearchResult
 
         Args:
@@ -129,7 +129,7 @@ class SearchResult:
     @classmethod
     def from_tune_experiment_analysis(
             cls, analysis: tune.ExperimentAnalysis, alpha_mod: AlphaGen, maximize: bool
-    ) -> SearchResult:
+    ) -> 'SearchResult':
         """Converts tune ExperimentAnalysis to SearchResult
 
         Args:
@@ -156,9 +156,8 @@ class SearchResult:
         search_data[PARAMS_COL] = params_df.to_dict(orient='row')
         return SearchResult(search_data, alpha_mod, maximize)
 
-
     @classmethod
-    def from_tune_checkpoint(cls, local_dir: str, alpha_mod: AlphaGen, maximize: bool):
+    def from_tune_checkpoint(cls, local_dir: str, alpha_mod: AlphaGen, maximize: bool) -> 'SearchResult':
         """Loads data tune.run data from local checkpoint directory
 
         Must also pass AlphaGen and maximize from original analysis for SearchResult initialization
@@ -184,7 +183,6 @@ class SearchResult:
         search_data = pd.DataFrame(search_data)
 
         return SearchResult(search_data, alpha_mod, maximize)
-
 
     @staticmethod
     def _get_tune_result(local_dir: str, result_dir: str) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
@@ -256,7 +254,7 @@ def create_weighted_eval(score_dict: Dict[Callable, float]):
 
 
 def map_score_str(score_str: str) -> Callable:
-    """Attempts to map a string name to a default scoring function provided in the alpha_eval
+    """Attempts to map a string name to a default scoring function provided in the alpha_search
     module
 
     Args:
@@ -266,7 +264,7 @@ def map_score_str(score_str: str) -> Callable:
         scoring function associated with name
 
     Raises:
-        KeyError: If function name is not a function provided by alpha_eval, KeyError will raise
+        KeyError: If function name is not a function provided by alpha_search, KeyError will raise
     """
     try:
         return EVAL_FUNCS[score_str.casefold()]
@@ -351,7 +349,7 @@ def grid_search(
         scorer: Scoring function for evaluation. Can specify string or pass custom callable function that takes
                 MultipleBacktester returns and holdings as parameters respectively and returns list of scores.
                 Additionally a Dictionary of str/callables with weights can be passed to use a weighted score, using
-                multiple different scoring methods. See alpha_eval.get_scorer for more details.
+                multiple different scoring methods. See alpha_search.get_scorer for more details.
         param_grid: Dictionary of parameters with an iterable of discrete values to test for the respective parameter
         n_trials: Optionally set the maximum number of trials to test. If provided, the trials are selected at random.
                   Otherwise the entire parameter space with be exhausted
