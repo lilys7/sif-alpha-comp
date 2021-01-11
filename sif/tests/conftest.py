@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sif.configs.config import DataStruct, table_columns, SBT_RESULT, MBT_RESULT
+from sif.configs.config import (MBT_RESULT, SBT_RESULT, DataStruct,
+                                table_columns)
 from sif.infrastructure.backtesters import abstractbacktester as ab
 
 

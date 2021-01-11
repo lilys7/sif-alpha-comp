@@ -10,6 +10,7 @@ import hyperopt
 import numpy as np
 import pandas as pd
 from ray import tune
+
 from sif.infrastructure.backtesters import full_backtesters as fb
 from sif.tools import abstractalpha, metrics
 
@@ -524,7 +525,7 @@ def tune_search(
     return SearchResult.from_tune_experiment_analysis(analysis, alpha_mod, maximize)
 
 
-# TODO: Moe to featue importance specific module
+# TODO: Move to featue importance specific module
 def rwa(df: pd.DataFrame, features: List[Any], target: Any, apply_signs: bool = False):
     """Relative Weights Analysis (RWA) implementation from Toniandel and LeBreton (2015)
 

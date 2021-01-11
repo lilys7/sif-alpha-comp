@@ -7,7 +7,7 @@ import pandas as pd
 from tqdm import tqdm
 
 from sif.configs import config
-from sif.configs.config import DataStruct, Date, SBT_RESULT, MBT_RESULT
+from sif.configs.config import MBT_RESULT, SBT_RESULT, DataStruct, Date
 from sif.infrastructure.backtesters.abstractbacktester import \
     AbstractBacktester
 from sif.tools import sif_utils as su

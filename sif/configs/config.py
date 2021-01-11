@@ -1,5 +1,5 @@
 import datetime
-from typing import Dict, Union, Tuple, List
+from typing import Dict, List, Tuple, Union
 
 import pandas as pd
 

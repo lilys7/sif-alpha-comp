@@ -1,7 +1,8 @@
 import numpy as np
 import pandas as pd
-from sif.insights import alpha_search
 import pytest
+
+from sif.insights import alpha_search
 
 
 def test_apply_metric_func(sample_mbt):

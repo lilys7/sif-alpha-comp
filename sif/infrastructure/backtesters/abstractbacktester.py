@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from sif.configs.config import DataStruct, Date, SBT_RESULT, MBT_RESULT
+from sif.configs.config import MBT_RESULT, SBT_RESULT, DataStruct, Date
 from sif.tools import sif_utils as su
 from sif.tools.abstractalpha import AbstractAlpha
 
