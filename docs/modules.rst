@@ -1,11 +1,7 @@
-sif_project
+sif
 ===========
 
 .. toctree::
    :maxdepth: 4
 
-   configs
-   infrastructure
-   siftools
-   testing
-   tests
+   sif

@@ -21,6 +21,9 @@ psycopg2-binary = "^2.8.6"
 pytest = "^5.2"
 jupyterlab = "^2.2.9"
 notebook = "^6.1.4"
+Sphinx = "^3.4.1"
+pydata-sphinx-theme = "^0.4.1"
+isort = "^5.7.0"
 
 [build-system]
 requires = ["poetry>=0.12"]
