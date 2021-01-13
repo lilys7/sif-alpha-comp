@@ -1,4 +1,4 @@
-"""This module provides functionality for applying more hyperparameter search for ALpha classes"""
+"""This module provides functionality for applying more hyperparameter search for Alpha classes"""
 import itertools
 import json
 import os
@@ -10,6 +10,7 @@ import hyperopt
 import numpy as np
 import pandas as pd
 from ray import tune
+from tqdm import tqdm
 
 from sif.infrastructure.backtesters import full_backtesters as fb
 from sif.tools import abstractalpha, metrics
@@ -67,168 +68,6 @@ HYPEROPT_ALGOS: Dict[str, hyperopt.pyll.base.Apply] = {
     'rand': hyperopt.rand.suggest,
     'tpe': hyperopt.tpe.suggest
 }
-
-
-class SearchResult:
-    """Object for storing and processing results from hyperparameter search optimization. Generalizes input from
-    various packages for ease of use
-    """
-    def __init__(self, search_data: pd.DataFrame, alpha_mod: AlphaGen, maximize: bool):
-        """Accepts dataframe as input which contains score in SCORE_COL
-        and parameters in columns prefixed by PARAM_PREFIX
-
-        Stores data and computes basic statistics
-
-        Args:
-            search_data: dataframe of hyperparameter search resukts
-            alpha_mod: Uninitialized alpha class
-            maximize: The objective of the search. True if best was high, False if best was low.
-        """
-        self.results = search_data.dropna(subset=[SCORE_COL])
-        self.maximize = maximize
-        self.param_cols = self.results.columns[self.results.columns.str.startswith(PARAM_PREFIX)].tolist()
-        self.best_trial = search_data[SCORE_COL].argmax() if maximize else search_data[SCORE_COL].argmin()
-        self.best_params = search_data[PARAMS_COL][self.best_trial]
-        self.alpha = alpha_mod
-        self.best_alpha = alpha_mod(**self.best_params)
-
-    def parameter_importance(self) -> Dict[str, float]:
-        """Computes relative weight analysis across parameters and score
-
-        Returns: Weight contributions of each parameter to score computed with weight analysis
-        """
-        return rwa(self.results, self.param_cols, SCORE_COL)
-
-    @classmethod
-    def from_hyperopt_trials(cls, trials: List[hyperopt.Trials], alpha_mod: AlphaGen, maximize: bool) -> 'SearchResult':
-        """Converts hyperopt trials to SearchResult
-
-        Args:
-            trials: Trials as the result of running hyperopt search with trial instance
-            alpha_mod: Uninitialized alpha class
-            maximize: The objective of the search. True if best was high, False if best was low.
-
-        Returns:
-            Instance of SearchResult from processed hyperopt Trials
-        """
-        # Create search data DataFrame
-        params_unrolled = defaultdict(list)
-        params_list = []
-        scores = []
-        for trial in trials:
-            vals = {k: v[0] for k, v in trial['misc']['vals'].items()}  # Unpack list values - Why are these lists???
-            params_list.append(vals)
-            for param, val in vals.items():  # Add param vals to list
-                params_unrolled[f"{PARAM_PREFIX}{param}"].append(val)
-            scores.append(trial['result']['loss'])  # Add score/result
-        search_data = pd.DataFrame({**params_unrolled, PARAMS_COL: params_list, SCORE_COL: scores})
-        if maximize:  # If maximizing, need to invert data
-            search_data[SCORE_COL] *= -1
-
-        return SearchResult(search_data, alpha_mod, maximize)
-
-    @classmethod
-    def from_tune_experiment_analysis(
-            cls, analysis: tune.ExperimentAnalysis, alpha_mod: AlphaGen, maximize: bool
-    ) -> 'SearchResult':
-        """Converts tune ExperimentAnalysis to SearchResult
-
-        Args:
-            analysis: ExperimentAnalysis instance from a tune.run search
-            alpha_mod: Uninitialized alpha class
-            maximize: The objective of the search. True if best was high, False if best was low.
-
-        Returns:
-            Instance of SearchResult from processed tune analysis
-        """
-        search_data = analysis.results_df
-        if 'config.seed' in search_data.columns:
-            search_data.drop(['config.seed'], axis=1, inplace=True)  # Get rid of seed
-        search_data.rename(  # config.[param_name] columns to [PARAM_PREFIX][param_name]
-            dict(zip(search_data.columns, search_data.columns.str.replace(r"config\.", f"{PARAM_PREFIX}"))),
-            axis=1, inplace=True
-        )
-
-        # Add aggregate param column that is a dictionary of the given parameters for that trial
-        params_df = search_data[search_data.columns[search_data.columns.str.startswith(PARAM_PREFIX)]]
-        params_df.rename(
-            dict(zip(params_df.columns, params_df.columns.str.slice(len(PARAM_PREFIX)))), axis=1, inplace=True
-        )
-        search_data[PARAMS_COL] = params_df.to_dict(orient='row')
-        return SearchResult(search_data, alpha_mod, maximize)
-
-    @classmethod
-    def from_tune_checkpoint(cls, local_dir: str, alpha_mod: AlphaGen, maximize: bool) -> 'SearchResult':
-        """Loads data tune.run data from local checkpoint directory
-
-        Must also pass AlphaGen and maximize from original analysis for SearchResult initialization
-
-        Args:
-            local_dir: path to local directory of checkpoints from tune.run search
-            alpha_mod: Uninitialized alpha class
-            maximize: The objective of the search. True if best was high, False if best was low.
-
-        Returns:
-            Instance of SearchResult from loaded tune checkpoints
-        """
-        result_dirs = next(os.walk(local_dir))[1]
-        results = [SearchResult._get_tune_result(local_dir, result_dir) for result_dir in result_dirs]
-
-        search_data = []
-        for params, result in results:
-            params.pop('seed', None)
-            for param, val in params.items():
-                result[f"{PARAM_PREFIX}{param}"] = val
-            result[PARAMS_COL] = params
-            search_data.append(result)
-        search_data = pd.DataFrame(search_data)
-
-        return SearchResult(search_data, alpha_mod, maximize)
-
-    @staticmethod
-    def _get_tune_result(local_dir: str, result_dir: str) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
-        """Helper function to load result from tune checkpoint
-
-        Args:
-            local_dir: path to local tune checkpoint directory
-            result_dir: result name
-
-        Returns:
-            Tuple of param and result dictionaries. Defaults to None if failed to load
-        """
-        with open(os.path.join(local_dir, result_dir, "params.json"), 'r') as f:
-            try:
-                params = json.load(f)
-            except JSONDecodeError:
-                params = None
-        with open(os.path.join(local_dir, result_dir, "result.json"), 'r') as f:
-            try:
-                return params, json.load(f)
-            except JSONDecodeError:
-                return params, None
-
-    def __add__(self, other):
-        """Combines results from consecutive trials on the same parameters
-
-        Args:
-            other: Other instance of SearchResult
-
-        Returns:
-            results are concatenated and other attributes are updated
-        """
-        if set(self.param_cols) != set(other.param_cols):
-            raise ValueError(
-                f"Parameter columns must be the same when combining search results."
-                f"\nGot: {other.param_cols}\nExpected: {self.param_cols}"
-            )
-        elif self.alpha != other.alpha:
-            raise ValueError(
-                f"SearchResults use different Alpha classes, cannot safely combine results"
-            )
-        elif self.maximize != other.maximize:
-            raise ValueError("SearchResults use different maximize parameters, cannot safely combine results")
-        combined_results = pd.concat([self.results, other.results])
-        return SearchResult(combined_results, self.alpha, self.maximize)
 
 
 def create_weighted_eval(score_dict: Dict[Callable, float]):
@@ -332,6 +171,211 @@ def get_scorer(scorer: Union[str, Callable, Dict[Union[str, Callable], float]]):
         )
 
 
+class SearchResult:
+    """Object for storing and processing results from hyperparameter search optimization. Generalizes input from
+    various packages for ease of use
+    """
+    def __init__(
+        self,
+        search_data: pd.DataFrame,
+        alpha_mod: AlphaGen,
+        maximize: bool,
+        *,
+        returns: Optional[pd.DataFrame] = None,
+        holdings: Optional[List[pd.DataFrame]] = None
+    ):
+        """Accepts dataframe as input which contains score in SCORE_COL
+        and parameters in columns prefixed by PARAM_PREFIX
+
+        Stores data and computes basic statistics
+
+        Args:
+            search_data: dataframe of hyperparameter search results
+            alpha_mod: Uninitialized alpha class
+            maximize: The objective of the search. True if best was high, False if best was low.
+        """
+        self.results = search_data.dropna(subset=[SCORE_COL])
+        self.maximize = maximize
+        self.param_cols = self.results.columns[self.results.columns.str.startswith(PARAM_PREFIX)].tolist()
+        self.best_trial = search_data[SCORE_COL].argmax() if maximize else search_data[SCORE_COL].argmin()
+        self.best_params = search_data[PARAMS_COL][self.best_trial]
+        self.alpha = alpha_mod
+        self.best_alpha = alpha_mod(**self.best_params)
+        self.alpha_returns = returns
+        self.alpha_holdings = holdings
+
+        if self.alpha_returns is not None:
+            self.alpha_returns.columns = self.results[PARAMS_COL].astype(str).tolist()
+
+    def parameter_importance(self) -> Dict[str, float]:
+        """Computes relative weight analysis across parameters and score
+
+        Returns: Weight contributions of each parameter to score computed with weight analysis
+        """
+        return rwa(self.results, self.param_cols, SCORE_COL)
+
+    @classmethod
+    def from_hyperopt_trials(
+            cls, trials: List[hyperopt.Trials], alpha_mod: AlphaGen, maximize: bool, **kwargs
+    ) -> 'SearchResult':
+        """Converts hyperopt trials to SearchResult
+
+        Args:
+            trials: Trials as the result of running hyperopt search with trial instance
+            alpha_mod: Uninitialized alpha class
+            maximize: The objective of the search. True if best was high, False if best was low.
+
+        Returns:
+            Instance of SearchResult from processed hyperopt Trials
+        """
+        # Create search data DataFrame
+        params_unrolled = defaultdict(list)
+        params_list = []
+        scores = []
+        for trial in trials:
+            vals = {k: v[0] for k, v in trial['misc']['vals'].items()}  # Unpack list values - Why are these lists???
+            params_list.append(vals)
+            for param, val in vals.items():  # Add param vals to list
+                params_unrolled[f"{PARAM_PREFIX}{param}"].append(val)
+            scores.append(trial['result']['loss'])  # Add score/result
+        search_data = pd.DataFrame({**params_unrolled, PARAMS_COL: params_list, SCORE_COL: scores})
+        if maximize:  # If maximizing, need to invert data
+            search_data[SCORE_COL] *= -1
+
+        return SearchResult(search_data, alpha_mod, maximize, **kwargs)
+
+    @classmethod
+    def from_tune_experiment_analysis(
+            cls, analysis: tune.ExperimentAnalysis, alpha_mod: AlphaGen, maximize: bool, **kwargs
+    ) -> 'SearchResult':
+        """Converts tune ExperimentAnalysis to SearchResult
+
+        Args:
+            analysis: ExperimentAnalysis instance from a tune.run search
+            alpha_mod: Uninitialized alpha class
+            maximize: The objective of the search. True if best was high, False if best was low.
+
+        Returns:
+            Instance of SearchResult from processed tune analysis
+        """
+        search_data = analysis.results_df
+
+        # Drop seed, returns, and holdings columns
+        search_data = search_data[
+            search_data.columns[~search_data.columns.isin(['config.seed', '_returns', '_holdings'])]
+        ]
+        search_data.rename(  # config.[param_name] columns to [PARAM_PREFIX][param_name]
+            dict(zip(search_data.columns, search_data.columns.str.replace(r"config\.", f"{PARAM_PREFIX}"))),
+            axis=1, inplace=True
+        )
+
+        # Add aggregate param column that is a dictionary of the given parameters for that trial
+        params_df = search_data[search_data.columns[search_data.columns.str.startswith(PARAM_PREFIX)]]
+        params_df.rename(
+            dict(zip(params_df.columns, params_df.columns.str.slice(len(PARAM_PREFIX)))), axis=1, inplace=True
+        )
+        search_data[PARAMS_COL] = params_df.to_dict(orient='row')
+        return SearchResult(search_data, alpha_mod, maximize, **kwargs)
+
+    @classmethod
+    def from_tune_checkpoint(cls, local_dir: str, alpha_mod: AlphaGen, maximize: bool) -> 'SearchResult':
+        """Loads data tune.run data from local checkpoint directory
+
+        Must also pass AlphaGen and maximize from original analysis for SearchResult initialization
+
+        Args:
+            local_dir: path to local directory of checkpoints from tune.run search
+            alpha_mod: Uninitialized alpha class
+            maximize: The objective of the search. True if best was high, False if best was low.
+
+        Returns:
+            Instance of SearchResult from loaded tune checkpoints
+        """
+        result_dirs = next(os.walk(local_dir))[1]
+        results = [SearchResult._get_tune_result(local_dir, result_dir) for result_dir in result_dirs]
+
+        search_data = []
+        for params, result in results:
+            params.pop('seed', None)
+            for param, val in params.items():
+                result[f"{PARAM_PREFIX}{param}"] = val
+            result[PARAMS_COL] = params
+            search_data.append(result)
+        search_data = pd.DataFrame(search_data)
+
+        return SearchResult(search_data, alpha_mod, maximize)
+
+    @staticmethod
+    def _get_tune_result(local_dir: str, result_dir: str) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+        """Helper function to load result from tune checkpoint
+
+        Args:
+            local_dir: path to local tune checkpoint directory
+            result_dir: result name
+
+        Returns:
+            Tuple of param and result dictionaries. Defaults to None if failed to load
+        """
+        with open(os.path.join(local_dir, result_dir, "params.json"), 'r') as f:
+            try:
+                params = json.load(f)
+            except JSONDecodeError:
+                params = None
+        with open(os.path.join(local_dir, result_dir, "result.json"), 'r') as f:
+            try:
+                return params, json.load(f)
+            except JSONDecodeError:
+                return params, None
+
+    def __add__(self, other):
+        """Combines results from consecutive trials on the same parameters
+
+        Args:
+            other: Other instance of SearchResult
+
+        Returns:
+            results are concatenated and other attributes are updated
+        """
+        if set(self.param_cols) != set(other.param_cols):
+            raise ValueError(
+                f"Parameter columns must be the same when combining search results."
+                f"\nGot: {other.param_cols}\nExpected: {self.param_cols}"
+            )
+        elif self.alpha != other.alpha:
+            raise ValueError(
+                f"SearchResults use different Alpha classes, cannot safely combine results"
+            )
+        elif self.maximize != other.maximize:
+            raise ValueError("SearchResults use different maximize parameters, cannot safely combine results")
+
+        combined_results = pd.concat([self.results, other.results])
+        if self.alpha_returns is not None and other.alpha_returns is not None:
+            returns = pd.concat([self.alpha_returns, other.alpha_returns], axis=1)
+        elif self.alpha_returns is not None:
+            other_returns = pd.DataFrame(np.full((self.alpha_returns.shape[0], other.results.shape[0]), np.nan))
+            returns = pd.concat([self.alpha_returns, other_returns], axis=1)
+        elif other.alpha_returns is not None:
+            self_returns = pd.DataFrame(np.full((other.alpha_returns.shape[0], self.results.shape[0]), np.nan))
+            returns = pd.concat([self_returns, other.alpha_returns], axis=1)
+        else:
+            returns = None
+        if self.alpha_holdings is not None and other.alpha_holdings is not None:
+            holdings = self.alpha_holdings + other.alpha_holdings
+        elif self.alpha_holdings is not None:
+            holdings = self.alpha_holdings + [None] * other.results.shape[0]
+        elif other.alpha_holdings is not None:
+            holdings = [None] * self.results.shape[0] + other.alpha_holdings
+        else:
+            holdings = None
+        return SearchResult(combined_results, self.alpha, self.maximize, returns=returns, holdings=holdings)
+
+    def __str__(self):
+        return f"This search result contains {self.results.shape[0]} trials across {len(self.param_cols)} parameters" \
+               f"\nThe best alpha achieved a score of {self.results[SCORE_COL].values[self.best_trial]} on trial " \
+               f"{self.best_trial} with parameters: {self.best_params}\nThe following parameter importances are " \
+               f"calculated using a relative weights analysis:\n{self.parameter_importance()}"
+
+
 def grid_search(
         alpha_mod: AlphaGen,
         backtester: fb.FullMultipleBacktester,
@@ -339,6 +383,7 @@ def grid_search(
         param_grid: Dict[str, Iterable],
         n_trials: Optional[int] = None,
         maximize: Optional[bool] = True,
+        store_results: bool = True,
         seed: Optional[int] = None,
         processes: Optional[int] = None
 ) -> SearchResult:
@@ -355,6 +400,7 @@ def grid_search(
         n_trials: Optionally set the maximum number of trials to test. If provided, the trials are selected at random.
                   Otherwise the entire parameter space with be exhausted
         maximize: Needed for SearchResult, flag that determines if scorer is supposed to be maximized or minimized
+        store_results: Flag that determines if results from backtests are stored and passed to the final result
         seed: If n_trials is set, this seed can be used for the random choice of parameters. If n_trials is not set,
               this parameter will have no effect
         processes: Number of CPUs to use for backtesting strategies.
@@ -377,14 +423,26 @@ def grid_search(
     alphas = [alpha_mod(**grid) for grid in grids]
     scorer = get_scorer(scorer)
 
-    returns, holdings = backtester.backtest(alphas, processes=processes)
-    scores = scorer(returns, holdings)
+    if store_results:
+        returns, holdings = backtester.backtest(alphas, processes=processes)
+        scores = scorer(returns, holdings)
+    else:
+        scores = []
+        if processes is not None:
+            step = processes if processes != 0 else 4
+        else:
+            step = 1
+        for idx in (pbar := tqdm(range(0, len(alphas), step), total=len(alphas))):
+            ret, hold = backtester.backtest(alphas[idx:idx+step], processes=processes, progress_bar=False)
+            scores.extend(scorer(ret, hold))
+            pbar.update(len(alphas[idx:idx+step]))
+        returns, holdings = None, None
 
     results = pd.DataFrame(grids)
     results.columns = [f"{PARAM_PREFIX}{param}" for param in results.columns]
     results[PARAMS_COL] = grids
     results[SCORE_COL] = scores
-    return SearchResult(results, alpha_mod, maximize=maximize)
+    return SearchResult(results, alpha_mod, maximize, returns=returns, holdings=holdings)
 
 
 def hyperopt_search(
@@ -393,8 +451,9 @@ def hyperopt_search(
         scorer: Union[str, Callable, Dict[Union[str, Callable], float]],
         space: Dict[str, hyperopt.pyll.base.Apply],
         n_trials: int,
-        algo: str = 'tpe',
+        algo: str = 'rand',
         maximize: bool = True,
+        store_results: bool = True,
         seed: Optional[int] = None
 ) -> SearchResult:
     """Wrapper for hyperopt package that uses multiple algorithms to optimize parameters for best score
@@ -412,6 +471,7 @@ def hyperopt_search(
         n_trials: Number of trials to run
         algo: search algorithm for optimizing parameters. Currently supports: ['anneal', 'rand', 'atpe', 'tpe']
         maximize: boolean flag for signaling to maximize or minimize the the value returned by `scorer`
+        store_results: Flag that determines if results from backtests are stored and passed to the final result
         seed: Some search algorithms may use randomization in their sequences.
               Provide a seed to have reproducible results, if None a random seed will be used.
 
@@ -426,16 +486,27 @@ def hyperopt_search(
     sampler = HYPEROPT_ALGOS[algo]
     scorer = get_scorer(scorer)
 
+    if store_results:
+        returns, holdings = [], []  # Store backtest results
+    else:
+        returns, holdings = None, None
+
     def objective(params):
         ret, hold = backtester.backtest([alpha_mod(**params)], progress_bar=False)
         result = scorer(ret, hold)[0]
+        if store_results:
+            returns.append(ret.iloc[:, 0])
+            holdings.append(hold[0])
         return -result if maximize else result
 
     trials = hyperopt.Trials()
     hyperopt.fmin(
         objective, space=space, algo=sampler, max_evals=n_trials, trials=trials, rstate=np.random.RandomState(seed)
     )
-    return SearchResult.from_hyperopt_trials(trials, alpha_mod, maximize=maximize)
+
+    if store_results:
+        returns = pd.DataFrame(returns).T
+    return SearchResult.from_hyperopt_trials(trials, alpha_mod, maximize, returns=returns, holdings=holdings)
 
 
 def tune_search(
@@ -446,14 +517,14 @@ def tune_search(
         n_trials: int,
         algo: str = 'random',
         maximize: bool = True,
-        stop: Optional[Dict[str, Any]] = None,
+        store_results: bool = True,
         seed: Optional[int] = None,
         resources: Optional[Dict[str, int]] = None,
         search_kwargs: Optional[Dict[str, Any]] = None,
         **run_kwargs
 ) -> SearchResult:
     """Wraps ray.tune package for algorithmic search of hyperparameter space. Tune itself implements many other packages
-    including hyperopt, optiuna, bayesopt, and more. It is highly recommended to learn about the tune package at least
+    including hyperopt, optuna, bayesopt, and more. It is highly recommended to learn about the tune package at least
     at a basic level before using this function. You will need to understand how tune Samplers work to define the
     hyperparameter search space.
 
@@ -466,11 +537,11 @@ def tune_search(
                 multiple different scoring methods. See alpha_eval.get_scorer for more details.
         space:
         n_trials: Number of trials to run
-        algo: search algorithms supported by tune.ray, includes:
-        `['random', 'grid', 'ax', 'dragonfly', 'skopt, 'hyperopt', 'bayesopt', 'bohb', 'nevergrad', 'zoopt', sigopt']`
+        algo: search algorithms supported by tune.create_searcher, includes:
+        `['random', 'ax', 'dragonfly', 'skopt, 'hyperopt', 'bayesopt', 'bohb', 'nevergrad', 'zoopt', sigopt']`
         Uses `tune.create_searcher` to get search algorithm. See tune for most up to date support.
         maximize: boolean flag for signaling to maximize or minimize the the value returned by `scorer`
-        stop: Stop conditions for ending search, by default this is one iteration of each trial. See `tune.Stoppers`
+        store_results: Flag that determines if results from backtests are stored and passed to the final result
         seed: Optional seed for search algorithms that use randomization (many). If provided, will seed the trials and
               search algorithm to allow for reproducible results
         resources: Dictionary of "cpu" and "gpu" instances available for the run, defaults to all available CPU.
@@ -490,11 +561,15 @@ def tune_search(
         algo.casefold(),
         metric='score',
         mode=mode,
-        seed=seed,  random_state=seed, random_state_seed=seed,
+        seed=seed,  random_state=seed, random_state_seed=seed,  # Seed/state keyword varies depending on search alg
         **search_kwargs
     )
     space['seed'] = seed
 
+    # We only need to run 1 iteration per trial since 1 iteration is an entire backtest
+    # TODO: Honestly not entirely sure what the difference between a trial and an iteration is, or why you would have
+    # multiple iterations, should look into more
+    stop = run_kwargs.pop('stop', None)
     if stop is None:
         stop = {'training_iteration': 1}
     elif 'training_iteration' not in stop:
@@ -509,7 +584,13 @@ def tune_search(
 
         def step(self):
             ret, hold = backtester.backtest([alpha_mod(**self.params)], processes=None, progress_bar=False)
-            return {SCORE_COL: scorer(ret, hold)[0]}
+            score = scorer(ret, hold)[0]
+            if store_results:
+                ret = ret.iloc[:, 0]
+                hold = hold[0]
+            else:
+                ret, hold = None, None
+            return {SCORE_COL: score, '_returns': ret, '_holdings': hold}
 
     analysis = tune.run(
         AlphaTune,
@@ -522,10 +603,16 @@ def tune_search(
         resources_per_trial=resources,
         **run_kwargs
     )
-    return SearchResult.from_tune_experiment_analysis(analysis, alpha_mod, maximize)
+
+    if store_results:
+        returns = pd.DataFrame(analysis.results_df['_returns'].tolist()).T
+        holdings = analysis.results_df['_holdings'].tolist()
+    else:
+        returns, holdings = None, None
+    return SearchResult.from_tune_experiment_analysis(analysis, alpha_mod, maximize, returns=returns, holdings=holdings)
 
 
-# TODO: Move to featue importance specific module
+# TODO: Move to feature importance specific module
 def rwa(df: pd.DataFrame, features: List[Any], target: Any, apply_signs: bool = False):
     """Relative Weights Analysis (RWA) implementation from Toniandel and LeBreton (2015)
 
@@ -569,7 +656,7 @@ def rwa(df: pd.DataFrame, features: List[Any], target: Any, apply_signs: bool = 
     weights = lamsq @ beta ** 2
     rescaled_weights = weights / rsquared
 
-    if apply_signs:
+    if apply_signs:  # If apply_signs is True, make weights match the sign of the beta for the respective feature
         rescaled_weights *= (beta >= 0) * 2 - 1
     return dict(zip(features, rescaled_weights))
 
