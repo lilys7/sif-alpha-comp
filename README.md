@@ -8,7 +8,6 @@
 
 ## What is it?
 
------------------
 **sif** is a Python package that provides a framework for researching systematic trading strategies. The package is 
 designed at a high-level to allow end-users to easily port the entire system to their own development environment,
 starting with the data intake, all the way to live trading. The core of the design consists of an OOP based system for 
@@ -19,7 +18,6 @@ strategy to production (live trading).
 
 ## Main Features
 
------------------
 **sif** is currently divided into 4 main subpackages:
 * **tools** - data ingestion, processing, and basic analysis
 * **infrastructure** - backtesters and tools that aid in working with alpha classes
@@ -30,7 +28,6 @@ strategy to production (live trading).
 
 ## Installation
 
------------------
 0. If possible, avoid using Windows for development. Linux, MacOS, or Windows Subsystem for Linux all work much friendlier than standard Windows
    * Windows has made it very easy to use Ubuntu through windows through the [Microsoft store](https://www.microsoft.com/en-us/p/ubuntu/9nblggh4msv6?activetab=pivot:overviewtab)
    * If Windows is your only option, it should still work fine, but may cause additional issues to resolve when installing 
@@ -51,7 +48,6 @@ multiple small issues that may come up, but we have found easy solutions to the 
 
 ## Background
 
------------------
 The Smith Investment Fund (SIF) is a student-run investment organization at the University of Maryland founded in 2018.
 The group is divided into two teams based on main investing disciplinaries: fundamental and quantitative. The 
 quantitative team seeks to employ empirically based systems for researching algorthmic trading strategies. Since many
@@ -61,12 +57,10 @@ team can be found on the website: https://www.smithinvestmentfund.com/
 
 ## Documentation
 
------------------
 The official documentation for the **sif** package can be found [here](docs/_build/html/index.html)
 
 ## Contributing to SIF
 
------------------
 Since SIF is a student organization, by nature we have a cycle of contributors to the package, and are regularly 
 onboarding new members. Because of this, it is imperative that the code we write is well written, extensively documented,
 and regularly maintained. To help alleviate this burden, **sif** has established a CI/CD pipeline that helps 
