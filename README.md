@@ -4,7 +4,7 @@
 
 -----------------
 
-# sif: A quantitative finance toolkit for researching algorithmic trading strategies and more
+# sif: A quantitative finance toolkit for researching, deploying, and monitoring algorithmic trading strategies
 
 ## What is it?
 
