@@ -3,6 +3,8 @@ import dill
 import base64
 import time
 import json
+import datetime
+import pandas as pd
 
 # Local imports
 from sif_project.siftools.abstractalpha import AbstractAlpha
@@ -42,8 +44,9 @@ def server_backtest(
 
         # On successful get request return returns, holdings
         if get_resp.status_code == 200:
-            # TODO: return prettier dataframes
-            return json.loads(contents['returns']), json.loads(contents['holdings'])
+            returns_df = returns_json_to_df(json.loads(contents['returns']))
+            holdings_df = holdings_json_to_df(json.loads(contents['holdings']))
+            return returns_df, holdings_df
         else:
             raise ServerBacktestError(contents['message'])
     else:
@@ -71,6 +74,7 @@ def _submit_alpha(
 
 def _get_backtest_results(task_id: str):
     get_resp = requests.get(BACKTEST_ENDPOINT_URL, {'id': task_id, 'json': True})
+
     # If get request is successful keep making a request until backtest is not in progress
     if get_resp.status_code == 200:
         # TODO: Get meta information about exact progress amount on task
@@ -78,3 +82,28 @@ def _get_backtest_results(task_id: str):
             time.sleep(1)
             get_resp = requests.get(BACKTEST_ENDPOINT_URL, {'id': task_id, 'json': True})
     return get_resp
+
+
+def returns_json_to_df(returns_json):
+    # Convert all dates from unix epoch time in milliseconds to datetime
+    dates = [datetime.datetime.fromtimestamp(int(date) / 1000.0) for date in list(returns_json.keys())]
+
+    # Create dataframe
+    df = pd.DataFrame(index=dates, columns=['ret'])
+    for str_date, ret in returns_json.items():
+        date = datetime.datetime.fromtimestamp(int(str_date) / 1000.0)
+        df.loc[date]['ret'] = ret
+    return df
+
+
+def holdings_json_to_df(holdings_json):
+    # Get dates used in backtest (This assumes the dates for ticker is the same)
+    tickers = list(holdings_json)
+    dates = [datetime.datetime.fromtimestamp(int(date) / 1000.0) for date in list(holdings_json[tickers[0]].keys())]
+
+    # Add weights for each ticker to DataFrame
+    df = pd.DataFrame(index=dates)
+    for ticker, weights in holdings_json.items():
+        df[ticker] = pd.Series(weights.values(), index=dates)
+
+    return df
