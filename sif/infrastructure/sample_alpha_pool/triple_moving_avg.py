@@ -15,6 +15,7 @@ class Alpha(AbstractAlpha):
         t3 < t2 < lookback
         """
         import numpy as np
+
         import sif.siftools.operators as op
 
         t2 = 21

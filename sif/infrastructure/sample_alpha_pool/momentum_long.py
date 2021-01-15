@@ -13,6 +13,7 @@ class Alpha(AbstractAlpha):
         Long only strategy. We skip the most recent month when looking at past returns.
         '''
         import numpy as np
+
         import sif.siftools.operators as op
         skip = 21
 
