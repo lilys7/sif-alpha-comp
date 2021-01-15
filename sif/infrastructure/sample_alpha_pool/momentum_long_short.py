@@ -19,8 +19,6 @@ class Alpha(AbstractAlpha):
 
         returns = op.ret(data['close'][:-skip])
         mean_ret = op.mean(returns)
-        std_ret = op.std(returns)
-        riskadj_ret = mean_ret / std_ret
 
         ind = mean_ret.argsort()
         percentile = 0.1

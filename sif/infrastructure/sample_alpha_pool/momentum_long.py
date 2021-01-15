@@ -19,14 +19,11 @@ class Alpha(AbstractAlpha):
         # Computing the mean, standard deviation and risk adjusted returns
         returns = op.ret(data['close'][:-skip])
         mean_ret = op.mean(returns)
-        std_ret = op.std(returns)
-        riskadj_ret = mean_ret / std_ret
 
         # Sorting stocks according to returns
         ind = mean_ret.argsort()
         percentile = 0.1  # Picking the percentile of stocks to include in the portfolio
         limit = int(self.universe_size * percentile)
-        bottom_ind = ind[:limit]  # Indices for stocks with lowest return
         top_ind = ind[-limit:]  # Indices for stocks with highest return
 
         holdings = np.full_like(data['close'][day], 0)
