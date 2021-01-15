@@ -13,6 +13,7 @@ class Alpha(AbstractAlpha):
         Long/Short strategy
         '''
         import numpy as np
+
         import sif.siftools.operators as op
 
         skip = 21
