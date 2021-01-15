@@ -1,32 +1,54 @@
 
-
 <!DOCTYPE html>
 
 <html>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>siftools package &#8212; SIFProject 0.1.0 documentation</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/css/all.min.css" integrity="sha384-KA6wR/X5RY4zFAHpv/CnoG2UW1uogYfdnP67Uv7eULvTveboZJg0qUpmJZb5VqzN" crossorigin="anonymous">
-    <link href="_static/css/index.css" rel="stylesheet">
-    <link rel="stylesheet" href="_static/basic.css" type="text/css" />
+    
+  <link rel="stylesheet" href="_static/css/index.73d71520a4ca3b99cfee5594769eaaae.css">
+
+    
+  <link rel="stylesheet"
+    href="_static/vendor/fontawesome/5.13.0/css/all.min.css">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+    href="_static/vendor/fontawesome/5.13.0/webfonts/fa-solid-900.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+    href="_static/vendor/fontawesome/5.13.0/webfonts/fa-brands-400.woff2">
+
+    
+      
+  <link rel="stylesheet"
+    href="_static/vendor/open-sans_all/1.44.1/index.css">
+  <link rel="stylesheet"
+    href="_static/vendor/lato_latin-ext/1.44.1/index.css">
+
+    
     <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+    <link rel="stylesheet" href="_static/basic.css" type="text/css" />
+    
+  <link rel="preload" as="script" href="_static/js/index.3da636dd464baa7582d2.js">
+
     <script id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
     <script src="_static/jquery.js"></script>
     <script src="_static/underscore.js"></script>
     <script src="_static/doctools.js"></script>
-    <script src="_static/language_data.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="docsearch:language" content="en">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="docsearch:language" content="en" />
   </head>
   <body data-spy="scroll" data-target="#bd-toc-nav" data-offset="80">
     
     <nav class="navbar navbar-light navbar-expand-lg bg-light fixed-top bd-navbar" id="navbar-main">
 <div class="container-xl">
 
+    <a class="navbar-brand" href="index.html">
     
+      <p class="title">SIFProject</p>
+    
+    </a>
     <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbar-menu" aria-controls="navbar-menu" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
     </button>
@@ -53,24 +75,20 @@
     <div class="container-xl">
       <div class="row">
           
-          <div class="col-12 col-md-3 bd-sidebar">
-
-<form class="bd-search d-flex align-items-center" action="search.html" method="get">
+          <div class="col-12 col-md-3 bd-sidebar"><form class="bd-search d-flex align-items-center" action="search.html" method="get">
   <i class="icon fas fa-search"></i>
   <input type="search" class="form-control" name="q" id="search-input" placeholder="Search the docs ..." aria-label="Search the docs ..." autocomplete="off" >
 </form>
-
-
 <nav class="bd-links" id="bd-docs-nav" aria-label="Main navigation">
 
-  <div class="bd-toc-item active">
+    <div class="bd-toc-item active">
+    
   
-
-  <ul class="nav bd-sidenav">
-      
-    </ul>
-
-</nav>
+    <ul class="nav bd-sidenav">
+        
+      </ul>
+  
+  </nav>
           </div>
           
 
@@ -216,27 +234,6 @@ arrays with data with max_lookback days of the factor</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt id="siftools.metrics.backtest">
-<code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">backtest</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">strategy</span><span class="p">:</span> <span class="n">Callable</span></em>, <em class="sig-param"><span class="n">days</span><span class="p">:</span> <span class="n">int</span></em>, <em class="sig-param"><span class="n">universe_size</span><span class="p">:</span> <span class="n">int</span></em>, <em class="sig-param"><span class="n">lookback</span><span class="p">:</span> <span class="n">int</span> <span class="o">=</span> <span class="default_value">1</span></em>, <em class="sig-param"><span class="n">rebalance</span><span class="p">:</span> <span class="n">int</span> <span class="o">=</span> <span class="default_value">1</span></em><span class="sig-paren">)</span> &#x2192; numpy.ndarray<a class="headerlink" href="#siftools.metrics.backtest" title="Permalink to this definition">¶</a></dt>
-<dd><p>Computes factor values from strategy using numpy iteration</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters</dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>strategy</strong> – a function that takes in day as an integer and returns stock
-holdings for the given day</p></li>
-<li><p><strong>days</strong> – integer value corresponding to the number of days to iterate over</p></li>
-<li><p><strong>universe_size</strong> – integer value of the number of stocks in the universe</p></li>
-<li><p><strong>lookback</strong> – number of days needed for lookback in strategy function</p></li>
-<li><p><strong>rebalance</strong> – how many trading days between balancing portfolio</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns</dt>
-<dd class="field-even"><p>a numpy array of holdings (days X universe_size)</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
 <dt id="siftools.metrics.beta">
 <code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">beta</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">daily_returns</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>List<span class="p">[</span>List<span class="p">]</span><span class="p">, </span>List<span class="p">[</span>Tuple<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>List<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>Tuple<span class="p">]</span><span class="p">, </span>numpy.ndarray<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">mkt_returns</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>List<span class="p">[</span>List<span class="p">]</span><span class="p">, </span>List<span class="p">[</span>Tuple<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>List<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>Tuple<span class="p">]</span><span class="p">, </span>numpy.ndarray<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span></span></em><span class="sig-paren">)</span> &#x2192; numpy.float64<a class="headerlink" href="#siftools.metrics.beta" title="Permalink to this definition">¶</a></dt>
 <dd><p>Computes beta against market returns using linear fit
@@ -290,25 +287,6 @@ untradable days for specific equities</p>
 </dd>
 <dt class="field-even">Returns</dt>
 <dd class="field-even"><p>turnover numpy array (same shape as input)</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt id="siftools.metrics.convert_factors_to_weights">
-<code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">convert_factors_to_weights</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">factor</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">tradable</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em><span class="sig-paren">)</span> &#x2192; numpy.ndarray<a class="headerlink" href="#siftools.metrics.convert_factors_to_weights" title="Permalink to this definition">¶</a></dt>
-<dd><p>factor and tradable have same shape. Normalizes factor values
-to holdings where sum(abs(factor)) is normalized 1 each day</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters</dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>factor</strong> – numpy matrix of factor values for a series of stocks and dates</p></li>
-<li><p><strong>tradable</strong> – numpy matrix of True/False table indicating if a stock is
-tradable at the respective index</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns</dt>
-<dd class="field-even"><p>numpy matrix of stock weights, same shape as input</p>
 </dd>
 </dl>
 </dd></dl>
@@ -485,7 +463,7 @@ portfolio and some benchmark</p>
 
 <dl class="py function">
 <dt id="siftools.metrics.max_drawdown">
-<code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">max_drawdown</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">daily_returns</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>List<span class="p">[</span>List<span class="p">]</span><span class="p">, </span>List<span class="p">[</span>Tuple<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>List<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>Tuple<span class="p">]</span><span class="p">, </span>numpy.ndarray<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">indexes</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">False</span></em><span class="sig-paren">)</span> &#x2192; Union<span class="p">[</span>numpy.float64<span class="p">, </span>Tuple<span class="p">[</span>numpy.float64<span class="p">, </span>int<span class="p">, </span>int<span class="p">]</span><span class="p">]</span><a class="headerlink" href="#siftools.metrics.max_drawdown" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">max_drawdown</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">daily_returns</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>List<span class="p">[</span>List<span class="p">]</span><span class="p">, </span>List<span class="p">[</span>Tuple<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>List<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>Tuple<span class="p">]</span><span class="p">, </span>numpy.ndarray<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">indexes</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">False</span></em><span class="sig-paren">)</span> &#x2192; Union<span class="p">[</span>float<span class="p">, </span>Tuple<span class="p">[</span>float<span class="p">, </span>int<span class="p">, </span>int<span class="p">]</span><span class="p">]</span><a class="headerlink" href="#siftools.metrics.max_drawdown" title="Permalink to this definition">¶</a></dt>
 <dd><p>Evaluates the maximum drawdown over the entire period of return</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
@@ -596,25 +574,8 @@ Default: None, data is passed is as first argument</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt id="siftools.metrics.strategy">
-<code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">strategy</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">day</span><span class="p">:</span> <span class="n">int</span></em><span class="sig-paren">)</span><a class="headerlink" href="#siftools.metrics.strategy" title="Permalink to this definition">¶</a></dt>
-<dd><p>Computes factors for a given day based on trading rules</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters</dt>
-<dd class="field-odd"><p><strong>day</strong> – the day to look at</p>
-</dd>
-<dt class="field-even">Returns</dt>
-<dd class="field-even"><p>1 x len(Universe) with equity holdings</p>
-</dd>
-<dt class="field-odd">Return type</dt>
-<dd class="field-odd"><p>numpy array of shape</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
 <dt id="siftools.metrics.summary_plot">
-<code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">summary_plot</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">returns</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>pandas.core.frame.DataFrame<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">index</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Iterable<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">source</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>str<span class="p">, </span>List<span class="p">[</span>str<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">'ret'</span></em>, <em class="sig-param"><span class="n">figsize</span><span class="p">:</span> <span class="n">Tuple<span class="p">[</span>int<span class="p">, </span>int<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">15, 15</span></em>, <em class="sig-param"><span class="n">grid</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">True</span></em><span class="sig-paren">)</span><a class="headerlink" href="#siftools.metrics.summary_plot" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">summary_plot</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">returns</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>pandas.core.frame.DataFrame<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">index</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Iterable<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">source</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>str<span class="p">, </span>List<span class="p">[</span>str<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">'ret'</span></em>, <em class="sig-param"><span class="n">figsize</span><span class="p">:</span> <span class="n">Tuple<span class="p">[</span>int<span class="p">, </span>int<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">(15, 15)</span></em>, <em class="sig-param"><span class="n">grid</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">True</span></em><span class="sig-paren">)</span><a class="headerlink" href="#siftools.metrics.summary_plot" title="Permalink to this definition">¶</a></dt>
 <dd><p>Creates summary plot of cumulative daily returns (line plot), monthly total returns (bar
 plot), and monthly max drawdown (line plot)</p>
 <dl class="field-list simple">
@@ -696,21 +657,6 @@ returns between portfolio and some benchmark</p>
 </dd>
 <dt class="field-even">Returns</dt>
 <dd class="field-even"><p>computed ratio value</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt id="siftools.metrics.verify_weights">
-<code class="sig-prename descclassname">siftools.metrics.</code><code class="sig-name descname">verify_weights</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">weights</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em><span class="sig-paren">)</span> &#x2192; bool<a class="headerlink" href="#siftools.metrics.verify_weights" title="Permalink to this definition">¶</a></dt>
-<dd><p>Returns boolean that checks to see if the weights follow certain
-parameters/specifications</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters</dt>
-<dd class="field-odd"><p><strong>weights</strong> – 1 x len(Universe) with equity holdings</p>
-</dd>
-<dt class="field-even">Returns</dt>
-<dd class="field-even"><p>boolean whether or not it passed</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1032,7 +978,7 @@ function. sorted(unique_groups) order</p>
 
 <dl class="py function">
 <dt id="siftools.operators.group_winsorize">
-<code class="sig-prename descclassname">siftools.operators.</code><code class="sig-name descname">group_winsorize</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">arr</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">group</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">limits</span><span class="p">:</span> <span class="n">Tuple<span class="p">[</span>float<span class="p">, </span>float<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">0.05, 0.95</span></em>, <em class="sig-param"><span class="n">method</span><span class="p">:</span> <span class="n">str</span> <span class="o">=</span> <span class="default_value">'nan'</span></em><span class="sig-paren">)</span> &#x2192; numpy.ndarray<a class="headerlink" href="#siftools.operators.group_winsorize" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.operators.</code><code class="sig-name descname">group_winsorize</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">arr</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">group</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">limits</span><span class="p">:</span> <span class="n">Tuple<span class="p">[</span>float<span class="p">, </span>float<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">(0.05, 0.95)</span></em>, <em class="sig-param"><span class="n">method</span><span class="p">:</span> <span class="n">str</span> <span class="o">=</span> <span class="default_value">'nan'</span></em><span class="sig-paren">)</span> &#x2192; numpy.ndarray<a class="headerlink" href="#siftools.operators.group_winsorize" title="Permalink to this definition">¶</a></dt>
 <dd><p>Performs winsorization as separated groups</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
@@ -1444,7 +1390,7 @@ The rest of the ranking will be equally distributed between 0.0 and 1.0.</p>
 
 <dl class="py function">
 <dt id="siftools.operators.weight">
-<code class="sig-prename descclassname">siftools.operators.</code><code class="sig-name descname">weight</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">array</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">universe</span><span class="p">:</span> <span class="n">numpy.ndarray</span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">clip</span><span class="p">:</span> <span class="n">numpy.ndarray</span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span> &#x2192; numpy.ndarray<a class="headerlink" href="#siftools.operators.weight" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.operators.</code><code class="sig-name descname">weight</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">array</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">universe</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>numpy.ndarray<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">clip</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>numpy.ndarray<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span> &#x2192; numpy.ndarray<a class="headerlink" href="#siftools.operators.weight" title="Permalink to this definition">¶</a></dt>
 <dd><p>Scale values so their sum is 0 but absolute sum is 1</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
@@ -1463,7 +1409,7 @@ which values outside will clip to.</p></li>
 
 <dl class="py function">
 <dt id="siftools.operators.winsorize">
-<code class="sig-prename descclassname">siftools.operators.</code><code class="sig-name descname">winsorize</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">arr</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">limits</span><span class="p">:</span> <span class="n">Tuple<span class="p">[</span>float<span class="p">, </span>float<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">0.05, 0.95</span></em>, <em class="sig-param"><span class="n">method</span><span class="p">:</span> <span class="n">str</span> <span class="o">=</span> <span class="default_value">'nan'</span></em>, <em class="sig-param"><span class="n">axis</span><span class="p">:</span> <span class="n">int</span> <span class="o">=</span> <span class="default_value">0</span></em><span class="sig-paren">)</span> &#x2192; numpy.ndarray<a class="headerlink" href="#siftools.operators.winsorize" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.operators.</code><code class="sig-name descname">winsorize</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">arr</span><span class="p">:</span> <span class="n">numpy.ndarray</span></em>, <em class="sig-param"><span class="n">limits</span><span class="p">:</span> <span class="n">Tuple<span class="p">[</span>float<span class="p">, </span>float<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">(0.05, 0.95)</span></em>, <em class="sig-param"><span class="n">method</span><span class="p">:</span> <span class="n">str</span> <span class="o">=</span> <span class="default_value">'nan'</span></em>, <em class="sig-param"><span class="n">axis</span><span class="p">:</span> <span class="n">int</span> <span class="o">=</span> <span class="default_value">0</span></em><span class="sig-paren">)</span> &#x2192; numpy.ndarray<a class="headerlink" href="#siftools.operators.winsorize" title="Permalink to this definition">¶</a></dt>
 <dd><p>Performs winsorization on numpy array</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
@@ -1545,7 +1491,7 @@ inclusive</p>
 
 <dl class="py function">
 <dt id="siftools.sif_utils.execute_query">
-<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">execute_query</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">query</span><span class="p">:</span> <span class="n">str</span></em>, <em class="sig-param"><span class="n">params</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">commit</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">False</span></em><span class="sig-paren">)</span> &#x2192; Tuple<a class="headerlink" href="#siftools.sif_utils.execute_query" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">execute_query</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">query</span><span class="p">:</span> <span class="n">str</span></em>, <em class="sig-param"><span class="n">params</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">commit</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">False</span></em><span class="sig-paren">)</span> &#x2192; Tuple<a class="headerlink" href="#siftools.sif_utils.execute_query" title="Permalink to this definition">¶</a></dt>
 <dd><p>Connects to the PostgreSQL database and executes a specified query.</p>
 <p>This query should be specified as a string and can contain placeholders.
 If placeholders are used, the second parameter should be a tuple of
@@ -1618,6 +1564,31 @@ for tickers in the top marketcap</p>
 </dd></dl>
 
 <dl class="py function">
+<dt id="siftools.sif_utils.get_data_main">
+<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_data_main</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">factors</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Iterable<span class="p">[</span>str<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">start_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">end_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">tickers</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>List<span class="p">[</span>str<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">enforce_dtype</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>List<span class="p">[</span>str<span class="p">]</span><span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span> &#x2192; Dict<span class="p">[</span>str<span class="p">, </span>Union<span class="p">[</span>pandas.core.series.Series<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span><span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_data_main" title="Permalink to this definition">¶</a></dt>
+<dd><p>Main query function for pulling any factor from SIF database</p>
+<p>This method assumes factors are unique to one table. If a factor appears in more than one table, this function
+will have unexpected behavior.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>factors</strong> – List of factors to pull from database</p></li>
+<li><p><strong>start_date</strong> – start date of the range to pull data for</p></li>
+<li><p><strong>end_date</strong> – end date of the range to pull data for</p></li>
+<li><p><strong>tickers</strong> – what tickers, if any, to pull data for</p></li>
+<li><p><strong>enforce_dtype</strong> – If provided, will ensure that the factors provided match the provided dtype(s)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Will return a dictionary where keys are the provided factor names and the corresponding values is the data
+pulled from the database for that factor. Factors that use ticker in their query will be converted to a wide
+format and added as a dataframe. All other factors will only be queried on date and will return a series for
+each factor.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt id="siftools.sif_utils.get_equity_data">
 <code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_equity_data</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">tickers</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">start_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">end_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">attributes</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">raw</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">True</span></em><span class="sig-paren">)</span> &#x2192; Dict<span class="p">[</span>str<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_equity_data" title="Permalink to this definition">¶</a></dt>
 <dd><p>Gets data from equity table and returns a dictionary of DataFrame
@@ -1679,7 +1650,7 @@ forward-filled values (daily).</p>
 
 <dl class="py function">
 <dt id="siftools.sif_utils.get_fundamental_filled">
-<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_fundamental_filled</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">tickers</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">start_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">end_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">attributes</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">day_threshold</span><span class="p">:</span> <span class="n">int</span> <span class="o">=</span> <span class="default_value">365</span></em>, <em class="sig-param"><span class="n">dates</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span> &#x2192; Dict<span class="p">[</span>str<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_fundamental_filled" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_fundamental_filled</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">tickers</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">start_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">end_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">attributes</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">day_threshold</span><span class="p">:</span> <span class="n">int</span> <span class="o">=</span> <span class="default_value">365</span></em>, <em class="sig-param"><span class="n">dates</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>str<span class="p">, </span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">'d'</span></em><span class="sig-paren">)</span> &#x2192; Dict<span class="p">[</span>str<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_fundamental_filled" title="Permalink to this definition">¶</a></dt>
 <dd><p>Pulls data from fundamental_raw table by first finding the most recent
 data, and then forward filling any missing data</p>
 <dl class="field-list simple">
@@ -1689,11 +1660,10 @@ data, and then forward filling any missing data</p>
 <li><p><strong>start_date</strong> – Gets data from after this date (inclusive)</p></li>
 <li><p><strong>end_date</strong> – Gets data from before this date (inclusive)</p></li>
 <li><p><strong>attributes</strong> – Gets data for columns corresponding to list of attributes</p></li>
-<li><p><strong>day_threshold</strong> – threshold for recent data. Default is 365 days
-If data is not found in that range for a given
+<li><p><strong>day_threshold</strong> – Threshold for recent data. Default is 365 days. If data is not found in that range for a given
 ticker, that ticker’s fill data wil be replaced with NaN</p></li>
-<li><p><strong>dates</strong> – Dates to reindex data for. Default is None, no resampling will be
-done. Otherwise, if dates are provided, output will be processed
+<li><p><strong>dates</strong> – Dates to reindex data for. Default is ‘d’ for daily (trading days only). If none no resampling will be
+done. Otherwise, if dates or resampling string are provided, output will be processed
 by resample_index_dict before returning</p></li>
 </ul>
 </dd>
@@ -1727,6 +1697,27 @@ by resample_index_dict before returning</p></li>
 </dd></dl>
 
 <dl class="py function">
+<dt id="siftools.sif_utils.get_table_factors">
+<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_table_factors</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">factors</span></em><span class="sig-paren">)</span><a class="headerlink" href="#siftools.sif_utils.get_table_factors" title="Permalink to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt id="siftools.sif_utils.get_tickers_matching_meta">
+<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_tickers_matching_meta</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">meta_dict</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Dict<span class="p">[</span>str<span class="p">, </span>Union<span class="p">[</span>List<span class="p">[</span>Any<span class="p">]</span><span class="p">, </span>Any<span class="p">]</span><span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span> &#x2192; Optional<span class="p">[</span>List<span class="p">[</span>str<span class="p">]</span><span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_tickers_matching_meta" title="Permalink to this definition">¶</a></dt>
+<dd><p>Selects tickers from metadata table which match the provided metadata dictionary</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>meta_dict</strong> – The structure of the meta_dict is a dictionary where the keys are metadata attributes and the
+corresponding values are equality matches for that attribute. Values can also be a list to be joined
+with “or” in the query. Default None.</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>tickers matching the specified meta_dict. None if meta_dict is None.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt id="siftools.sif_utils.get_trading_days">
 <code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_trading_days</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">start_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">end_date</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span> &#x2192; pandas.core.series.Series<a class="headerlink" href="#siftools.sif_utils.get_trading_days" title="Permalink to this definition">¶</a></dt>
 <dd><p>Returns the trading days found in the equity_raw table in the given
@@ -1746,13 +1737,15 @@ date range</p>
 
 <dl class="py function">
 <dt id="siftools.sif_utils.get_universe_on_day">
-<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_universe_on_day</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">dates</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">, </span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">n</span><span class="p">:</span> <span class="n">int</span></em><span class="sig-paren">)</span> &#x2192; Union<span class="p">[</span>pandas.core.series.Series<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_universe_on_day" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_universe_on_day</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">dates</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">, </span>List<span class="p">, </span>Tuple<span class="p">, </span>pandas.core.series.Series<span class="p">, </span>numpy.ndarray<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">n</span><span class="p">:</span> <span class="n">int</span></em>, <em class="sig-param"><span class="n">meta_dict</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Dict<span class="p">[</span>str<span class="p">, </span>Union<span class="p">[</span>List<span class="p">[</span>Any<span class="p">]</span><span class="p">, </span>Any<span class="p">]</span><span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span> &#x2192; Union<span class="p">[</span>pandas.core.series.Series<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_universe_on_day" title="Permalink to this definition">¶</a></dt>
 <dd><p>Gets the top N tickers by marketcap on each date</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters</dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>dates</strong> – datetime object or list of datetime objects</p></li>
 <li><p><strong>n</strong> – size of universe</p></li>
+<li><p><strong>meta_dict</strong> – If provided, tickers will only be included if they match the given metadata.
+See sif_project.siftools.sif_utils.get_tickers_from_meta_dict for more details</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns</dt>
@@ -1763,7 +1756,7 @@ date range</p>
 
 <dl class="py function">
 <dt id="siftools.sif_utils.get_universe_tickers">
-<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_universe_tickers</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">n</span><span class="p">:</span> <span class="n">int</span></em>, <em class="sig-param"><span class="n">start_date</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">end_date</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">make_filter</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">False</span></em><span class="sig-paren">)</span> &#x2192; Union<span class="p">[</span>List<span class="p">[</span>str<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>List<span class="p">[</span>str<span class="p">]</span><span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span><span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_universe_tickers" title="Permalink to this definition">¶</a></dt>
+<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">get_universe_tickers</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">n</span><span class="p">:</span> <span class="n">int</span></em>, <em class="sig-param"><span class="n">start_date</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">end_date</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>datetime.datetime<span class="p">, </span>datetime.date<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">meta_dict</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>Dict<span class="p">[</span>str<span class="p">, </span>Union<span class="p">[</span>List<span class="p">[</span>Any<span class="p">]</span><span class="p">, </span>Any<span class="p">]</span><span class="p">]</span><span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em>, <em class="sig-param"><span class="n">make_filter</span><span class="p">:</span> <span class="n">bool</span> <span class="o">=</span> <span class="default_value">False</span></em><span class="sig-paren">)</span> &#x2192; Union<span class="p">[</span>List<span class="p">[</span>str<span class="p">]</span><span class="p">, </span>Tuple<span class="p">[</span>List<span class="p">[</span>str<span class="p">]</span><span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span><span class="p">]</span><a class="headerlink" href="#siftools.sif_utils.get_universe_tickers" title="Permalink to this definition">¶</a></dt>
 <dd><p>Returns a list of tickers of the top N stocks by market cap for at least
 one day between start and end date</p>
 <dl class="field-list simple">
@@ -1772,6 +1765,8 @@ one day between start and end date</p>
 <li><p><strong>start_date</strong> – datetime object of start date</p></li>
 <li><p><strong>end_date</strong> – date time object of end date</p></li>
 <li><p><strong>n</strong> – Top N companies to slice for each quarter</p></li>
+<li><p><strong>meta_dict</strong> – If provided, tickers will only be included if they match the given metadata.
+See sif_project.siftools.sif_utils.get_tickers_from_meta_dict for more details</p></li>
 <li><p><strong>make_filter</strong> – If true, boolean dataframe is created to show possible
 future bias in dataset. More specifically, booleans
 correspond to the dates each individual ticker is actually
@@ -1780,6 +1775,24 @@ in top_n. This changes output to Tuple when true.</p></li>
 </dd>
 <dt class="field-even">Returns</dt>
 <dd class="field-even"><p>list of tickers in the Top N marketcap between start end date</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt id="siftools.sif_utils.guess_factor_type">
+<code class="sig-prename descclassname">siftools.sif_utils.</code><code class="sig-name descname">guess_factor_type</code><span class="sig-paren">(</span><em class="sig-param"><span class="n">data</span><span class="p">:</span> <span class="n">Union<span class="p">[</span>pandas.core.series.Series<span class="p">, </span>pandas.core.frame.DataFrame<span class="p">]</span></span></em>, <em class="sig-param"><span class="n">factor</span><span class="p">:</span> <span class="n">Optional<span class="p">[</span>str<span class="p">]</span></span> <span class="o">=</span> <span class="default_value">None</span></em><span class="sig-paren">)</span><a class="headerlink" href="#siftools.sif_utils.guess_factor_type" title="Permalink to this definition">¶</a></dt>
+<dd><p>Basic function for detecting the datatype of an input</p>
+<p>Uses indexes and dimensions to fit datasets into either: ‘frame’, ‘series’, or ‘ticker’</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>data</strong> – provided data to categorize into data type</p></li>
+<li><p><strong>factor</strong> – If available, provide factor name to look up datatype from config</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>string of ‘frame’, ‘series’, or ‘ticker’ corresponding to type the data fits</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1917,12 +1930,15 @@ If none, temporary connection will be used</p></li>
       </div>
     </div>
 
-    <script src="_static/js/index.js"></script>
+    
+  <script src="_static/js/index.3da636dd464baa7582d2.js"></script>
+
+
     <footer class="footer mt-5 mt-md-0">
   <div class="container">
     <p>
           &copy; Copyright 2020, Smith Investment Fund.<br/>
-        Created using <a href="http://sphinx-doc.org/">Sphinx</a> 3.1.1.<br/>
+        Created using <a href="http://sphinx-doc.org/">Sphinx</a> 3.4.1.<br/>
     </p>
   </div>
 </footer>
