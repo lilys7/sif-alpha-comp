@@ -1,5 +1,5 @@
 [tool.poetry]
-name = "sif_project"
+name = "sif"
 version = "0.1.0"
 description = "Main repository for Smith Investment Fund Quantitative Team"
 authors = ["Smith Investment Fund"]
