@@ -657,4 +657,3 @@ def rwa(df: pd.DataFrame, features: List[Any], target: Any, apply_signs: bool = 
     if apply_signs:  # If apply_signs is True, make weights match the sign of the beta for the respective feature
         rescaled_weights *= (beta >= 0) * 2 - 1
     return dict(zip(features, rescaled_weights))
-
