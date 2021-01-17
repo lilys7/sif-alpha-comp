@@ -319,12 +319,12 @@ class SearchResult:
         with open(os.path.join(local_dir, result_dir, "params.json"), 'r') as f:
             try:
                 params = json.load(f)
-            except JSONDecodeError:
+            except json.JSONDecodeError:
                 params = None
         with open(os.path.join(local_dir, result_dir, "result.json"), 'r') as f:
             try:
                 return params, json.load(f)
-            except JSONDecodeError:
+            except json.JSONDecodeError:
                 return params, None
 
     def __add__(self, other):
@@ -342,9 +342,7 @@ class SearchResult:
                 f"\nGot: {other.param_cols}\nExpected: {self.param_cols}"
             )
         elif self.alpha != other.alpha:
-            raise ValueError(
-                f"SearchResults use different Alpha classes, cannot safely combine results"
-            )
+            raise ValueError("SearchResults use different Alpha classes, cannot safely combine results")
         elif self.maximize != other.maximize:
             raise ValueError("SearchResults use different maximize parameters, cannot safely combine results")
 

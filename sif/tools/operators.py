@@ -401,7 +401,7 @@ def group_func(
     values = np.empty_like(arr)
     values[pd.isnull(group)] = np.nan
     for eachgroup in np.unique(group[~pd.isnull(group)]):
-            values[group == eachgroup] = func(arr[group == eachgroup], **kwargs)
+        values[group == eachgroup] = func(arr[group == eachgroup], **kwargs)
     return values
 
 

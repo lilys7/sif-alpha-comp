@@ -81,7 +81,7 @@ def create_single_backtest_result(seed) -> SBT_RESULT:
 
 
 @pytest.fixture(name='sample_mbt')
-def create_single_backtest_result(seed) -> MBT_RESULT:
+def create_multiple_backtest_result(seed) -> MBT_RESULT:
     np.random.seed(seed)
     num_days = 500
     num_tickers = 100
@@ -89,5 +89,3 @@ def create_single_backtest_result(seed) -> MBT_RESULT:
     ret = pd.DataFrame(np.random.random((num_days, num_alphas)))
     holdings = [pd.DataFrame(np.random.random((num_days, num_tickers))) for _ in range(num_alphas)]
     return ret, holdings
-
-
