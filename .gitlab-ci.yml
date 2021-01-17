@@ -35,6 +35,7 @@ stages:
   - static-analysis
   - testing
   - auto-doc
+  - publish-docs
 
 flake8:
   stage: static-analysis
