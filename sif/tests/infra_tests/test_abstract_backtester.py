@@ -4,8 +4,8 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from sif.infrastructure.backtesters import abstractbacktester
-from sif.tools import sif_utils as su
+from sif.sifinfra.backtesters import abstractbacktester
+from sif.siftools import sif_utils as su
 
 
 class TestAbstractBacktester(unittest.TestCase):

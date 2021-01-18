@@ -41,8 +41,9 @@ flake8:
   stage: static-analysis
   script:
     - poetry run isort sif/
-    - poetry run flake8 --max-line-length=120 sif/infrastructure/
-    - poetry run flake8 --max-line-length=120 sif/tools/
+    - poetry run flake8 --max-line-length=120 sif/sifinfra/
+    - poetry run flake8 --max-line-length=120 sif/siftools/
+    - poetry run flake8 --max-line-length=120 sif/siftools/
     - poetry run flake8 --max-line-length=120 sif/tests/
 
 pytest:
@@ -68,5 +69,5 @@ pages:
 #    - git add public/
 #    - git commit -m "Published docs"
 #    - git push
-  only:
-    - doc-pages
+#  only:
+#    - doc-pages

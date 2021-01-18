@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from sif.configs.config import table_columns
-from sif.infrastructure.backtesters import abstractbacktester as ab
+from sif.sifinfra.backtesters import abstractbacktester as ab
 
 ab.AbstractBacktester.__abstractmethods__ = set()
 

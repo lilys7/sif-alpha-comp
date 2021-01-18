@@ -1,7 +1,7 @@
-from sif.tools import abstractalpha
-from sif.tools import operators as op
+from sif.siftools import abstractalpha
+from sif.siftools import operators as op
 
-settings = {'name': 'test_alpha_9',
+settings = {'name': 'test_alpha_7',
             'lookback': 250,
             'factors': ['revenueusd', 'assets', 'industry'],
             'universe_size': 1000}

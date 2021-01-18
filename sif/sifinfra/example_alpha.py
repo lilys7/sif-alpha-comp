@@ -1,7 +1,7 @@
 import numpy as np
 
-from sif.tools import abstractalpha
-from sif.tools import operators as op
+from sif.siftools import abstractalpha
+from sif.siftools import operators as op
 
 
 class Alpha(abstractalpha.AbstractAlpha):
