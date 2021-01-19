@@ -17,6 +17,7 @@ flake8 = "^3.8.3"
 tqdm = "^4.50.2"
 psycopg2-binary = "^2.8.6"
 dill = "^0.3.3"
+pytest-mock = "^3.5.1"
 
 [tool.poetry.dev-dependencies]
 pytest = "^5.2"
