@@ -7,8 +7,8 @@ import datetime
 import pandas as pd
 
 # Local imports
-from sif_project.siftools.abstractalpha import AbstractAlpha
-from sif_project.configs.config import Date
+from sif.siftools.abstractalpha import AbstractAlpha
+from sif.configs.config import Date
 
 BACKTEST_ENDPOINT_URL = "http://142.93.116.14:5656/backtest/validate"
 
@@ -79,7 +79,7 @@ def _get_backtest_results(task_id: str):
     if get_resp.status_code == 200:
         # TODO: Get meta information about exact progress amount on task
         while get_resp.json().get('status') == 'PROGRESS':
-            time.sleep(1)
+            time.sleep(2)
             get_resp = requests.get(BACKTEST_ENDPOINT_URL, {'id': task_id, 'json': True})
     return get_resp
 
@@ -92,7 +92,7 @@ def returns_json_to_df(returns_json):
     df = pd.DataFrame(index=dates, columns=['ret'])
     for str_date, ret in returns_json.items():
         date = datetime.datetime.fromtimestamp(int(str_date) / 1000.0)
-        df.loc[date]['ret'] = ret
+        df.loc[date]['ret'] = float(ret)
     return df
 
 
@@ -104,6 +104,6 @@ def holdings_json_to_df(holdings_json):
     # Add weights for each ticker to DataFrame
     df = pd.DataFrame(index=dates)
     for ticker, weights in holdings_json.items():
-        df[ticker] = pd.Series(weights.values(), index=dates)
+        df[ticker] = pd.to_numeric(pd.Series(weights.values(), index=dates))
 
     return df
