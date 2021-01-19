@@ -1,6 +1,7 @@
 import datetime
-import pytest
+
 import pandas as pd
+import pytest
 
 # Local imports
 import sif.siftools.alpha_submission_client as asc
@@ -24,6 +25,7 @@ def create_start_date():
 def create_end_date():
     return datetime.datetime(2020, 1, 1)
 
+
 def test_server_backtest_submission_error(mocker, start_date, end_date):
     mocker.patch(
         'sif.siftools.alpha_submission_client._submit_alpha',
@@ -31,6 +33,7 @@ def test_server_backtest_submission_error(mocker, start_date, end_date):
     )
     with pytest.raises(asc.SubmissionError):
         asc.server_backtest(None, start_date, end_date)
+
 
 def test_server_backtest_server_backtest_error(mocker, start_date, end_date):
     mocker.patch(
@@ -43,6 +46,7 @@ def test_server_backtest_server_backtest_error(mocker, start_date, end_date):
     )
     with pytest.raises(asc.ServerBacktestError):
         asc.server_backtest(None, start_date, end_date)
+
 
 def test_server_backtest_success(mocker, start_date, end_date):
     returns_json = {
@@ -70,7 +74,7 @@ def test_server_backtest_success(mocker, start_date, end_date):
     )
     mocker.patch(
         'sif.siftools.alpha_submission_client.json.loads',
-        side_effect=lambda x: x # just return dictionary themselves
+        side_effect=lambda x: x  # just return dictionary themselves
     )
     returns_df, holdings_df = asc.server_backtest(None, start_date, end_date)
 

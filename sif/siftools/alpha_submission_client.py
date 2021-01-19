@@ -1,14 +1,15 @@
-import requests
-import dill
 import base64
-import time
-import json
 import datetime
-import pandas as pd
+import json
+import time
 
+import dill
+import pandas as pd
+import requests
+
+from sif.configs.config import Date
 # Local imports
 from sif.siftools.abstractalpha import AbstractAlpha
-from sif.configs.config import Date
 
 BACKTEST_ENDPOINT_URL = "http://142.93.116.14:5656/backtest/validate"
 
