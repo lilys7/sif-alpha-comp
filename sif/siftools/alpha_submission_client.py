@@ -35,6 +35,20 @@ def server_backtest(
     start_date: Date,
     end_date: Date,
 ):
+    """Submit your alpha to run a backtest on the server
+
+    Args:
+        alpha: Alpha object that will run on server backtest
+        start_date: (datetime) start date of backtest
+        end_date: (datetime) end date of backtest
+
+    Returns:
+        returns_df, holdings_df: tuple of dataframes with daily returns and holdings of alpha from backtest
+
+    Raises:
+        SubmissionError: Error occurred when submitting alpha
+        ServerBacktestError: Error occurred on the server when starting backtest or during backtest.
+    """
     submit_resp = _submit_alpha(alpha, start_date, end_date)
 
     # On successful submit
@@ -59,6 +73,7 @@ def _submit_alpha(
     start_date: Date,
     end_date: Date,
 ):
+    """Sends alpha to server in json dictionary using a post request"""
     # Preparing alpha by pickling and converting to base64
     alpha_base64_str = base64.b64encode(dill.dumps(alpha)).decode('utf-8')
 
@@ -74,6 +89,15 @@ def _submit_alpha(
 
 
 def _get_backtest_results(task_id: str):
+    """Retries server with a get requests every 2 seconds until backtest finishes (either successfully
+    or errors out)
+
+    Args:
+        task_id: Given celery task id of backtest
+
+    Returns:
+        get_resp: Response from get request
+    """
     get_resp = requests.get(BACKTEST_ENDPOINT_URL, {'id': task_id, 'json': True})
 
     # If get request is successful keep making a request until backtest is not in progress
@@ -86,6 +110,14 @@ def _get_backtest_results(task_id: str):
 
 
 def returns_json_to_df(returns_json):
+    """Converts returns json from a successful backtest to returns dataframe
+
+    Args:
+        returns_json: dictionary with string keys of datetimes in epoch milliseconds and string values of returns
+
+    Returns:
+        df: returns DataFrame
+    """
     # Convert all dates from unix epoch time in milliseconds to datetime
     dates = [datetime.datetime.fromtimestamp(int(date) / 1000.0) for date in list(returns_json.keys())]
 
@@ -98,6 +130,15 @@ def returns_json_to_df(returns_json):
 
 
 def holdings_json_to_df(holdings_json):
+    """Converts holdings json from a successful backtest to holdings dataframe
+
+        Args:
+            holdings_json: dictionary with string keys of ticker and string values of dictionary from string
+            datetimes in epoch milliseconds to string values of returns.
+
+        Returns:
+            df: holdings DataFrame with columns as tickers and index datetimes
+        """
     # Get dates used in backtest (This assumes the dates for ticker is the same)
     tickers = list(holdings_json)
     dates = [datetime.datetime.fromtimestamp(int(date) / 1000.0) for date in list(holdings_json[tickers[0]].keys())]
