@@ -123,7 +123,7 @@ class AbstractBacktester(ABC):
         Args:
             n: number of tickers to include in universe
             meta_dict: Optional parameter to specify metadata fields to filter tickers on.
-                       See sif.toolssif_utils.get_universe_on_day for more details
+                       See sif.siftools.sif_utils.get_universe_on_day for more details
 
         Returns:
             dictionary with rebalance dates as keys and universes as values
