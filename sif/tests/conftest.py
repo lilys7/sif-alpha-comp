@@ -44,12 +44,6 @@ def full_settings1() -> Dict[str, Any]:
     pass
 
 
-@pytest.fixture(name='ab_backtester')
-def abstract_object(ab_settings1) -> ab.AbstractBacktester:
-    backtester = ab.AbstractBacktester(**ab_settings1)
-    return backtester
-
-
 @pytest.fixture(name='sample_data')
 def create_data_struct(seed) -> DataStruct:
     np.random.seed(seed)
