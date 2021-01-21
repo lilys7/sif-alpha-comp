@@ -7,14 +7,8 @@ import pandas as pd
 from tqdm import tqdm
 
 from sif.configs import config
-<<<<<<< HEAD:sif/infrastructure/backtesters/chunked_backtesters.py
-from sif.configs.config import DataStruct, Date
-from sif.infrastructure.backtesters.abstractbacktester import \
-=======
 from sif.configs.config import MBT_RESULT, SBT_RESULT, DataStruct, Date
-from sif.sifinfra.backtesters.abstractbacktester import \
->>>>>>> ryan/hyperopt:sif/sifinfra/backtesters/chunked_backtesters.py
-    AbstractBacktester
+from sif.sifinfra.backtesters.abstractbacktester import AbstractBacktester
 from sif.siftools import sif_utils as su
 from sif.siftools.abstractalpha import AbstractAlpha
 

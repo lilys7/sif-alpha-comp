@@ -6,8 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sif.configs.config import DataStruct, table_columns
-from sif.infrastructure.backtesters import abstractbacktester as ab
+from sif.configs.config import (MBT_RESULT, SBT_RESULT, DataStruct,
+                                table_columns)
+from sif.sifinfra.backtesters import abstractbacktester as ab
 
 
 @pytest.fixture(name='seed')
@@ -67,3 +68,24 @@ def create_data_struct(seed) -> DataStruct:
         data[factor] = pd.Series(np.random.random(num_tickers), index=tickers)
 
     return data
+
+
+@pytest.fixture(name='sample_sbt')
+def create_single_backtest_result(seed) -> SBT_RESULT:
+    np.random.seed(seed)
+    num_days = 500
+    num_tickers = 100
+    ret = pd.Series(np.random.random(num_days))
+    holdings = pd.DataFrame(np.random.random((num_days, num_tickers)))
+    return ret, holdings
+
+
+@pytest.fixture(name='sample_mbt')
+def create_multiple_backtest_result(seed) -> MBT_RESULT:
+    np.random.seed(seed)
+    num_days = 500
+    num_tickers = 100
+    num_alphas = 10
+    ret = pd.DataFrame(np.random.random((num_days, num_alphas)))
+    holdings = [pd.DataFrame(np.random.random((num_days, num_tickers))) for _ in range(num_alphas)]
+    return ret, holdings
