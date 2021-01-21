@@ -1,11 +1,11 @@
 import datetime
 import os
+import pickle
 from typing import Any, Dict
 
 import numpy as np
 import pandas as pd
 import pytest
-import pickle
 
 from sif.configs.config import table_columns
 from sif.infrastructure.backtesters import abstractbacktester as ab

@@ -7,7 +7,6 @@ import pandas as pd
 import pytest
 
 from sif.configs.config import DataStruct, table_columns
-from sif.infrastructure.backtesters import abstractbacktester as ab
 
 
 @pytest.fixture(name='seed')
