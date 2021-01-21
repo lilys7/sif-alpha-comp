@@ -3,11 +3,19 @@ from shutil import rmtree
 
 import pytest
 
+<<<<<<< HEAD
 sample_alpha_folder = 'sif/infrastructure/sample_alpha_pool'
 alpha1 = f'{sample_alpha_folder}/buzywhqvvj.py'
 alpha2 = f'{sample_alpha_folder}/coldhffvep.py'
 local_data = 'localdata.npy'
 script_command = 'python -m sif.infrastructure.backtest'
+=======
+sample_alpha_folder = 'sif/sifinfra/sample_alpha_pool'
+alpha1 = f'{sample_alpha_folder}/buzywhqvvj.py'
+alpha2 = f'{sample_alpha_folder}/coldhffvep.py'
+local_data = 'localdata.npy'
+script_command = 'python -m sif.sifinfra.backtest'
+>>>>>>> ryan/hyperopt
 temp_dir = '_temp'
 
 

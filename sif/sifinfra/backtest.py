@@ -5,8 +5,13 @@ from datetime import datetime, timedelta
 from functools import reduce
 from pathlib import Path
 
+<<<<<<< HEAD:sif/infrastructure/backtest.py
 from sif.infrastructure.alpha_engine import load_all_alphas, load_alphas
 from sif.infrastructure.backtesters.full_backtesters import \
+=======
+from sif.sifinfra.alpha_engine import load_all_alphas, load_alphas
+from sif.sifinfra.backtesters.full_backtesters import \
+>>>>>>> ryan/hyperopt:sif/sifinfra/backtest.py
     FullMultipleBacktester
 
 if __name__ == '__main__':

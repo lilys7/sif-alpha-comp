@@ -1,5 +1,5 @@
 import datetime
-from typing import Dict, Union
+from typing import Dict, List, Tuple, Union
 
 import pandas as pd
 
@@ -67,3 +67,5 @@ settings = {'start_date': datetime.datetime(day=1, month=1, year=2007),
 
 Date = datetime.datetime
 DataStruct = Dict[str, Union[pd.Series, pd.DataFrame]]
+SBT_RESULT = Tuple[pd.Series, pd.DataFrame]  # Single backtester result
+MBT_RESULT = Tuple[pd.DataFrame, List[pd.DataFrame]]  # Multiple backtester result
