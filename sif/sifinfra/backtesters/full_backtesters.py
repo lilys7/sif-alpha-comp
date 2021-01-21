@@ -11,10 +11,9 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from sif.configs.config import DataStruct, Date
+from sif.configs.config import MBT_RESULT, SBT_RESULT, DataStruct, Date
 from sif.configs.db_config import ALL_FACTORS
-from sif.infrastructure.backtesters.abstractbacktester import \
-    AbstractBacktester
+from sif.sifinfra.backtesters.abstractbacktester import AbstractBacktester
 from sif.siftools import sif_utils as su
 from sif.siftools.abstractalpha import AbstractAlpha
 
@@ -109,7 +108,7 @@ class FullBacktester(AbstractBacktester, ABC):
     @abstractmethod
     def backtest(
             self, alpha: Union[AbstractAlpha, List[AbstractAlpha]], use_env_universe: bool = False
-    ) -> Tuple[Union[pd.Series, pd.DataFrame], pd.DataFrame]:
+    ) -> Union[SBT_RESULT, MBT_RESULT]:
         raise NotImplementedError(
             'Class inheriting from FullBacktester must implement backtest method'
         )
@@ -228,7 +227,7 @@ class FullSingleBacktester(FullBacktester):
     """Child of FullBacktester which handles backtesting a single alpha per backtest call"""
     def backtest(
             self, alpha: AbstractAlpha, use_env_universe: bool = True, progress_bar: bool = True
-    ) -> Tuple[pd.Series, pd.DataFrame]:
+    ) -> SBT_RESULT:
         """Performs backtest process over given environment settings, using the given alpha
         instance's generate_day() function to compute holdings everyday
 
@@ -407,7 +406,7 @@ class FullMultipleBacktester(FullSingleBacktester):
             progress_bar: bool = True,
             names: Optional[List[str]] = None,
             processes: Optional[int] = 0
-    ) -> Tuple[pd.DataFrame, List[pd.DataFrame]]:
+    ) -> MBT_RESULT:
         """Overrides the single backtest method to give optional functionality to use
         multiprocessing in backtesting a list of alpha instances using the environment's settings
 
