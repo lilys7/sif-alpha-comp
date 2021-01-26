@@ -34,37 +34,40 @@ the researcher to go from idea to implementation very easily.
 
 ```python
 import datetime
-from sif.sifinfra.backtesters import full_backtesters as fb
+from sif.siftools.backtesters import full_backtesters as fb
 from sif.siftools.abstractalpha import AbstractAlpha
 from sif.siftools import operators as op
 
 backtester = fb.FullSingleBacktester(
-    start_date=datetime.datetime(year=2014, month=1, day=1),
-    end_date=datetime.datetime(year=2017, month=1, day=1),
-    universe_rebalance_dates=[(1, 1), (4, 1), (7, 1), (10, 1)],
-    max_lookback=252,
-    universe_size=500,
-    factors=['netinc', 'equity', 'sector']
+  start_date=datetime.datetime(year=2014, month=1, day=1),
+  end_date=datetime.datetime(year=2017, month=1, day=1),
+  universe_rebalance_dates=[(1, 1), (4, 1), (7, 1), (10, 1)],
+  max_lookback=252,
+  universe_size=500,
+  factors=['netinc', 'equity', 'sector']
 )
 
-class Alpha(AbstractAlpha):
-    """
-    Signal that is bullish on high ROE stocks given they also have a high ROE increase. Bearish on opposite
-    """
-    def __init__(self):
-        self.name = 'RoeCombined'
-        self.lookback = 252
-        self.universe_size = 500
-        self.factor_list = ['netinc', 'equity', 'sector']
-    
-    def generate_day(self, day, data):
-        roe = data['netinc'] / data['equity']
-        change = op.group_zscore((roe[day] / roe[day - self.lookback]) - 1, data['sector'])
-        raw = op.group_zscore(roe[day], data['sector'])
-        factor = op.group_zscore(change + raw, data['sector'])
-        return op.weight(factor)
 
- returns, holdings = backtester.backtest(Alpha())
+class Alpha(AbstractAlpha):
+  """
+  Signal that is bullish on high ROE stocks given they also have a high ROE increase. Bearish on opposite
+  """
+
+  def __init__(self):
+    self.name = 'RoeCombined'
+    self.lookback = 252
+    self.universe_size = 500
+    self.factor_list = ['netinc', 'equity', 'sector']
+
+  def generate_day(self, day, data):
+    roe = data['netinc'] / data['equity']
+    change = op.group_zscore((roe[day] / roe[day - self.lookback]) - 1, data['sector'])
+    raw = op.group_zscore(roe[day], data['sector'])
+    factor = op.group_zscore(change + raw, data['sector'])
+    return op.weight(factor)
+
+
+returns, holdings = backtester.backtest(Alpha())
 ```
 
 View `examples/new_alpha_research.ipynb` and `examples/full_backtester_demo.ipynb` for more in-depth starter guides.

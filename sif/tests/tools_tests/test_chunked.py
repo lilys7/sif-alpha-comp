@@ -2,7 +2,7 @@ import datetime
 import unittest
 
 from sif.sifinfra import example_alpha
-from sif.sifinfra.backtesters import chunked_backtesters as cb
+from sif.siftools.backtesters import chunked_backtesters as cb
 
 """
 Unit tests for alpha pool sifinfra
