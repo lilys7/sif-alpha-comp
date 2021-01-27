@@ -33,10 +33,41 @@ before_script:
   
 stages:
   - static-analysis
+  - testing
+  - auto-doc
 
 flake8:
   stage: static-analysis
   script:
-    - poetry run flake8 --max-line-length=120 sif_project/infrastructure/
-    - poetry run flake8 --max-line-length=120 sif_project/siftools/
-    - poetry run flake8 --max-line-length=120 sif_project/tests/
+    - poetry run isort sif/
+    - poetry run flake8 --max-line-length=120 sif/sifinfra/
+    - poetry run flake8 --max-line-length=120 sif/siftools/
+    - poetry run flake8 --max-line-length=120 sif/sifinsights/
+    - poetry run flake8 --max-line-length=120 sif/tests/
+
+pytest:
+  stage: testing
+  script:
+    - poetry run pytest -W ignore sif/tests
+
+sphinx:
+  stage: auto-doc
+  script:
+    - cd docs && poetry run make html && cd ..
+    - poetry run sphinx-apidoc -e -f -o docs/ sif/ sif/tests/
+    - cd docs && poetry run make clean html && cd ..
+
+#pages:
+#  stage: publish-docs
+#  script:
+#    - git checkout doc-pages  # move to pages branch
+#    - git checkout master -- docs  # copy docs to branch
+#    - cp -rf docs/_build/**/* public/  # copy the html and source files to public, overwriting existing files
+#    - git restore --staged docs/  # clear docs from git cache
+#    - rm -rf docs/
+##    # vvv Don't know if these are needed
+##    - git add public/
+##    - git commit -m "Published docs"
+##    - git push
+##  only:
+##    - doc-pages

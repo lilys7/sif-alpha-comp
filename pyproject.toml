@@ -1,6 +1,6 @@
 [tool.poetry]
-name = "sif_project"
-version = "0.1.0"
+name = "sif"
+version = "0.2.0"
 description = "Main repository for Smith Investment Fund Quantitative Team"
 authors = ["Smith Investment Fund"]
 
@@ -12,15 +12,22 @@ numpy = "^1.18.1"
 pandas = "^1.0.3"
 scipy = "^1.4.1"
 quandl = "^3.5.3"
-sqlalchemy = "^1.3.20"
 flake8 = "^3.8.3"
 tqdm = "^4.50.2"
 psycopg2-binary = "^2.8.6"
+dill = "^0.3.3"
+SQLAlchemy = "^1.3.22"
+hyperopt = "^0.2.5"
+ray = {extras = ["tune"], version = "^1.1.0"}
 
 [tool.poetry.dev-dependencies]
 pytest = "^5.2"
 jupyterlab = "^2.2.9"
 notebook = "^6.1.4"
+Sphinx = "^3.4.1"
+pydata-sphinx-theme = "^0.4.1"
+isort = "^5.7.0"
+pytest-mock = "^3.5.1"
 
 [build-system]
 requires = ["poetry>=0.12"]
