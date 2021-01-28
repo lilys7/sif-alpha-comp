@@ -4,6 +4,7 @@ import ast
 from datetime import datetime, timedelta
 from functools import reduce
 from pathlib import Path
+import logging
 
 from sif.sifinfra.alpha_engine import load_all_alphas, load_alphas
 from sif.sifinfra.backtesters.full_backtesters import FullMultipleBacktester
@@ -32,10 +33,19 @@ if __name__ == '__main__':
     parser.add_argument('--no-save', action='store_true', default=False,
                         help='Add flag to disable saving CSV\'s by default (will save if -o or -r are explicitly '
                              'written')
+    parser.add_argument('--verbose', '-v', type=int,
+                        default=2,
+                        choices=range(6),
+                        help='Logging level. (Debug: 1, Info: 2, Warning: 3, Error: 4, Critical: 5). Default: 2')
     args = parser.parse_args()
+
+    # Set Logging level
+    logger = logging.getLogger()
+    logger.setLevel(args.verbose * 10)
 
     def flatten(a):
         return [j for i in a for j in i]
+
     # Variables independent of alpha file contents
     alphas = flatten([load_alphas(Path(i)) for i in args.alpha_file] +
                      flatten([load_all_alphas(Path(i)) for i in args.alpha_folder]))
@@ -52,7 +62,8 @@ if __name__ == '__main__':
     factors = list(reduce(lambda s, e: s | set(e), [i.factor_list for i in alphas], set()))
 
     if args.local_data is None:
-        backtester = FullMultipleBacktester(start_day, end_day, rebalance_dates, max_lookback, universe_size, factors)
+        backtester = FullMultipleBacktester(start_day, end_day, rebalance_dates, max_lookback,
+                                            universe_size=universe_size, factors=factors)
     else:
         backtester = FullMultipleBacktester.from_local(args.local_data)
 
