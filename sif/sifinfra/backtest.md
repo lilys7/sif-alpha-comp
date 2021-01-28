@@ -13,7 +13,8 @@ From the infrastructure directory, run `python backtest.py` with the following a
 | `--universe-size` | `-u` | Number of tickers to include at any given date | int | As specified in alpha |
 | `--save-holdings` | `-o` | File name pattern to save holdings to (see below) | Relative/Absolute path | holdings |
 | `--save-returns` | `-r` | CSV file to save returns data to | Relative/Absolute path | returns.csv |
-| `--no-save` |  | Disables saving to CSV's. Note that when `-o` or `-r` is specified, that file will still be written | Flag (none) | |
+| `--no-save` |  | Disables saving to CSV's. Note that when `-o` or `-r` is specified, that file will still be written | |
+| `--verbose` | `-v` | Logging level. (None: 0, Debug: 1, Info: 2, Warning: 3, Error: 4, Critical: 5) | int | 2 |
 
 ## Output
 The script will print a tuple: First entry is returns for the given alphas, and the second is holdings.
