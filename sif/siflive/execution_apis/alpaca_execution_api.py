@@ -4,9 +4,9 @@ from datetime import datetime
 import alpaca_trade_api as tradeapi
 import alpaca_trade_api.entity
 from loguru import logger
-from sif_project.live_execution.execution_apis.abstract_execution_api import AbstractExecutionAPI
-from sif_project.live_execution.order import Order
-from sif_project.live_execution.position import Position
+from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
+from sif.siflive.order import Order
+from sif.siflive.position import Position
 from sif_project.configs.db_config import ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY
 
 """

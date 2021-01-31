@@ -1,10 +1,10 @@
 import math
 from typing import Dict, List, Optional, TypeVar
 
-from sif_project.live_execution.order import Order
-from sif_project.live_execution.position import Position
-from sif_project.live_execution.execution_apis.alpaca_execution_api import AlpacaExecutionAPI
-from sif_project.live_execution.execution_apis.alpaca_execution_api import AbstractExecutionAPI
+from sif.siflive.order import Order
+from sif.siflive.position import Position
+from sif.siflive.execution_apis.alpaca_execution_api import AlpacaExecutionAPI
+from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
 
 A = TypeVar('A', bound=AbstractExecutionAPI)
 

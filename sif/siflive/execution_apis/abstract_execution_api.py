@@ -1,7 +1,7 @@
 from abc import ABC
 from typing import List, Dict, Optional
-from sif_project.live_execution.order import Order
-from sif_project.live_execution.position import Position
+from sif.siflive.order import Order
+from sif.siflive.position import Position
 
 
 class AbstractExecutionAPI(ABC):
