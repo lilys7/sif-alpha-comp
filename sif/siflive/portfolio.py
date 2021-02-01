@@ -1,10 +1,9 @@
 import math
 from typing import Dict, List, Optional, TypeVar
 
+from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
 from sif.siflive.order import Order
 from sif.siflive.position import Position
-from sif.siflive.execution_apis.alpaca_execution_api import AlpacaExecutionAPI
-from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
 
 A = TypeVar('A', bound=AbstractExecutionAPI)
 
@@ -15,7 +14,9 @@ class Portfolio:
         if issubclass(execution_api_class, AbstractExecutionAPI):
             return execution_api_class()
         else:
-            raise ValueError(f"Invalid execution API choice. Valid options are AlpacaExecutionAPI")
+            raise ValueError(
+                f"Invalid execution API choice. Valid options must come from the following list: "
+                f"{[cls.__name__ for cls in AbstractExecutionAPI.__subclasses__()]}")
 
     def __init__(self, execution_api_class: A,
                  is_paper_portfolio: bool = True):
@@ -32,7 +33,7 @@ class Portfolio:
 
     def rebalance(self, weights: Dict[str, float]) -> List[Order]:
         """
-
+        TODO: refactor rebalancing method to follow proper rebalancing strategy
         Args:
             weights:
 

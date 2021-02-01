@@ -21,9 +21,9 @@ the retry environment variables as configured.
 
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
-    def __init__(self):
-        self.api = tradeapi.REST(ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY,
-                                 base_url='https://paper-api.alpaca.markets')
+    def __init__(self, api_initializer=tradeapi.REST(ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY,
+                                 base_url='https://paper-api.alpaca.markets')):
+        self.api = api_initializer
         self.account = self.api.get_account()
 
     def get_account_balance(self) -> Dict[str, float]:
@@ -67,8 +67,6 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             None if order submission is unsuccessful
 
         """
-
-        # TODO: Test that we actually have enough available cash to place this order
 
         # TODO: If you sell stock that you do not hold a position in, Alpaca automatically converts to a short sell,
         #  we need to determine if we would like to include this behavior (I'm leaning towards enforcing an explicit
@@ -282,8 +280,6 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             orders = self.api.list_orders(status='all', limit=500)
             for order in orders:
                 if order.symbol == alpaca_position.symbol:
-                    # TODO: How are we handling this date (in terms of type (datetime?) and whether we want to deal
-                    #  with timezones)
                     return order.created_at.to_pydatetime()
             return None
         except tradeapi.rest.APIError as api_err:
