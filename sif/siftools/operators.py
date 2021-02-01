@@ -398,15 +398,15 @@ def group_func(
         1 x n numpy array of computed values for the given function
     """
     group = np.array(group)
-    values = np.array([np.nan] * arr.shape[0])
-    for eachgroup in np.unique(group):
-        temp = func(np.where(group == eachgroup, arr, np.nan), **kwargs)
-        values = np.where(group == eachgroup, temp, values)
+    values = np.empty_like(arr)
+    values[pd.isnull(group)] = np.nan
+    for eachgroup in np.unique(group[~pd.isnull(group)]):
+        values[group == eachgroup] = func(arr[group == eachgroup], **kwargs)
     return values
 
 
 def group_summarize_func(
-        arr: np.ndarray, group: np.ndarray, func: Callable
+        arr: np.ndarray, group: np.ndarray, func: Callable, **kwargs
 ) -> np.ndarray:
     """Computes the [func] of a 1 x n array in each group.
     Should only be used with summary functions (i.e. mean, sum, std).
@@ -421,11 +421,8 @@ def group_summarize_func(
         function. sorted(unique_groups) order
     """
     group = np.array(group)
-    unique_groups = np.unique(group)
-    values = np.array([np.nan] * unique_groups.shape[0])
-    for eachgroup in unique_groups:
-        temp = func(np.where(group == eachgroup, arr, np.nan))
-        values = np.where(unique_groups == eachgroup, temp, values)
+    unique_groups = np.unique(group[~pd.isnull(group)])
+    values = np.array([func(arr[group == eachgroup], **kwargs) for eachgroup in unique_groups])
     return values
 
 

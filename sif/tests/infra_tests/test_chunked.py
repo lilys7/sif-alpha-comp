@@ -1,11 +1,11 @@
 import datetime
 import unittest
 
-from sif.infrastructure import example_alpha
-from sif.infrastructure.backtesters import chunked_backtesters as cb
+from sif.sifinfra import example_alpha
+from sif.sifinfra.backtesters import chunked_backtesters as cb
 
 """
-Unit tests for alpha pool infrastructure
+Unit tests for alpha pool sifinfra
 """
 
 
