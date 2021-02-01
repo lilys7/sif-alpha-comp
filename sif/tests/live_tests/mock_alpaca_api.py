@@ -1,7 +1,3 @@
-from typing import Dict
-
-from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
-
 class MockAccount:
     def __init__(self, cash, equity):
         # Storing variables as strings since the actual API responses have them as Strings
@@ -16,7 +12,7 @@ class MockTrade:
 
 class MockAlpacaAPI:
     """
-        Hardcoded responses to the same methods that the Alpaca REST API uses.
+        Hardcoded responses to the same methods that the Alpaca REST API uses.`
         Used for unit testing the AlpacaExecutionAPI class.
     """
 
@@ -32,4 +28,5 @@ class MockAlpacaAPI:
         # Returns 500 regardless of ticker to simplify testing
         return MockTrade(price=500.0)
 
-# TODO: If we want additional testing coverage/capabilities, build out basic tracking of positions and buy/sell orders to this class
+# TODO: If we want additional testing coverage/capabilities, build out basic tracking of positions and buy/sell orders
+#  to this class

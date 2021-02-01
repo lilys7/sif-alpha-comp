@@ -7,7 +7,7 @@ from loguru import logger
 from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
 from sif.siflive.order import Order
 from sif.siflive.position import Position
-from sif_project.configs.db_config import ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY
+from sif.configs.db_config import ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY
 
 """
 Note from the Alpaca docs: 
