@@ -22,11 +22,11 @@ class MockAlpacaAPI:
 
     def __init__(self, cash, equity):
         # Storing variables as strings since the actual API responses have them as Strings
-        self.cash = str(cash)
-        self.equity = str(equity)
+        self.cash = cash
+        self.equity = equity
 
     def get_account(self) -> MockAccount:
-        return MockAccount(self.cash, self.equity)
+        return MockAccount(self.cash, self.equity + self.cash)
 
     def get_last_trade(self, symbol):
         # Returns 500 regardless of ticker to simplify testing
