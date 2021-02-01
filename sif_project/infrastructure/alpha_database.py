@@ -1,10 +1,15 @@
-import psycopg2
+# Standard libs
 import pickle
 import os
+
+# External libs
+import psycopg2
 import pandas as pd
 import datetime
 
+# Internal libs
 import sif_project.siftools.sif_utils as sif
+from sif_project.configs.db_config import CONNECTION_PARAMS
 
 
 # List of all columns currently in alpha table
@@ -38,7 +43,7 @@ def write_alpha_db(**kwargs):
 
     # INSERT INTO alpha (col1, col2, ... colN) VALUES (%s, %s, ... %s) returning id;
     query = f"""INSERT INTO alpha ({", ".join(alpha_query_cols)}) VALUES ({", ".join(alpha_query_flags)}) returning id;"""
-    _, results = execute_query(query, alpha_query_vals)
+    _, results = sif.execute_query(query, alpha_query_vals)
     alpha_id = results[0][0]
 
     return alpha_id
@@ -58,10 +63,6 @@ def read_alpha_db(search_params, requested_columns=None):
     results = None
     with psycopg2.connect(**CONNECTION_PARAMS) as conn:
         cur = conn.cursor()
-
-
-        # has_sample_start = ['sample_start' in search_params.keys()]
-        # has_sample_end = ['sample_end' in search_params.keys()]
 
         # Get all columns for WHERE clause search
         search_columns = [key for key in search_params.keys() if key not in ['sample_start', 'sample_end']]
@@ -92,7 +93,7 @@ def read_alpha_db(search_params, requested_columns=None):
 
     return results
 
-def write_returns_to_db(returns_file: str, alpha_id: int, is_pickle: bool=False):
+def write_returns_to_db(returns_file: str, alpha_id: int):
     """
     Writes returns to database given dataframe or pickle file containing dataframe of daily returns
     :params:
@@ -104,53 +105,66 @@ def write_returns_to_db(returns_file: str, alpha_id: int, is_pickle: bool=False)
     """
 
     df = None
-    if is_pickle:
-        f = open(returns_file, "rb")
-        df = pd.DataFrame(pickle.load(f))
-        f.close()
+
+    # Read in dataframe from file and format columns
+    if returns_file.endswith(".pkl"):
+        df = pd.DataFrame(pd.read_pickle(returns_file))
+        if df is None:
+            print("Error reading dataframe from file")
+            return
+        df['date'] = df.index
+        df.columns = ['returns', 'date']
     else:
         df = pd.read_csv(returns_file)
+        if df is None:
+            print("Error reading dataframe from file")
+            return
+        df.columns = ['date', 'returns']
     
-    if not df:
-    print("Error reading dataframe")
-    return
 
-    df.columns = ['returns']
-    df['date'] = df.index
+    # Write dataframe to database
     df['alpha_id'] = alpha_id
     conn = psycopg2.connect(**CONNECTION_PARAMS)
     cur = conn.cursor()
-    write_data(df, "returns", cur=cur, conn=conn)
+    sif.write_data(df, "alpha_returns", cur=cur, conn=conn)
 
-def write_holdings_to_db(holdings_file: str, alpha_id: int, is_pickle: bool=False):
+def write_holdings_to_db(holdings_file: str, alpha_id: int):
     """
     Writes holdings to database given dataframe or pickle file containing dataframe of daily holdings
     :params:
         holdings_file - Path to file containing holdings output of alpha
         alpha_id - id of alpha in database of which holdings are being analyzed
-        is_pickle - If true, file path is to pickle file. Otherwise it is to a csv
     :returns:
 
-    """
+    """ 
+    # Read in dataframe from file
     df = None
-    if is_pickle:
-        f = open(holdings_file, "rb")
-        df = pd.DataFrame(pickle.load(f))
-        f.close()
+    if holdings_file.endswith(".pkl"):
+        df = pd.DataFrame(pd.read_pickle(holdings_file))
+        if df is None:
+            print("Error reading dataframe from file")
+            return
+
+        df['date'] = df.index
     else:
-        df = pd.read_csv(holdings_file)
+        df = pd.read_csv(holdings_file, index_col=0)
+ 
+        if df is None:
+            print("Error reading dataframe from file")
+            return
+        print(df)
 
-    if not df:
-        print("Error reading dataframe")
-        return
-
-    df['date'] = df.index
+    # Melt dataframe to get it in in correct format of row = (date, ticker, weight, returns)
     df = df.melt(id_vars=['date'])
+    df.columns = ['date', 'ticker', 'weight']
+    
+    # Add alpha ID columns
     df['alpha_id'] = alpha_id
-    df.columns = ['date', 'ticker', 'weight', 'alpha_id']
     conn = psycopg2.connect(**CONNECTION_PARAMS)
     cur = conn.cursor()
-    write_data(df, "holdings", cur=cur, conn=conn)
+
+    # Write to database
+    sif.write_data(df, "alpha_holdings", cur=cur, conn=conn)
 
 def read_returns_alpha(alpha_id: int, date_start:datetime.date=None, date_end:datetime.date=None):
     """
@@ -162,9 +176,11 @@ def read_returns_alpha(alpha_id: int, date_start:datetime.date=None, date_end:da
     :returns:
     Dataframe containing returns for desired alpha, blank if alpha returns not in database
     """
-    query = "SELECT * FROM returns WHERE alpha_id=%s {};"
+    query = "SELECT * FROM alpha_returns WHERE alpha_id=%s {};"
     and_clause = ""
     where_params = [alpha_id]
+
+    # Add correct search parameters for date range
     if date_start and date_end:
         and_clause = "AND date BETWEEN %s AND %s"
         where_params.extend([date_start, date_end])
@@ -174,8 +190,9 @@ def read_returns_alpha(alpha_id: int, date_start:datetime.date=None, date_end:da
     elif date_end:
         and_clause = "AND date <= %s"
         where_params.append(date_end)
+
     query = query.format(and_clause)
-    result = execute_query(query, where_params)
+    result = sif.execute_query(query, where_params)
     return result
 
 def read_holdings_alpha(alpha_id: int, ticker:str=None, date_start:datetime.date=None, date_end:datetime.date=None):
@@ -189,10 +206,11 @@ def read_holdings_alpha(alpha_id: int, ticker:str=None, date_start:datetime.date
     :returns:
     Dataframe containing holdings for desired alpha, blank if alpha holdings not in database
     """
-    query = "SELECT * FROM holdings WHERE alpha_id = %s {};"
+    query = "SELECT * FROM alpha_holdings WHERE alpha_id = %s {};"
     and_clause = ""
     where_params = [alpha_id]
 
+    # Add correct search parameters for date range
     if date_start and date_end:
         and_clause = "AND date BETWEEN %s AND %s " 
         where_params.extend([date_start, date_end])
@@ -208,12 +226,9 @@ def read_holdings_alpha(alpha_id: int, ticker:str=None, date_start:datetime.date
         where_params.append(ticker)
 
     query = query.format(and_clause)
-    result = execute_query(query, where_params)
+    result = sif.execute_query(query, where_params)
     return result
 
 
 if __name__ == "__main__":
-    date_start = datetime.date(2017, 1, 1)
-    date_end = datetime.date(2017, 9, 1)
-    read_holdings_alpha(1, ticker='ACGL')
-    print(write_alpha_db(researcher="Jungus Bill"))
+    pass
