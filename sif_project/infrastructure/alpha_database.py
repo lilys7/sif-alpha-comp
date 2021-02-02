@@ -186,7 +186,7 @@ def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
        date_start - start date of desired returns
        date_end - end date of desired returns
     :returns:
-    Dataframe containing returns for desired alpha, blank if alpha
+    List of tuples containing returns for desired alpha, blank if alpha
     returns not in database
     """
     query = "SELECT * FROM alpha_returns WHERE alpha_id=%s {};"
@@ -219,7 +219,7 @@ def read_holdings_alpha(alpha_id: int, ticker: str = None, date_start:
        date_start - start date of desired holdings
        date_end - end date of desired holdings
     :returns:
-    Dataframe containing holdings for desired alpha,
+    List of tuples containing holdings for desired alpha,
     blank if alpha holdings not in database
     """
     query = "SELECT * FROM alpha_holdings WHERE alpha_id = %s {};"
