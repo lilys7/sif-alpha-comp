@@ -46,6 +46,10 @@ def execute_query(
         cur = conn.cursor()
         cur.execute(query, params)  # Execute query
 
+        # Check for null response
+        if cur.description == None:
+            return None
+
         # Get column names from response
         col_names = [desc.name for desc in cur.description]
 
@@ -177,7 +181,8 @@ def get_data(table_name: str, tickers: Optional[Union[str, array_1d]] = None,
     # Keeps track of placeholder values
     query_params = []
     # date column name
-    date_col_name = 'datekey' if table_name in ['fundamental', 'fundamental_raw'] else 'date'
+    date_col_name = 'datekey' if table_name in [
+        'fundamental', 'fundamental_raw'] else 'date'
 
     # Add WHERE conditions for each ticker
     if tickers:
@@ -399,23 +404,30 @@ def get_fundamental_filled(
     all_tickers = initial_tickers | fund_tickers
     initial_missing = all_tickers - initial_tickers
 
-    initial_missing_data = np.full((initial_data.shape[0], len(initial_missing)), np.nan)
-    initial_missing_df = pd.DataFrame(initial_missing_data, columns=initial_missing, index=initial_data.index)
+    initial_missing_data = np.full(
+        (initial_data.shape[0], len(initial_missing)), np.nan)
+    initial_missing_df = pd.DataFrame(
+        initial_missing_data, columns=initial_missing, index=initial_data.index)
 
     # Construct full initial dataframe with NaNs from the missing tickers
     full_initial = pd.concat([initial_data, initial_missing_df], axis=1)
     full_initial = full_initial.reindex(sorted(full_initial.columns), axis=1)
 
-    idxs = [fund_data[attr].index for attr in attributes]  # Store original indexes
+    # Store original indexes
+    idxs = [fund_data[attr].index for attr in attributes]
     # For each attribute, set the first day as the clean initial data for all
     # tickers, forward fill, and then reindex using the original index
     for attr in attributes:
         attr_missing = all_tickers - set(fund_data[attr].columns)
         if attr_missing:
-            attr_missing_data = np.full((fund_data[attr].shape[0], len(attr_missing)), np.nan)
-            attr_missing_df = pd.DataFrame(attr_missing_data, columns=attr_missing, index=fund_data[attr].index)
-            fund_data[attr] = pd.concat([fund_data[attr], attr_missing_df], axis=1)
-            fund_data[attr] = fund_data[attr].reindex(sorted(fund_data[attr].columns), axis=1)
+            attr_missing_data = np.full(
+                (fund_data[attr].shape[0], len(attr_missing)), np.nan)
+            attr_missing_df = pd.DataFrame(
+                attr_missing_data, columns=attr_missing, index=fund_data[attr].index)
+            fund_data[attr] = pd.concat(
+                [fund_data[attr], attr_missing_df], axis=1)
+            fund_data[attr] = fund_data[attr].reindex(
+                sorted(fund_data[attr].columns), axis=1)
 
         cols = fund_data[attr].columns
         fund_data[attr].loc[start_date] = full_initial.loc[attr, cols]
@@ -427,7 +439,8 @@ def get_fundamental_filled(
             if dates.casefold() == 'd':
                 dates = get_trading_days(start_date, end_date)
             else:
-                dates = pd.Series(index=[start_date, end_date]).resample(dates).ffill().index.to_pydatetime()
+                dates = pd.Series(index=[start_date, end_date]).resample(
+                    dates).ffill().index.to_pydatetime()
                 start_arr = np.array([start_date, end_date])
                 dates = np.unique(np.concatenate([start_arr, dates]))
                 dates = dates[dates <= end_date]
@@ -715,7 +728,8 @@ def resample_index(
     elif isinstance(data, pd.DataFrame):
         full = pd.DataFrame(index=comb_index, columns=data.columns)
     else:
-        raise AttributeError(f"Data must be of type pd.DataFrame or pd.Series, got: {type(data)}")
+        raise AttributeError(
+            f"Data must be of type pd.DataFrame or pd.Series, got: {type(data)}")
 
     full.loc[data.index] = data
     full.sort_index(inplace=True)
@@ -763,7 +777,8 @@ def get_tickers_matching_meta(meta_dict: Optional[Dict[str, Union[List[Any], Any
         metadata = pd.DataFrame(metadata).dropna().astype(str)
         pd_query = ' & '.join(_get_query(k, v) for k, v in meta_dict.items())
         metadata = metadata.query(pd_query)
-        tickers = metadata.index.unique().tolist()  # Get remaining tickers after query filter
+        # Get remaining tickers after query filter
+        tickers = metadata.index.unique().tolist()
     else:
         tickers = None
     return tickers
@@ -785,13 +800,15 @@ def get_universe_on_day(
     """
     tickers = get_tickers_matching_meta(meta_dict)
     if tickers is not None and len(tickers) < n:
-        raise ValueError(f"Only found {len(tickers)} matching the given meta_dict. Cannot build universes of size {n}")
+        raise ValueError(
+            f"Only found {len(tickers)} matching the given meta_dict. Cannot build universes of size {n}")
 
     is_list = isinstance(dates, (tuple, list, np.ndarray, pd.Series))
     if is_list:
         dates = pd.to_datetime(dates).sort_values().tolist()
         dates_pad = pd.Series(
-            [dates[0] - datetime.timedelta(days=i) for i in range(1, 21)] + dates
+            [dates[0] - datetime.timedelta(days=i)
+             for i in range(1, 21)] + dates
         ).sort_values()
         marketcap = get_fundamental_filled(
             tickers, dates[0] - datetime.timedelta(days=20), dates[-1], ['marketcap'], dates=dates_pad,
@@ -836,7 +853,8 @@ def get_universe_tickers(
     """
     tickers = get_tickers_matching_meta(meta_dict)
     if tickers is not None and len(tickers) < n:
-        raise ValueError(f"Only found {len(tickers)} matching the given meta_dict. Cannot build universes of size {n}")
+        raise ValueError(
+            f"Only found {len(tickers)} matching the given meta_dict. Cannot build universes of size {n}")
 
     dates = get_trading_days(start_date, end_date)
     marketcap = get_fundamental_filled(
@@ -894,12 +912,13 @@ def get_sp_close(start_date: date_obj, end_date: date_obj) -> pd.Series:
     sp500_data.sort_values('date', inplace=True)
     sp500_data = sp500_data[
         (sp500_data['date'] >= start_date) & (sp500_data['date'] <= end_date)
-        ]
+    ]
     sp500_data.index = sp500_data['date']
     return sp500_data['close']
 
 
-TABLE_INFO['fundamental_raw']['custom_load'] = get_fundamental_filled  # Don't know how else to do w/o circular import
+# Don't know how else to do w/o circular import
+TABLE_INFO['fundamental_raw']['custom_load'] = get_fundamental_filled
 
 
 def get_table_factors(factors):
@@ -992,18 +1011,21 @@ def get_data_main(
     table_factors = get_table_factors(factors)
 
     # Makes sure all factors are accounted for
-    found_factors = reduce(lambda s, e: s | set(e), table_factors.values(), set())
+    found_factors = reduce(lambda s, e: s | set(
+        e), table_factors.values(), set())
     if found_factors != factors:
         raise AttributeError(
             f"Was not able to find all factors in the database's tables.\nMissing: {factors - found_factors}"
         )
 
     trading_days = get_trading_days(start_date, end_date)
-    ticker_query = ' OR '.join(["ticker = %s"] * len(tickers)) if tickers is not None else ""
+    ticker_query = ' OR '.join(
+        ["ticker = %s"] * len(tickers)) if tickers is not None else ""
     output = {}
     for table in table_factors:
         if TABLE_INFO[table]['custom_load'] is not None:
-            data = _custom_load(table, table_factors[table], start_date, end_date, tickers)
+            data = _custom_load(
+                table, table_factors[table], start_date, end_date, tickers)
             output.update(data)
             continue
 
@@ -1040,7 +1062,8 @@ def get_data_main(
             # Format output into DataFrame and set index as appropriate
             data = pd.DataFrame(data, columns=cols)
             data[date_col] = pd.to_datetime(data[date_col])
-            data = data.drop_duplicates(subset=["ticker", date_col], keep="first")
+            data = data.drop_duplicates(
+                subset=["ticker", date_col], keep="first")
             data = data.sort_values(date_col).set_index(date_col)
 
             # Convert to dictionary of factors, {factor: pd.DataFrame}, and add to output
@@ -1079,18 +1102,21 @@ def get_data_main(
 
             # Format output into DataFrame and set index to tickers
             data = pd.DataFrame(data, columns=cols)
-            data = data.drop_duplicates(subset=['ticker'], keep='last').sort_values('ticker').set_index('ticker')
+            data = data.drop_duplicates(subset=['ticker'], keep='last').sort_values(
+                'ticker').set_index('ticker')
 
             # Convert to dictionary of factors, {column: series}, and add to output
             data = data.to_dict(orient='series')
             output.update(data)
         else:
-            raise ValueError(f"Invalid data_type for table: {table}. Does not support processing {data_type} type!")
+            raise ValueError(
+                f"Invalid data_type for table: {table}. Does not support processing {data_type} type!")
 
     # Make sure all factors were queried and added to output properly
     if factors - set(output.keys()):
         missing = factors - set(output.keys())
-        raise ValueError(f"Failed to pull all factors from database.\nFailed with: {missing}. Please report this issue")
+        raise ValueError(
+            f"Failed to pull all factors from database.\nFailed with: {missing}. Please report this issue")
     return output
 
 
