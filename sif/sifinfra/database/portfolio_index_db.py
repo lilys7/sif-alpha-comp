@@ -31,7 +31,7 @@ def get_portfolio(portfolio_id: int) -> Dict[int, float]:
 
     alpha_dict = {}
     for id, weight in weights:
-        alpha_dict.update({id: weight})
+        alpha_dict.update({id: float(weight)})
 
     return alpha_dict
 
@@ -72,16 +72,14 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int,
     FROM portfolio_index WHERE id = %s AND alpha_id != %s;"""
     results = su.execute_query(query, (portfolio_id, alpha_id))
 
-    if results is None:
-        logging.error("Failure to query database")
-        return False
+    # Check if anything is returned
+    if results != None:
+        weights = [i[0] for i in results[1]]
 
-    weights = [i[0] for i in results[1]]
-
-    # Check weights > 1
-    if (float(sum(weights)) + new_weight > 1):
-        logging.error("Summation of weights exceeded 100%.")
-        return False
+        # Check weights > 1
+        if (float(sum(weights)) + new_weight) > 1:
+            logging.error("Weights add up to more than 1")
+            return False
 
     # Check for invalid portfolio ID
     query = "SELECT weight FROM portfolio_index WHERE id = %s;"
@@ -99,7 +97,9 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int,
 
     # Check SQL error
     if results is None:
-        logging.error("Something went wrong in the SQL request.")
+        logging.error(
+            "Something went wrong in the SQL request. Maybe the alpha_id you requested" +
+            "is not present in the table.")
         return False
 
     return True
@@ -127,7 +127,7 @@ def get_alpha(alpha_id: int) -> Dict[int, float]:
 
     weights_dict = {}
     for id, weight in results[1]:
-        weights_dict.update({id: weight})
+        weights_dict.update({id: float(weight)})
 
     return weights_dict
 
@@ -140,10 +140,20 @@ def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
     the weights of the alphas to the final weights
     for tickers in the portfolio's universe
     """
-    pass
-    # portfolio = get_portfolio(portfolio_id)
 
+    portfolio = get_portfolio(portfolio_id)
 
-if __name__ == "__main__":
-    a = get_alpha(-1)
-    print(a)
+    portfolio_weights = {}
+
+    for alpha_id, alpha_weight in portfolio.items():
+        query = "SELECT ticker, weight FROM alpha_holdings WHERE alpha_id = %s"
+        results = su.execute_query(query, str(alpha_id))
+        stock_weights = results[1]
+
+        for ticker, weight in stock_weights:
+            if ticker in portfolio_weights.keys():
+                portfolio_weights[ticker] += float(weight) * alpha_weight
+            else:
+                portfolio_weights[ticker] = float(weight) * alpha_weight
+
+    return portfolio_weights
