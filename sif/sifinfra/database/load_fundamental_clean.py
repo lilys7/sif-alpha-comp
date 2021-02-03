@@ -1,12 +1,12 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
 import pandas as pd
-import sif_project.siftools.sif_utils as su
+import sif.siftools.sif_utils as su
 import psycopg2
 
 from typing import List, Tuple
 from copy import deepcopy
 from datetime import date, timedelta
-from sif_project.configs.db_config import CONNECTION_PARAMS, table_info
+from sif.configs.db_config import CONNECTION_PARAMS, table_info
 
 TABLE_NAME = 'fundamental_clean'
 """Columns that are already in USD, and hence don't need to be converted. Directly from Shradar API."""
