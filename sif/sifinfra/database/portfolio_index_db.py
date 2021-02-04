@@ -2,6 +2,7 @@ from typing import Dict, List, Optional
 import logging
 
 import pandas as pd
+import numpy as np
 
 import sif.siftools.sif_utils as su
 
@@ -73,7 +74,7 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int,
     results = su.execute_query(query, (portfolio_id, alpha_id))
 
     # Check if anything is returned
-    if results != None:
+    if results is not None:
         weights = [i[0] for i in results[1]]
 
         # Check weights > 1
@@ -90,17 +91,9 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int,
     # Change alpha
     query = """UPDATE portfolio_index
     SET weight = %s
-    WHERE alpha_id = %s AND id = %s
-    RETURNING id;"""
+    WHERE alpha_id = %s AND id = %s;"""
     results = su.execute_query(query, (new_weight, alpha_id, portfolio_id),
                                commit=True)
-
-    # Check SQL error
-    if results is None:
-        logging.error(
-            "Something went wrong in the SQL request. Maybe the alpha_id you requested" +
-            "is not present in the table.")
-        return False
 
     return True
 
@@ -142,12 +135,20 @@ def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
     """
 
     portfolio = get_portfolio(portfolio_id)
-
     portfolio_weights = {}
 
     for alpha_id, alpha_weight in portfolio.items():
-        query = "SELECT ticker, weight FROM alpha_holdings WHERE alpha_id = %s"
-        results = su.execute_query(query, str(alpha_id))
+        query = """SELECT ticker, weight
+        FROM alpha_holdings
+        WHERE alpha_id = %s
+        AND weight IS NOT NULL
+        AND weight != 'NaN';"""
+        results = su.execute_query(query, (alpha_id,))
+
+        if results is None:
+            logging.error(f"Alpha with id {alpha_id} does not have holdings")
+            return None
+
         stock_weights = results[1]
 
         for ticker, weight in stock_weights:
@@ -157,3 +158,6 @@ def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
                 portfolio_weights[ticker] = float(weight) * alpha_weight
 
     return portfolio_weights
+
+
+update_alpha_weight(1, 1, 0.3)

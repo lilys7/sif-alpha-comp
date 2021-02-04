@@ -37,7 +37,8 @@ def execute_query(
     Returns:
         A tuple pair consisting of a list of column names and the results of
         the query. The results are a list of tuples, each corresponding to a
-        table row. If the request fails, returns None.
+        table row. If the request fails or does not return a value,
+        returns None.
     """
 
     col_names = None
@@ -47,7 +48,7 @@ def execute_query(
         cur.execute(query, params)  # Execute query
 
         # Check for null response
-        if cur.description == None:
+        if cur.description is None:
             return None
 
         # Get column names from response
