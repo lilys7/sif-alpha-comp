@@ -157,6 +157,3 @@ def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
                 portfolio_weights[ticker] = float(weight) * alpha_weight
 
     return portfolio_weights
-
-
-update_alpha_weight(1, 1, 0.3)
