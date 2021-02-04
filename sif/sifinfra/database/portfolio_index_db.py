@@ -2,7 +2,6 @@ from typing import Dict, List, Optional
 import logging
 
 import pandas as pd
-import numpy as np
 
 import sif.siftools.sif_utils as su
 
