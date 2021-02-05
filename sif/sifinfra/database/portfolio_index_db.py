@@ -2,6 +2,7 @@ from typing import Dict, List, Optional
 import logging
 import pandas as pd
 import sif.siftools.sif_utils as su
+from collections import defaultdict
 
 
 def get_portfolio(portfolio_id: int) -> Dict[int, float]:
@@ -22,14 +23,7 @@ def get_portfolio(portfolio_id: int) -> Dict[int, float]:
 
     weights = weights[1]
 
-    # Check for invalid portfolio
-    if len(weights) == 0:
-        logging.error("Portfolio does not exist in portfolio_index table.")
-        raise KeyError("Portfolio does not exist in portfolio_index table.")
-
-    alpha_dict = {}
-    for id, weight in weights:
-        alpha_dict.update({id: float(weight)})
+    alpha_dict = {id_: float(weight) for id_, weight in weights}
 
     return alpha_dict
 
@@ -42,9 +36,12 @@ def get_portfolios(portfolio_ids: Optional[List[int]] = None) -> pd.DataFrame:
     If portfolio_Ids is None, return all portfolios
     """
 
-    flags = ("%s, " * len(portfolio_ids))[:-2]
-    query = f"""SELECT id, alpha_id, weight
-    FROM portfolio_index WHERE id IN ({flags});"""
+    if portfolio_ids is None:
+        query = "SELECT id, alpha_id, weight FROM portfolio_index;"
+    else:
+        flags = ', '.join('%s' for i in portfolio_ids)
+        query = f"""SELECT id, alpha_id, weight
+        FROM portfolio_index WHERE id IN ({flags});"""
 
     results = su.execute_query(query, portfolio_ids)
     return pd.DataFrame(results[1], columns=results[0])
@@ -76,8 +73,11 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int,
         weights = [i[0] for i in results[1]]
 
         # Check weights > 1
-        if (float(sum(weights)) + new_weight) > 1:
-            logging.error("Weights add up to more than 1")
+        total = float(sum(weights)) + new_weight
+        if total > 1:
+            logging.error(f"Changing the weight for alpha_id: {alpha_id} in portfolio: "
+                          f"{portfolio_id} to {new_weight} would cause the total weight of the portfolio"
+                          f"to be {total} > 1")
             return False
 
     # Check for invalid portfolio ID
@@ -116,9 +116,7 @@ def get_alpha(alpha_id: int) -> Dict[int, float]:
     if results is None:
         raise Exception("SQL error")
 
-    weights_dict = {}
-    for id, weight in results[1]:
-        weights_dict.update({id: float(weight)})
+    weights_dict = {id_: float(weight) for id_, weight in results[1]}
 
     return weights_dict
 
@@ -133,7 +131,7 @@ def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
     """
 
     portfolio = get_portfolio(portfolio_id)
-    portfolio_weights = {}
+    portfolio_weights = defaultdict(float)
 
     for alpha_id, alpha_weight in portfolio.items():
         query = """SELECT ticker, weight
@@ -149,19 +147,16 @@ def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
 
         stock_weights = results[1]
 
-        for ticker, weight in stock_weights:
-            if ticker in portfolio_weights.keys():
-                portfolio_weights[ticker] += float(weight) * alpha_weight
-            else:
-                portfolio_weights[ticker] = float(weight) * alpha_weight
+        for ticker, weight in stock_weights.items():
+            portfolio_weights[ticker] += float(weight) * alpha_weight
 
     return portfolio_weights
 
 
 def add_portfolio(alpha_weights: Dict[int, float], portfolio_id: Optional[int] = None) -> int:
-    """Inserts a new portfolio_id into the portfolio index table given the corresponding alphas and weights
+    """Inserts a new portfolio_id into the portfolio index table given the corresponding alphas and weights.
 
-    I'm not sure if its worth allowing the user to select their own portfolio_id, 
+    I'm not sure if its worth allowing the user to select their own portfolio_id,
     or just generate the next available id sequentially. Personally leaning towards just
     creating them sequentially, in which case the `portfolio_id` parameter can be removed.
 
@@ -172,9 +167,7 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_id: Optional[int] =
         ValueError if sum(alpha_weights.values()) > 1
         KeyError if any(alpha_id not in ALPHA_TABLE for alpha_id in alpha_weights.keys())
         KeyError (if allowing user to select portfolio_id) if portfolio_id is already taken
-
-
-     """
+    """
 
     # Check weights > 1
     if sum(alpha_weights.values()) > 1:
