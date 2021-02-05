@@ -1,8 +1,6 @@
 from typing import Dict, List, Optional
 import logging
-
 import pandas as pd
-
 import sif.siftools.sif_utils as su
 
 
@@ -158,3 +156,53 @@ def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
                 portfolio_weights[ticker] = float(weight) * alpha_weight
 
     return portfolio_weights
+
+
+def add_portfolio(alpha_weights: Dict[int, float], portfolio_id: Optional[int] = None) -> int:
+    """Inserts a new portfolio_id into the portfolio index table given the corresponding alphas and weights
+
+    I'm not sure if its worth allowing the user to select their own portfolio_id, 
+    or just generate the next available id sequentially. Personally leaning towards just
+    creating them sequentially, in which case the `portfolio_id` parameter can be removed.
+
+    Returns:
+       Int of new portfolio_id added to index
+
+    Raises error:
+        ValueError if sum(alpha_weights.values()) > 1
+        KeyError if any(alpha_id not in ALPHA_TABLE for alpha_id in alpha_weights.keys())
+        KeyError (if allowing user to select portfolio_id) if portfolio_id is already taken
+
+
+     """
+
+    # Check weights > 1
+    if sum(alpha_weights.values()) > 1:
+        raise ValueError("Alpha weights exceed limit of 1.")
+
+    # Check that all alphas exist
+    query = "SELECT id FROM alpha;"
+    results = su.execute_query(query)
+    alpha_ids = [i[0] for i in results[1]]
+    for alpha_id in alpha_weights.keys():
+        if alpha_id not in alpha_ids:
+            raise KeyError(
+                f"Alpha ID of {alpha_id} does not exist in alphas table."
+                " Please Submit your alpha before trying to add it to a portfolio.")
+
+    # Check if portfolio_id has already been taken
+    query = "SELECT id FROM portfolio_index;"
+    results = su.execute_query(query)
+    taken_ids = list(set([i[0] for i in results[1]]))
+    if portfolio_id in taken_ids:
+        raise KeyError(f"Portfolio ID of {portfolio_id} is already taken. "
+                       f"Taken IDs are {taken_ids}")
+
+    # Insert values
+    for alpha_id, weight in alpha_weights.items():
+        query = """INSERT INTO portfolio_index (id, alpha_id, weight)
+                   VALUES (%s, %s, %s);"""
+
+        results = su.execute_query(query, (portfolio_id, alpha_id, weight))
+
+    return portfolio_id
