@@ -59,13 +59,14 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int,
     Return True if update was successful, False if:
     1) portfolio_id or alpha_id does not exist
     2) new_weight makes sum(portfolio_id.weights) > 1
-
-    TODO:
-        Check the alpha table for invalid alpha_id. We cant check
-        this index table because I might want to add an alpha to a
-        portfolio, in which case it might not even be in the
-        portfolio_index table.
     """
+
+    # Check if alpha_id exists
+    query = "SELECT * FROM alpha WHERE id = %s"
+    results = su.execute_query(query, str(alpha_id))
+    if results is None:
+        logging.error("Alpha_ID does not exist in alphas table.")
+        return False
 
     # Get all weight of portfolio except alpha being changed
     query = """SELECT weight
