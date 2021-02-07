@@ -57,7 +57,7 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
         quarter = data[i]
         convert_to_usd(quarter)
         quarter.loc[:, 'invcap'] = quarter['debt'] + quarter['assets'] - quarter['intangibles'] \
-            - quarter['cashneq'] - quarter['liabilitiesc']
+                                   - quarter['cashneq'] - quarter['liabilitiesc']
         # Calculate average factors
         if i < rolling_period:
             data_subset = data[0:i]
@@ -159,11 +159,15 @@ def update_fundamental_clean_day(last_update: date):
                    " WHERE dimension='ARQ' AND" \
                    f" lastupdated > '{last_update.strftime('%m/%d/%Y')}'"
     cols, response = su.execute_query(ticker_query)
-
-    # Load data for the past four periods to compute average factors.
     tickers = [a[0] for a in response]
+
+    # Find the past four reporting periods
+    date_query = "SELECT DISTINCT calendardate FROM fundamental_raw" \
+                 " ORDER BY calendardate DESC LIMIT 4 "
+    cols, response = su.execute_query(date_query)
+    four_periods_ago = response[-1]
+    # Load data for the past four periods to compute average factors.
     tickers_or = "ticker='" + "' OR ticker='".join(tickers) + "'"
-    four_periods_ago = last_update - timedelta(days=366)
     data_query = "SELECT * FROM fundamental_raw" \
                  " WHERE dimension='ARQ' AND" \
                  f" calendardate > '{four_periods_ago.strftime('%m/%d/%Y')}'" \
@@ -174,7 +178,6 @@ def update_fundamental_clean_day(last_update: date):
     data = convert_database_to_df(cols, response)
     calculate_all_factors(data)
     # Only send the most recent quarter (we only got the past quarters to calculate averages).
-    # TODO: Handle data revisions.
     add_to_database([data[-1]])
 
 
