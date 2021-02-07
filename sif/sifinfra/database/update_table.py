@@ -7,6 +7,8 @@ import psycopg2
 import quandl
 from sif.configs.db_config import (CONNECTION_PARAMS, sharadar_api_key,
                                    table_info)
+from sif.sifinfra.database.load_fundamental_clean import update_fundamental_clean_day
+
 
 def create_upsert_template(table_name, columns, prime_key):
     """Creates template for inserting new data into table
