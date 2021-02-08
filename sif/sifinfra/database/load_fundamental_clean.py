@@ -5,7 +5,7 @@ import psycopg2
 
 from typing import List, Tuple
 from copy import deepcopy
-from datetime import date, timedelta
+from datetime import date
 from sif.configs.db_config import CONNECTION_PARAMS, table_info
 
 TABLE_NAME = 'fundamental_clean'
@@ -40,10 +40,11 @@ def convert_to_usd(df: pd.DataFrame):
     Args:
         df: Dataframe with statement information.
     """
+    fx = df['fxusd']
     for c in df.select_dtypes('number').columns:
         # Only adjust values that are not already in usd
         if c not in USD_COLS:
-            df.loc[:, c] = df[c] / df['fxusd']
+            df.loc[:, c] = df[c] / fx
 
 
 def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
@@ -57,7 +58,7 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
         quarter = data[i]
         convert_to_usd(quarter)
         quarter.loc[:, 'invcap'] = quarter['debt'] + quarter['assets'] - quarter['intangibles'] \
-                                   - quarter['cashneq'] - quarter['liabilitiesc']
+            - quarter['cashneq'] - quarter['liabilitiesc']
         # Calculate average factors
         if i < rolling_period:
             data_subset = data[0:i]
@@ -68,7 +69,7 @@ def calculate_all_factors(data: List[pd.DataFrame], rolling_period=4):
         quarter.loc[:, 'invcapavg'] = quarter['invcap'].copy()
         # Get the number of times the tickers are present in the given subset so we average correctly.
         # To start everything in this quarter appears once.
-        ticker_frequency = pd.Series(index=quarter.index).fillna(1)
+        ticker_frequency = pd.Series(index=quarter.index, dtype=int) + 1
         for q in data_subset:
             quarter.loc[:, 'equityavg'] = quarter['equityavg'].add(q['equity'], fill_value=0)
             quarter.loc[:, 'assetsavg'] = quarter['assetsavg'].add(q['assets'], fill_value=0)
@@ -192,6 +193,7 @@ def add_to_database(data: List[pd.DataFrame]):
         cursor = cnx.cursor()
         print(f"Updating {len(data)} quarters.")
         num_rows = 0
+        j = 0
         for quarter in data:
             columns = ['ticker'] + list(quarter.columns)
             sql = create_upsert_template(TABLE_NAME, columns, primary_keys)
@@ -206,6 +208,8 @@ def add_to_database(data: List[pd.DataFrame]):
             for t in values:
                 cursor.execute(sql, t)
             cnx.commit()
+            print(f"Updated quarter {j} of {len(data)}")
+            j += 1
         print(f"Updated {num_rows} rows across {len(data)} quarters.")
 
 

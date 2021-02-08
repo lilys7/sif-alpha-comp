@@ -1,5 +1,5 @@
 import pytest
-from sif_project.infrastructure.database.load_fundamental_clean import convert_database_to_df, convert_to_usd, \
+from sif.sifinfra.database.load_fundamental_clean import convert_database_to_df, convert_to_usd, \
     calculate_all_factors
 from datetime import date
 
@@ -72,6 +72,12 @@ def create_test_forex():
     ])
 
 
+@pytest.fixture(name="usd_cols")
+def create_usd_cols():
+    return {'ebitdausd', 'ev', 'debtusd', 'cashnequsd', 'dps', 'marketcap', 'sps', 'equityusd', 'ebitusd',
+            'price', 'epsusd', 'netinccmnusd', 'revenueusd'}
+
+
 def test_convert_database_to_df(test_columns, test_multiple_companies):
     data = convert_database_to_df(test_columns, test_multiple_companies)
 
@@ -87,7 +93,7 @@ def test_convert_database_to_df(test_columns, test_multiple_companies):
             assert actual['AA'] == test_multiple_companies[i * 2 + 1][j]
 
 
-def test_convert_to_usd(test_columns, test_forex):
+def test_convert_to_usd(test_columns, test_forex, usd_cols):
     data = convert_database_to_df(test_columns, test_forex[2])
     for i in range(0, 2):
         quarter = data[i]
@@ -97,10 +103,10 @@ def test_convert_to_usd(test_columns, test_forex):
         for c in quarter.select_dtypes('number').columns:
             adj = quarter[c][0]
             original = test_forex[2][i][test_columns.index(c)]
-            if 'usd' in c:
+            if c in usd_cols:
                 assert adj == original
             else:
-                assert adj == original / exchange_rate
+                assert adj == (original / exchange_rate)
 
 
 def test_calculate_average_factors(test_columns, test_multiple_companies):
