@@ -1,6 +1,5 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
 import pandas as pd
-import numpy as np
 import sif.siftools.sif_utils as su
 import psycopg2
 
