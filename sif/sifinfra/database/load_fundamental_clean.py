@@ -1,5 +1,6 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
 import pandas as pd
+import numpy as np
 import sif.siftools.sif_utils as su
 import psycopg2
 
@@ -40,7 +41,7 @@ def convert_to_usd(df: pd.DataFrame):
     Args:
         df: Dataframe with statement information.
     """
-    fx = df['fxusd']
+    fx = df['fxusd'].copy(deep=True)
     for c in df.select_dtypes('number').columns:
         # Only adjust values that are not already in usd
         if c not in USD_COLS:
