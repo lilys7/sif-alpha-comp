@@ -7,7 +7,7 @@ import pandas as pd
 import datetime
 
 # Internal libs
-import sif_project.siftools.sif_utils as sif
+import sif_project.siftools.sif_utils as su
 from sif_project.configs.db_config import CONNECTION_PARAMS
 
 
@@ -46,7 +46,7 @@ def write_alpha_db(**kwargs):
     # VALUES (%s, %s, ... %s) returning id;
     query = f"""INSERT INTO alpha ({", ".join(alpha_query_cols)})
     VALUES ({", ".join(alpha_query_flags)}) returning id;"""
-    _, results = sif.execute_query(query, alpha_query_vals)
+    _, results = su.execute_query(query, alpha_query_vals)
     alpha_id = results[0][0]
 
     return alpha_id
@@ -132,7 +132,7 @@ def write_returns_to_db(returns_file: str, alpha_id: int):
     df['alpha_id'] = alpha_id
     conn = psycopg2.connect(**CONNECTION_PARAMS)
     cur = conn.cursor()
-    sif.write_data(df, "alpha_returns", cur=cur, conn=conn)
+    su.write_data(df, "alpha_returns", cur=cur, conn=conn)
 
 
 def write_holdings_to_db(holdings_file: str, alpha_id: int):
@@ -174,7 +174,7 @@ def write_holdings_to_db(holdings_file: str, alpha_id: int):
     cur = conn.cursor()
 
     # Write to database
-    sif.write_data(df, "alpha_holdings", cur=cur, conn=conn)
+    su.write_data(df, "alpha_holdings", cur=cur, conn=conn)
 
 
 def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
@@ -205,7 +205,7 @@ def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
         where_params.append(date_end)
 
     query = query.format(and_clause)
-    result = sif.execute_query(query, where_params)
+    result = su.execute_query(query, where_params)
     return result
 
 
@@ -242,7 +242,7 @@ def read_holdings_alpha(alpha_id: int, ticker: str = None, date_start:
         where_params.append(ticker)
 
     query = query.format(and_clause)
-    result = sif.execute_query(query, where_params)
+    result = su.execute_query(query, where_params)
     return result
 
 
