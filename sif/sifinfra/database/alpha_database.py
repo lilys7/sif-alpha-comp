@@ -7,29 +7,33 @@ import pandas as pd
 import datetime
 
 # Internal libs
-import sif_project.siftools.sif_utils as su
-from sif_project.configs.db_config import CONNECTION_PARAMS
+import sif.siftools.sif_utils as su
+from sif.configs.db_config import CONNECTION_PARAMS
 
 
 # List of all columns currently in alpha table
-alpha_cols = ['alpha', 'submission_date', 'sample_start', 'sample_end',
+alpha_cols = ['name', 'submission_date', 'sample_start', 'sample_end',
               'oos_start', 'researcher', 'description']
 
 
-def write_alpha_db(**kwargs):
-    '''
-    Sends an alpha to the database.
-    Keyword arguments:
-    alpha - Name of alpha (string)
-    sample_start - Start of in-sample data for alpha (date object)
-    sample_end - End of in-sample data for alpha (date object)
-    oos_start - Start of out-of-sample data for alpha (date object)
-    researcher - Name of researcher submitting alpha (string)
-    description - Description of how alpha functions (string)
+def alpha_id_from_name(name):
+    return read_alpha_db({'name': name}, 'id')[0][0]
 
-    :returns:
-    id - The ID of the alpha in the database (int)
-    '''
+
+def write_alpha_db(**kwargs):
+    """Sends an alpha to the database.
+    Keyword arguments:
+        name - Name of alpha (string)
+        submission_date - Date of alpha submission (date object)
+        sample_start - Start of in-sample data for alpha (date object)
+        sample_end - End of in-sample data for alpha (date object)
+        oos_start - Start of out-of-sample data for alpha (date object)
+        researcher - Name of researcher submitting alpha (string)
+        description - Description of how alpha functions (string)
+
+    Returns:
+        id - The ID of the alpha in the database (int)
+    """
 
     # Prepare columns and values to be passed into query
 
@@ -127,23 +131,33 @@ def write_returns_to_db(returns_file: str, alpha_id: int):
             print("Error reading dataframe from file")
             return
         df.columns = ['date', 'returns']
+    write_returns_df(df, alpha_id)
 
+
+def write_returns_df(returns_df, alpha_id):
+    """Writes returns dataframe to alpha_returns table. DataFrame indexed
+
+    Args:
+        returns_df: DataFrame with column names 'date' and 'returns'
+        alpha_id: id of alpha that produced returns_df
+
+    Returns:
+    """
     # Write dataframe to database
-    df['alpha_id'] = alpha_id
+    returns_df['alpha_id'] = alpha_id
     conn = psycopg2.connect(**CONNECTION_PARAMS)
     cur = conn.cursor()
-    su.write_data(df, "alpha_returns", cur=cur, conn=conn)
+    su.write_data(returns_df, "alpha_returns", cur=cur, conn=conn)
 
 
 def write_holdings_to_db(holdings_file: str, alpha_id: int):
-    """
-    Writes holdings to database given dataframe or
+    """Writes holdings to database given dataframe or
     pickle file containing dataframe of daily holdings
-    :params:
+
+    Args:
         holdings_file - Path to file containing holdings output of alpha
         alpha_id - id of alpha in database of which holdings are being analyzed
-    :returns:
-
+    Returns:
     """
     # Read in dataframe from file
     df = None
@@ -162,19 +176,31 @@ def write_holdings_to_db(holdings_file: str, alpha_id: int):
             print("Error reading dataframe from file")
             return
         print(df)
+    write_holdings_df(df, alpha_id)
 
+
+def write_holdings_df(holdings_df, alpha_id):
+    """Writes holdings DataFrame to alpha_returns table. DataFrame must have a date column!
+
+    Args:
+        holdings_df: DataFrame with holdings with columns as tickers and date
+        alpha_id: ID of alpha that produced the holdings
+
+    Returns:
+
+    """
     # Melt dataframe to get it in in correct format of
     # row = (date, ticker, weight, returns)
-    df = df.melt(id_vars=['date'])
-    df.columns = ['date', 'ticker', 'weight']
+    holdings_df = holdings_df.melt(id_vars=['date'])
+    holdings_df.columns = ['date', 'ticker', 'weight']
 
     # Add alpha ID columns
-    df['alpha_id'] = alpha_id
+    holdings_df['alpha_id'] = alpha_id
     conn = psycopg2.connect(**CONNECTION_PARAMS)
     cur = conn.cursor()
 
     # Write to database
-    su.write_data(df, "alpha_holdings", cur=cur, conn=conn)
+    su.write_data(holdings_df, "alpha_holdings", cur=cur, conn=conn)
 
 
 def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
