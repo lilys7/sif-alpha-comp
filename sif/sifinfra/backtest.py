@@ -1,10 +1,10 @@
 """Command line interface for backtesting an alpha. See backtest.md for more extensive documentation."""
 import argparse
 import ast
+import logging
 from datetime import datetime, timedelta
 from functools import reduce
 from pathlib import Path
-import logging
 
 from sif.sifinfra.alpha_engine import load_all_alphas, load_alphas
 from sif.sifinfra.backtesters.full_backtesters import FullMultipleBacktester

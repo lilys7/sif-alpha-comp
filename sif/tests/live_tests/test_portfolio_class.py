@@ -1,7 +1,8 @@
 import pytest
 
+from sif.siflive.execution_apis.abstract_execution_api import \
+    AbstractExecutionAPI
 from sif.siflive.portfolio import Portfolio
-from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
 
 
 def test_invalid_execution_api_object():

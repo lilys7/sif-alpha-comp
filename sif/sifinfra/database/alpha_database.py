@@ -1,15 +1,14 @@
 # Standard libs
+import datetime
 import os
 
+import pandas as pd
 # External libs
 import psycopg2
-import pandas as pd
-import datetime
 
 # Internal libs
 import sif.siftools.sif_utils as su
 from sif.configs.db_config import CONNECTION_PARAMS
-
 
 # List of all columns currently in alpha table
 alpha_cols = ['name', 'submission_date', 'sample_start', 'sample_end',
