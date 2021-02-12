@@ -83,7 +83,7 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int, new_weight: float) -> 
     results = su.execute_query(query, (portfolio_id,))
     if results is None or len(results[1]) == 0:
         logging.error(f"Portfolio ID: {portfolio_id} does not exist in the table.")
-        raise KeyError(f"Portfolio ID: {portfolio_id} does not exist in the table.")`
+        raise KeyError(f"Portfolio ID: {portfolio_id} does not exist in the table.")
 
     # Get all weight of portfolio except alpha being changed
     query = """SELECT weight
