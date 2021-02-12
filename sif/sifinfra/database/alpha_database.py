@@ -21,6 +21,7 @@ def alpha_id_from_name(name):
 
 def write_alpha_db(**kwargs):
     """Sends an alpha to the database.
+
     Keyword arguments:
         name - Name of alpha (string)
         submission_date - Date of alpha submission (date object)
@@ -56,15 +57,14 @@ def write_alpha_db(**kwargs):
 
 
 def read_alpha_db(search_params, requested_columns=None):
-    """
-    Reads alphas from the database using parameters specified by search_params,
+    """Reads alphas from the database using parameters specified by search_params,
     returns list of all alphas found.
-    :params:
+    Args:
         search_params - Dictionary with keys as the columns to search on
         and values as the values to search using the columns.
         requested_columns - columns to return data for.
         If left None, returns all columns
-    :returns:
+    Returns:
 
     """
     results = None
@@ -104,13 +104,12 @@ def read_alpha_db(search_params, requested_columns=None):
 
 
 def write_returns_to_db(returns_file: str, alpha_id: int):
-    """
-    Writes returns to database given dataframe or pickle file containing
+    """Writes returns to database given dataframe or pickle file containing
     dataframe of daily returns
-    :params:
+    Args:
         returns_file - Path to file containing returns output of alpha
         alpha_id - id of alpha in database of which returns are being analyzed
-    :returns:
+    Returns:
 
     """
 
@@ -186,7 +185,6 @@ def write_holdings_df(holdings_df, alpha_id):
         alpha_id: ID of alpha that produced the holdings
 
     Returns:
-
     """
     # Melt dataframe to get it in in correct format of
     # row = (date, ticker, weight, returns)
@@ -204,15 +202,14 @@ def write_holdings_df(holdings_df, alpha_id):
 
 def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
                        date_end: datetime.date = None):
-    """
-    Reads returns from alpha database for given alpha id
-    :params:
+    """Reads returns from alpha database for given alpha id
+    Args:
        alpha_id - id of alpha in database with desired returns
        date_start - start date of desired returns
        date_end - end date of desired returns
-    :returns:
-    List of tuples containing returns for desired alpha, blank if alpha
-    returns not in database
+    Returns:
+        List of tuples containing returns for desired alpha, blank if alpha
+        returns not in database
     """
     query = "SELECT * FROM alpha_returns WHERE alpha_id=%s {};"
     and_clause = ""
@@ -236,16 +233,15 @@ def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
 
 def read_holdings_alpha(alpha_id: int, ticker: str = None, date_start:
                         datetime.date = None, date_end: datetime.date = None):
-    """
-    Reads holdings from alpha database given alpha id
-    :params:
+    """Reads holdings from alpha database given alpha id
+    Args:
        alpha_id - id of alpha in database with desired holdings
        ticker - ticker for desired goldings
        date_start - start date of desired holdings
        date_end - end date of desired holdings
-    :returns:
-    List of tuples containing holdings for desired alpha,
-    blank if alpha holdings not in database
+    Returns:
+        List of tuples containing holdings for desired alpha,
+        blank if alpha holdings not in database
     """
     query = "SELECT * FROM alpha_holdings WHERE alpha_id = %s {};"
     and_clause = ""
