@@ -19,10 +19,10 @@ strategy to production (live trading).
 ## Main Features
 
 **sif** is currently divided into 4 main subpackages:
-* **tools** - data ingestion, processing, and basic analysis
-* **infrastructure** - backtesters and tools that aid in working with alpha classes
-* **live trading** - portfolio management, live trading api, and performance tracking
-* **insights** - toolkit for applying machine learning methods to alpha strategy research
+* **tools** - Alpha platform framework with backtesters, operators for strategy design, and metrics for assessing performance
+* **infrastructure** - Internal infrastructure, mostly smaller projects that are still in development, or connect to server for backend tools  
+* **live trading** - Portfolio management, live trading api, and performance tracking/monitoring
+* **insights** - Toolkit for applying machine learning methods to alpha strategy research
 
 *please see individual package README for more details*
 

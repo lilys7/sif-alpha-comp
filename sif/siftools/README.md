@@ -2,12 +2,12 @@
 
 ## What is it?
 
-**SIFTools** is the core of the **sif** package. This subpackage provides researchers the ability to easily ingest data 
+**SIFTools** is the core of the **sif** package. This subpackage provides researchers with the ability to easily ingest data 
 quickly compute complex features that can be backtested using the class-based signal construction system. This framework
 provides a natural environment for researching, testing, and tuning systematic trading strategies by employing a syntax
 that mimics typical mathematical operations, and utilizes the built-in python syntax. Through this system we are able to
 provide researchers with innumerable tools for researching by continuously expanding the supported operations for 
-strategy operations. Further, the class structure gives the researcher complete freedom to build their on tools on top of
+strategies. Further, the class structure gives the researcher complete freedom to build their own tools on top of
 what is already supported, and utilize class properties such as parent methods, attributes, etc.
 
 ## Motivation
@@ -20,9 +20,9 @@ the researcher to go from idea to implementation very easily.
 ## Main Features
 
 **SIFTools** is currently divided into 4 main subpackages:
-* **metrics** - portfolio performance analysis toolkit
-* **operators** - premade operations for safe computation of features styled for inline usage
-* **abstractalpha** - base class that frameworks the alpha strategy design and provides helper functionality
+* **metrics** - Portfolio performance analysis toolkit
+* **operators** - Premade operations for safe computation of features styled for inline usage
+* **abstractalpha** - Base class that frameworks the alpha strategy design and provides helper functionality
 * **backtesters** - Object API for backtesting alpha strategies. Currently focuses on two API strategies, the first 
   (Full) loads all necessary data at initialization which is memory expensive, but extremely fast at backtesting. The 
   second (Chunked) loads the data incrementally while running the backtest, this allows the system to save on memory but
