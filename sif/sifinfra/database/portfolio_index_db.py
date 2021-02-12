@@ -3,7 +3,6 @@ import logging
 import pandas as pd
 import sif.siftools.sif_utils as su
 from collections import defaultdict
-import numpy as np
 
 
 def get_portfolio(portfolio_id: int) -> Dict[int, float]:
