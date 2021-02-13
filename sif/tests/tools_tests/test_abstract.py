@@ -1,5 +1,6 @@
 import datetime
 import os
+import pickle
 from typing import Any, Dict
 
 import numpy as np
@@ -10,9 +11,26 @@ from sif.configs.config import table_columns
 from sif.siftools.backtesters import abstractbacktester as ab
 
 ab.AbstractBacktester.__abstractmethods__ = set()
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def test_initializer(ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any]):
+@pytest.fixture(name='ab_backtester')
+def abstract_object(mocker, ab_settings1) -> ab.AbstractBacktester:
+    mocker.patch(
+        'sif.sifinfra.backtesters.abstractbacktester.su.get_trading_days',
+        return_value=pickle.load(open(os.path.join(THIS_DIR, 'trading_days.pkl'), 'rb'))
+    )
+
+    backtester = ab.AbstractBacktester(**ab_settings1)
+    return backtester
+
+
+def test_initializer(mocker, ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any]):
+    mocker.patch(
+        'sif.sifinfra.backtesters.abstractbacktester.su.get_trading_days',
+        return_value=pickle.load(open(os.path.join(THIS_DIR, 'trading_days.pkl'), 'rb'))
+    )
+
     backtester1 = ab.AbstractBacktester(**ab_settings1)
     backtester2 = ab.AbstractBacktester(**ab_settings2)
     backtester3 = ab.AbstractBacktester(**ab_settings1, local_data=(backtester1.trading_days, 10))

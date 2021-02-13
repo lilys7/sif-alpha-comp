@@ -112,7 +112,7 @@ def load_alphas(path):
     spec.loader.exec_module(module)
 
     # list of classes in module
-    class_list = inspect.getmembers(module, inspect.isclass)
+    class_list = inspect.getmembers(module, inspect.isclass)  # Skip first instance of empty AbstractAlpha class
     alpha_classes = {
         name: cls for name, cls in class_list
         if abstractalpha.AbstractAlpha in inspect.getmro(cls)
@@ -124,14 +124,15 @@ def load_alphas(path):
     # Verify module.Alpha() has required attributes
     alpha_objs = [cls() for cls in alpha_classes.values()]
 
-    # Give alpha_obj a name
-    for alpha_obj, name in zip(alpha_objs, alpha_classes.keys()):
-        for setting in ('lookback', 'factor_list', 'universe_size'):
-            if not hasattr(alpha_obj, setting):
-                raise Exception(f"Alpha at \"{path}\" does not have {setting} defined")
+    # Check alpha_obj attributes
+    for alpha_obj in alpha_objs:
 
-        if not hasattr(alpha_obj, 'name'):
-            alpha_obj.name = name
+        attr_list = ['name', 'lookback', 'universe_size', 'factor_list']
+
+        # Check for undefined attributes
+        for attr in attr_list:
+            if not hasattr(alpha_obj, attr):
+                raise Exception(f"Alpha at \"{path}\" does not have {attr} defined")
 
     return alpha_objs
 

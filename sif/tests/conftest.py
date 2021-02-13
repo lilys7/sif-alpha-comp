@@ -8,7 +8,6 @@ import pytest
 
 from sif.configs.config import (MBT_RESULT, SBT_RESULT, DataStruct,
                                 table_columns)
-from sif.siftools.backtesters import abstractbacktester as ab
 
 
 @pytest.fixture(name='seed')
@@ -43,12 +42,6 @@ def abstract_settings2() -> Dict[str, Any]:
 @pytest.fixture(name='fb_settings1')
 def full_settings1() -> Dict[str, Any]:
     pass
-
-
-@pytest.fixture(name='ab_backtester')
-def abstract_object(ab_settings1) -> ab.AbstractBacktester:
-    backtester = ab.AbstractBacktester(**ab_settings1)
-    return backtester
 
 
 @pytest.fixture(name='sample_data')
