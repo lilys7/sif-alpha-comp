@@ -1,8 +1,8 @@
 import logging
 from collections import defaultdict
-from typing import Dict, List, Optional
-
+from typing import Dict, List, Optional, Union
 import pandas as pd
+import datetime
 
 import sif.siftools.sif_utils as su
 
@@ -82,8 +82,10 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int, new_weight: float) -> 
     query = "SELECT weight FROM portfolio_index WHERE id = %s;"
     results = su.execute_query(query, (portfolio_id,))
     if results is None or len(results[1]) == 0:
-        logging.error(f"Portfolio ID: {portfolio_id} does not exist in the table.")
-        raise KeyError(f"Portfolio ID: {portfolio_id} does not exist in the table.")
+        logging.error(
+            f"Portfolio ID: {portfolio_id} does not exist in the table.")
+        raise KeyError(
+            f"Portfolio ID: {portfolio_id} does not exist in the table.")
 
     # Get all weight of portfolio except alpha being changed
     query = """SELECT weight
@@ -108,13 +110,26 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int, new_weight: float) -> 
                 f"to be {total} > 1"
             )
 
-    # Change alpha
-    query = """UPDATE portfolio_index
-    SET weight = %s
-    WHERE alpha_id = %s AND id = %s;"""
-    results = su.execute_query(query, (new_weight, alpha_id, portfolio_id), commit=True)
+    # Check if weight already exists
+    query = "SELECT weight FROM portfolio_index WHERE id = %s and alpha_id = %s"
+    results = su.execute_query(query, (portfolio_id, alpha_id))
+    if results is None:
+        query = """INSERT INTO portfolio_index (id, alpha_id, weight)
+        VALUES (%s, %s, %s);"""
+        results = su.execute_query(
+            query, (portfolio_id, alpha_id, new_weight), commit=True)
 
-    return True
+        return True
+
+    else:
+        # Change alpha
+        query = """UPDATE portfolio_index
+        SET weight = %s
+        WHERE alpha_id = %s AND id = %s;"""
+        results = su.execute_query(
+            query, (new_weight, alpha_id, portfolio_id), commit=True)
+
+        return True
 
 
 def get_alpha(alpha_id: int) -> Dict[int, float]:
@@ -149,7 +164,7 @@ def get_alpha(alpha_id: int) -> Dict[int, float]:
     return weights_dict
 
 
-def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
+def get_portfolio_weights(portfolio_id: int, date: Optional[datetime.date] = datetime.date.today()) -> Dict[str, float]:
     """Computes the current ticker holdings for the given portfolio
 
     Args:
@@ -166,13 +181,17 @@ def get_portfolio_weights(portfolio_id: int) -> Dict[str, float]:
     portfolio_weights = defaultdict(float, portfolio)
 
     flags = ", ".join(["%s" for weight in portfolio_weights])
-    query = f"SELECT alpha_id, ticker, weight FROM alpha_holdings WHERE alpha_id IN ({flags}) AND weight IS NOT NULL"
-    inserts = tuple([id for id in portfolio.keys()])
+    query = f"""SELECT alpha_id, ticker, weight FROM alpha_holdings
+                WHERE alpha_id IN ({flags})
+                AND date = %s
+                AND weight IS NOT NULL"""
+    inserts = tuple([id for id in portfolio.keys()] + [date])
 
     results = su.execute_query(query, inserts)
 
     if results is None:
-        raise KeyError("That portfolio does not exist / does not have holdings")
+        raise KeyError(
+            "That portfolio does not exist / has no holdings at date.")
 
     stock_weights = results[1]
     stocks = [i[1] for i in stock_weights]
@@ -218,7 +237,8 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_id: Optional[int] =
     results = su.execute_query(query)
     taken_ids = list(set([i[0] for i in results[1]]))
     if portfolio_id in taken_ids:
-        raise KeyError(f"Portfolio ID of {portfolio_id} is already taken. " f"Taken IDs are {taken_ids}")
+        raise KeyError(
+            f"Portfolio ID of {portfolio_id} is already taken. " f"Taken IDs are {taken_ids}")
 
     # Insert values
     flags = ["(%s, %s, %s)" for i in alpha_weights.items()]
@@ -231,7 +251,12 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_id: Optional[int] =
         inserts.append(alpha[1])
     inserts = tuple(inserts)
 
-    query = "INSERT INTO portfolio_index (id, alpha_id, weight) VALUES " + flags + ";"
+    query = "INSERT INTO portfolio_index (id, alpha_id, weight) VALUES " + \
+        flags + ";"
     results = su.execute_query(query, inserts)
 
     return portfolio_id
+
+
+if __name__ == "__main__":
+    pass
