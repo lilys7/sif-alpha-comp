@@ -8,7 +8,7 @@ import pytest
 
 from sif.configs.config import (MBT_RESULT, SBT_RESULT, DataStruct,
                                 table_columns)
-from sif.sifinfra.backtesters import abstractbacktester as ab
+from sif.siftools.backtesters import abstractbacktester as ab
 
 
 @pytest.fixture(name='seed')

@@ -12,8 +12,8 @@ import pandas as pd
 from ray import tune
 from tqdm import tqdm
 
-from sif.sifinfra.backtesters import full_backtesters as fb
 from sif.siftools import abstractalpha, metrics
+from sif.siftools.backtesters import full_backtesters as fb
 
 SCORE_COL = 'score'
 PARAMS_COL = 'params'
