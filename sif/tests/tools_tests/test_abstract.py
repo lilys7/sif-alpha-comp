@@ -17,7 +17,7 @@ THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 @pytest.fixture(name='ab_backtester')
 def abstract_object(mocker, ab_settings1) -> ab.AbstractBacktester:
     mocker.patch(
-        'sif.sifinfra.backtesters.abstractbacktester.su.get_trading_days',
+        'sif.siftools.backtesters.abstractbacktester.su.get_trading_days',
         return_value=pickle.load(open(os.path.join(THIS_DIR, 'trading_days.pkl'), 'rb'))
     )
 
@@ -27,7 +27,7 @@ def abstract_object(mocker, ab_settings1) -> ab.AbstractBacktester:
 
 def test_initializer(mocker, ab_settings1: Dict[str, Any], ab_settings2: Dict[str, Any]):
     mocker.patch(
-        'sif.sifinfra.backtesters.abstractbacktester.su.get_trading_days',
+        'sif.siftools.backtesters.abstractbacktester.su.get_trading_days',
         return_value=pickle.load(open(os.path.join(THIS_DIR, 'trading_days.pkl'), 'rb'))
     )
 
