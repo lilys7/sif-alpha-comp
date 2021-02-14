@@ -82,7 +82,7 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int, new_weight: float) -> 
     results = get_portfolio(portfolio_id)
 
     # Get weights of all alphas except one being changed
-    weights = [results[i] for i in results.keys() if i != alpha_id]
+    weights = [weight for i, weight in results.items() if i != alpha_id]
 
     # Check weights > 1
     total = float(sum(weights)) + new_weight
@@ -100,25 +100,18 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int, new_weight: float) -> 
 
     # Check if weight already exists
     if alpha_id in results.keys():
-
         # Change alpha
         query = """UPDATE portfolio_index
         SET weight = %s
         WHERE alpha_id = %s AND id = %s;"""
-        results = su.execute_query(
-            query, (new_weight, alpha_id, portfolio_id), commit=True)
-
-        return True
-
+        params = (new_weight, alpha_id, portfolio_id)
     else:
-
         # Insert alpha
         query = """INSERT INTO portfolio_index (id, alpha_id, weight)
         VALUES (%s, %s, %s);"""
-        results = su.execute_query(
-            query, (portfolio_id, alpha_id, new_weight), commit=True)
-
-        return True
+        params = (portfolio_id, alpha_id, new_weight)
+    results = su.execute_query(query, params, commit=True)
+    return True
 
 
 def get_alpha(alpha_id: int) -> Dict[int, float]:
