@@ -78,56 +78,45 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int, new_weight: float) -> 
         logging.error("Alpha_ID does not exist in alphas table.")
         raise KeyError("Alpha_ID does not exist in alphas table.")
 
-    # Check for invalid portfolio ID
-    query = "SELECT weight FROM portfolio_index WHERE id = %s;"
-    results = su.execute_query(query, (portfolio_id,))
-    if results is None or len(results[1]) == 0:
+    # Get weights of portfolio (checks portfolio existance)
+    results = get_portfolio(portfolio_id)
+
+    # Get weights of all alphas except one being changed
+    weights = [results[i] for i in results.keys() if i != alpha_id]
+
+    # Check weights > 1
+    total = float(sum(weights)) + new_weight
+    if total > 1:
         logging.error(
-            f"Portfolio ID: {portfolio_id} does not exist in the table.")
-        raise KeyError(
-            f"Portfolio ID: {portfolio_id} does not exist in the table.")
-
-    # Get all weight of portfolio except alpha being changed
-    query = """SELECT weight
-    FROM portfolio_index WHERE id = %s AND alpha_id != %s;"""
-    results = su.execute_query(query, (portfolio_id, alpha_id))
-
-    # Check if anything is returned
-    if results is not None:
-        weights = [i[0] for i in results[1]]
-
-        # Check weights > 1
-        total = float(sum(weights)) + new_weight
-        if total > 1:
-            logging.error(
-                f"Changing the weight for alpha_id: {alpha_id} in portfolio: "
-                f"{portfolio_id} to {new_weight} would cause the total weight of the portfolio"
-                f"to be {total} > 1"
-            )
-            raise ValueError(
-                f"Changing the weight for alpha_id: {alpha_id} in portfolio: "
-                f"{portfolio_id} to {new_weight} would cause the total weight of the portfolio"
-                f"to be {total} > 1"
-            )
+            f"Changing the weight for alpha_id: {alpha_id} in portfolio: "
+            f"{portfolio_id} to {new_weight} would cause the total weight of the portfolio"
+            f"to be {total} > 1"
+        )
+        raise ValueError(
+            f"Changing the weight for alpha_id: {alpha_id} in portfolio: "
+            f"{portfolio_id} to {new_weight} would cause the total weight of the portfolio"
+            f"to be {total} > 1"
+        )
 
     # Check if weight already exists
-    query = "SELECT weight FROM portfolio_index WHERE id = %s and alpha_id = %s"
-    results = su.execute_query(query, (portfolio_id, alpha_id))
-    if results is None:
-        query = """INSERT INTO portfolio_index (id, alpha_id, weight)
-        VALUES (%s, %s, %s);"""
-        results = su.execute_query(
-            query, (portfolio_id, alpha_id, new_weight), commit=True)
+    if alpha_id in results.keys():
 
-        return True
-
-    else:
         # Change alpha
         query = """UPDATE portfolio_index
         SET weight = %s
         WHERE alpha_id = %s AND id = %s;"""
         results = su.execute_query(
             query, (new_weight, alpha_id, portfolio_id), commit=True)
+
+        return True
+
+    else:
+
+        # Insert alpha
+        query = """INSERT INTO portfolio_index (id, alpha_id, weight)
+        VALUES (%s, %s, %s);"""
+        results = su.execute_query(
+            query, (portfolio_id, alpha_id, new_weight), commit=True)
 
         return True
 
