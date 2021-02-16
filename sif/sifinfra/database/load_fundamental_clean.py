@@ -1,11 +1,12 @@
 """Cleans fundamental data, calculates ratios, and stores them in fundamental_clean"""
-import pandas as pd
-import sif.sifinfra.sif_utils as su
-import psycopg2
-
-from typing import List, Tuple
 from copy import deepcopy
 from datetime import date
+from typing import List, Tuple
+
+import pandas as pd
+import psycopg2
+
+import sif.sifinfra.sif_utils as su
 from sif.configs.db_config import CONNECTION_PARAMS, table_info
 
 TABLE_NAME = 'fundamental_clean'
