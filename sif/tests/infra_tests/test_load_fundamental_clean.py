@@ -1,7 +1,9 @@
-import pytest
-from sif.sifinfra.database.load_fundamental_clean import convert_database_to_df, convert_to_usd, \
-    calculate_all_factors
 from datetime import date
+
+import pytest
+
+from sif.sifinfra.database.load_fundamental_clean import (
+    calculate_all_factors, convert_database_to_df, convert_to_usd)
 
 
 @pytest.fixture(name="test_columns")

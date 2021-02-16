@@ -1,5 +1,6 @@
-import pytest
 import datetime
+
+import pytest
 
 from sif.siftools.backtesters.full_backtesters import FullSingleBacktester
 

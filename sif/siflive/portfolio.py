@@ -1,7 +1,8 @@
 import math
 from typing import Dict, List, Optional, TypeVar
 
-from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
+from sif.siflive.execution_apis.abstract_execution_api import \
+    AbstractExecutionAPI
 from sif.siflive.order import Order
 from sif.siflive.position import Position
 
