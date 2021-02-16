@@ -2,7 +2,7 @@ import datetime
 
 import pytest
 
-from sif.sifinfra.backtesters.full_backtesters import FullSingleBacktester
+from sif.siftools.backtesters.full_backtesters import FullSingleBacktester
 
 
 def test_initializer():
