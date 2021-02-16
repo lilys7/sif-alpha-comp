@@ -8,9 +8,9 @@ from tqdm import tqdm
 
 from sif.configs import config
 from sif.configs.config import MBT_RESULT, SBT_RESULT, DataStruct, Date
-from sif.sifinfra.backtesters.abstractbacktester import AbstractBacktester
-from sif.siftools import sif_utils as su
+from sif.sifinfra import sif_utils as su
 from sif.siftools.abstractalpha import AbstractAlpha
+from sif.siftools.backtesters.abstractbacktester import AbstractBacktester
 
 
 class ChunkedBacktester(AbstractBacktester, ABC):

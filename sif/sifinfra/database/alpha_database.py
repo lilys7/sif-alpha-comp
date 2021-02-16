@@ -7,7 +7,7 @@ import pandas as pd
 import psycopg2
 
 # Internal libs
-import sif.siftools.sif_utils as su
+import sif.sifinfra.sif_utils as su
 from sif.configs.db_config import CONNECTION_PARAMS
 
 # List of all columns currently in alpha table

@@ -13,9 +13,9 @@ from tqdm import tqdm
 
 from sif.configs.config import MBT_RESULT, SBT_RESULT, DataStruct, Date
 from sif.configs.db_config import ALL_FACTORS
-from sif.sifinfra.backtesters.abstractbacktester import AbstractBacktester
-from sif.siftools import sif_utils as su
+from sif.sifinfra import sif_utils as su
 from sif.siftools.abstractalpha import AbstractAlpha
+from sif.siftools.backtesters.abstractbacktester import AbstractBacktester
 
 logging.basicConfig(
     format='%(asctime)s.%(msecs)03d (%(levelname)s): %(message)s',

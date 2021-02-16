@@ -5,9 +5,9 @@ import time
 import pandas as pd
 import psycopg2
 import quandl
-
 from sif.configs.db_config import (CONNECTION_PARAMS, sharadar_api_key,
                                    table_info)
+from sif.sifinfra.database.load_fundamental_clean import update_fundamental_clean_day
 
 
 def create_upsert_template(table_name, columns, prime_key):
@@ -104,5 +104,6 @@ if __name__ == "__main__":
     update_table("sep", last_date)
     update_table("sf1", last_date)
     update_table("tickers", last_date)
+    update_fundamental_clean_day(last_date)
     print("time:", time.time() - start)
     print("done!")

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from sif.configs.config import MBT_RESULT, SBT_RESULT, DataStruct, Date
-from sif.siftools import sif_utils as su
+from sif.sifinfra import sif_utils as su
 from sif.siftools.abstractalpha import AbstractAlpha
 
 

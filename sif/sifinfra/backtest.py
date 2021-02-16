@@ -7,7 +7,7 @@ from functools import reduce
 from pathlib import Path
 
 from sif.sifinfra.alpha_engine import load_all_alphas, load_alphas
-from sif.sifinfra.backtesters.full_backtesters import FullMultipleBacktester
+from sif.siftools.backtesters.full_backtesters import FullMultipleBacktester
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Run backtest on a single alpha')
