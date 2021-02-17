@@ -31,10 +31,11 @@ strategy to production (live trading).
 0. If possible, avoid using Windows for development. Linux, MacOS, or Windows Subsystem for Linux all work much friendlier than standard Windows
    * Windows has made it very easy to use Ubuntu through windows through the [Microsoft store](https://www.microsoft.com/en-us/p/ubuntu/9nblggh4msv6?activetab=pivot:overviewtab)
    * If Windows is your only option, it should still work fine, but may cause additional issues to resolve when installing 
-1. Install python >=3.8 from https://www.python.org/downloads/
+1. Install python == 3.8 from https://www.python.org/downloads/
    * Check "Add Path to Environment Variables" when installing
    * Ensure it is installed correctly with ``which python`` or ``where python`` which should print the path to your installation directory
    * Double check version is also correction with ``python -V`` 
+   * NOTE: One of our dependencies (Ray 1.2.0) is not compatible with Python 3.9, so you must install Python 3.8
 2. Install poetry: ``pip install poetry`` or follow instructions [here](https://python-poetry.org/docs/#installation)
    * If `python2.x` is installed elsewhere on your system you may have to use `pip3` 
 2. Clone package to your local system: ``git clone https://gitlab.com/sif_quant_team/sif_project.git``
