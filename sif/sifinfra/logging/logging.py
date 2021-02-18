@@ -1,7 +1,7 @@
 from log import Log
 from typing import Optional, Dict, List
 from datetime import datetime
-from sif.siftools.sif_utils import execute_query
+from sif.sifinfra.sif_utils import execute_query
 
 
 def write_log(description: str, type: int, source: int) -> bool:
