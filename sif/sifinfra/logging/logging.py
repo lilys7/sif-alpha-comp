@@ -1,4 +1,4 @@
-from Log import Log
+from log import Log
 from typing import Optional, Dict, List
 from datetime import datetime
 from sif.siftools.sif_utils import execute_query
