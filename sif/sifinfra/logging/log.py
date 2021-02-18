@@ -1,10 +1,14 @@
+from sif.sifinfra.logging.config import LOG_TYPES, LOG_SOURCE
+
+
 class Log:
+    """
+    Represents a generic SIF log stored in the logs database.
+    """
 
-    # Static LOG_TYPE and LOG_SOURCE vars
-
-    def __init__(self, id, description, time, typein, source):
+    def __init__(self, id, description, time, _type, _source):
         self.id = id
         self.description = description
         self.time = time
-        self.type = typein
-        self.source = source
+        self.type = LOG_TYPES[_type]
+        self.source = LOG_SOURCE[_source]

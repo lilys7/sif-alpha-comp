@@ -1,5 +1,5 @@
-from log import Log
-from typing import Optional, Dict, List
+from sif.sifinfra.logging.log import Log
+from typing import Optional, Dict
 from datetime import datetime
 from sif.sifinfra.sif_utils import execute_query
 
@@ -12,19 +12,12 @@ def write_log(description: str, type: int, source: int) -> bool:
       -  Description: Information about the log
       -  Type: Type of log, see config file for correct type
       -  Source: Source of log, see config file for correct mapping
-
-    Output:
-      -  None?
     """
 
     query = """INSERT INTO logs (description, time, type, source)
                VALUES (%s, %s, %s, %s);"""
-    results = execute_query(
+    execute_query(
         query, (description, datetime.now(), type, source), commit=True)
-
-    # Execute query doesn't return true/false on null completion, so
-    # I guess we just return true?
-    return True
 
 
 def get_log(id: int) -> Log:
