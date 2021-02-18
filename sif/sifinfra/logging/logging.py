@@ -1,5 +1,5 @@
 from sif.sifinfra.logging.log import Log
-from typing import Optional, Dict
+from typing import Optional, List
 from datetime import datetime
 from sif.sifinfra.sif_utils import execute_query
 
@@ -32,7 +32,7 @@ def get_log(id: int) -> Log:
     """
 
     query = """SELECT * FROM logs WHERE id = %s;"""
-    results = execute_query(query, str(id))
+    results = execute_query(query, (str(id),))
 
     if results is None:
         raise KeyError(f"No log found with id of {id}")
@@ -42,11 +42,11 @@ def get_log(id: int) -> Log:
     return Log(data[0], data[1], data[2], data[3], data[4])
 
 
-def get_all_logs(logtype: Optional[int] = None,
+def get_all_logs(log_type: Optional[int] = None,
                  source: Optional[int] = None,
-                 timeStart: Optional[datetime] = None,
-                 timeEnd: Optional[datetime] = None,
-                 limit: Optional[int] = 100) -> Dict:
+                 time_start: Optional[datetime] = None,
+                 time_end: Optional[datetime] = None,
+                 limit: Optional[int] = 100) -> List[Log]:
     """
     Gets all logs from table with filter options.
 
@@ -65,24 +65,26 @@ def get_all_logs(logtype: Optional[int] = None,
     flags = []
     args = []
 
-    if logtype is not None:
+    if log_type is not None:
         flags.append("type = %s")
-        args.append(logtype)
+        args.append(log_type)
 
     if source is not None:
         flags.append("source = %s")
         args.append(source)
 
-    if timeStart is not None:
+    if time_start is not None:
         flags.append("time > %s")
-        args.append(timeStart)
+        args.append(time_start)
 
-    if timeEnd is not None:
+    if time_end is not None:
         flags.append("time < %s")
-        args.append(timeEnd)
+        args.append(time_end)
 
     if len(flags) > 0:
         query += " WHERE " + " AND ".join(flags)
+    query += " LIMIT %s"
+    args.append(limit)
 
     results = execute_query(query, tuple(args))
 
@@ -96,7 +98,3 @@ def get_all_logs(logtype: Optional[int] = None,
         logs.append(Log(log[0], log[1], log[2], log[3], log[4]))
 
     return logs
-
-
-if __name__ == "__main__":
-    print(get_all_logs())
