@@ -28,7 +28,7 @@ def get_log(id: int) -> Log:
       -  ID: ID of log in table.
 
     Output:
-      -  Log object of log (or None)
+      -  Log object of log
     """
 
     query = """SELECT * FROM logs WHERE id = %s;"""
@@ -57,8 +57,8 @@ def get_all_logs(log_type: Optional[int] = None,
       -  timeEnd: Datetime object for end date
       -  limit: Max amount of logs returned
 
-    Output:
-      -  None?
+    Returns:
+      -  List of Logs matching the given filters.
     """
 
     query = "SELECT * FROM logs"
@@ -96,5 +96,4 @@ def get_all_logs(log_type: Optional[int] = None,
     logs = []
     for log in data:
         logs.append(Log(log[0], log[1], log[2], log[3], log[4]))
-
     return logs
