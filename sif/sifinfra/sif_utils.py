@@ -231,6 +231,7 @@ def get_data(table_name: str, tickers: Optional[Union[str, array_1d]] = None,
             query += " AND dimension = \'ARQ\'"
     query += ";"
 
+    print('query', query)
     cols, response = execute_query(query, params=query_params)
 
     # If the query was successful, convert and return
@@ -485,6 +486,7 @@ def get_equity_data(
     response_df = get_data(
         table_name, tickers, start_date, end_date, attributes
     )
+    # print(response_df)
     response_df['date'] = pd.to_datetime(response_df['date'])
 
     # Check if response_df is None and throw error
@@ -519,8 +521,6 @@ def create_attribute_dictionary(
         columns were given as parameters and values are the attribute value.
     """
     df_dict = {}
-    df = df.drop_duplicates()  # somehow duplicate rows appear??
-
     # split up by attribute, shape it so tickers are columns
     for attr in attributes:
         attr_df = df[['ticker', attr]].pivot(columns='ticker', values=attr)
