@@ -1,5 +1,3 @@
-from sif.sifinfra.logging.config import LOG_TYPES, LOG_SOURCE
-
 LOG_TYPES = {
     1: 'Debug',
     2: 'Info',
@@ -27,3 +25,6 @@ class Log:
         self.time = time
         self.type = LOG_TYPES[_type]
         self.source = LOG_SOURCE[_source]
+
+    def __str__(self):
+        return f"[{self.time}, {self.source}]({self.type}):\t{self.description}"
