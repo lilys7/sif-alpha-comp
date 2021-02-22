@@ -42,8 +42,7 @@ def update_alpha_results(alpha, result, dir, fname='all_returns.csv'):
 
     # If there are new dates add to index
     if not returns_df.index.intersection(all_returns).equals(returns_df.index):
-        new_index = all_returns.index.append(
-            returns_df.index.difference(all_returns.index))
+        new_index = all_returns.index.append(returns_df.index.difference(all_returns.index))
         all_returns.reindex(new_index)
 
     # update values and write save DataFrame
@@ -94,8 +93,7 @@ def load_alpha(path):
 
         for setting in ('lookback', 'factor_list', 'universe_size'):
             if not hasattr(alpha_obj, setting):
-                raise Exception(
-                    f"Alpha at \"{path}\" does not have {setting} defined")
+                raise Exception(f"Alpha at \"{path}\" does not have {setting} defined")
         return alpha_obj  # returns first valid alpha found
     raise AttributeError(f"Failed to find a valid alpha at {path}")
 
@@ -114,16 +112,14 @@ def load_alphas(path):
     spec.loader.exec_module(module)
 
     # list of classes in module
-    # Skip first instance of empty AbstractAlpha class
-    class_list = inspect.getmembers(module, inspect.isclass)[1:]
+    class_list = inspect.getmembers(module, inspect.isclass)  # Skip first instance of empty AbstractAlpha class
     alpha_classes = {
         name: cls for name, cls in class_list
         if abstractalpha.AbstractAlpha in inspect.getmro(cls)
     }
 
     if not alpha_classes:
-        raise Exception(
-            f"Could not find any classes that inherit AbstractAlpha in \"{path}\"")
+        raise Exception(f"Could not find any classes that inherit AbstractAlpha in \"{path}\"")
 
     # Verify module.Alpha() has required attributes
     alpha_objs = [cls() for cls in alpha_classes.values()]
@@ -136,8 +132,7 @@ def load_alphas(path):
         # Check for undefined attributes
         for attr in attr_list:
             if not hasattr(alpha_obj, attr):
-                raise Exception(
-                    f"Alpha at \"{path}\" does not have {attr} defined")
+                raise Exception(f"Alpha at \"{path}\" does not have {attr} defined")
 
     return alpha_objs
 
@@ -151,8 +146,7 @@ def load_all_alphas(path):
          2d list of alpha objects
     """
     if not path.is_dir():
-        raise ValueError(
-            "Path given is not a directory, must be directory containing .py files")
+        raise ValueError("Path given is not a directory, must be directory containing .py files")
     files = path.glob('*.py')
     return [load_alphas(file) for file in files]
 
