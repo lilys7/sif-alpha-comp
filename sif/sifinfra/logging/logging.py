@@ -14,10 +14,10 @@ def write_log(description: str, type: int, source: int) -> bool:
       -  Source: Source of log, see config file for correct mapping
     """
 
-    query = """INSERT INTO logs (description, time, type, source)
-               VALUES (%s, %s, %s, %s);"""
+    query = """INSERT INTO logs (description, type, source)
+               VALUES (%s, %s, %s);"""
     execute_query(
-        query, (description, datetime.now(), type, source), commit=True)
+        query, (description, type, source), commit=True)
 
 
 def get_log(id: int) -> Log:

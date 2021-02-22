@@ -27,4 +27,4 @@ class Log:
         self.source = LOG_SOURCE[_source]
 
     def __str__(self):
-        return f"[{self.time}, {self.source}]({self.type}):\t{self.description}"
+        return f"[{self.time}, {self.source}]({self.type}): {self.description}"
