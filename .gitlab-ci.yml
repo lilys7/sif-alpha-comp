@@ -36,24 +36,38 @@ stages:
   - testing
   - auto-doc
   
-isort:
-  stage: static-analysis
-  script:
-    - poetry run isort -c sif/
+#isort:
+#  stage: static-analysis
+#  script:
+#    - poetry run isort -c sif/
 
-flake8:
-  stage: static-analysis
-  script:
-    - poetry run flake8 --max-line-length=120 sif/sifinfra/
-    - poetry run flake8 --max-line-length=120 sif/sifinsights/
-    - poetry run flake8 --max-line-length=120 sif/siflive/
-    - poetry run flake8 --max-line-length=120 sif/siftools/
-    - poetry run flake8 --max-line-length=120 sif/tests/
+#flake8:
+#  stage: static-analysis
+#  script:
+#    - poetry run flake8 --max-line-length=120 sif/sifinfra/
+#    - poetry run flake8 --max-line-length=120 sif/sifinsights/
+#    - poetry run flake8 --max-line-length=120 sif/siflive/
+#    - poetry run flake8 --max-line-length=120 sif/siftools/
+#    - poetry run flake8 --max-line-length=120 sif/tests/
 
-pytest:
-  stage: testing
+#pytest:
+#  stage: testing
+#  script:
+#    - poetry run pytest -W ignore sif/tests
+    
+pages:
+  stage: auto-doc
   script:
-    - poetry run pytest -W ignore sif/tests
+    - cd docs && poetry run make html && cd ..
+    - poetry run sphinx-apidoc -e -f -o docs/ sif/ sif/tests/
+    - cd docs && poetry run make clean html && cd ..
+    - mv docs/_build/html/ public/
+  artifacts:
+    paths:
+    - public
+#  only:
+#  - master
+
 
 #sphinx:
 #  stage: auto-doc
