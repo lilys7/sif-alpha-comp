@@ -16,7 +16,17 @@ alpha_cols = ['name', 'submission_date', 'sample_start', 'sample_end',
 
 
 def alpha_id_from_name(name):
-    return read_alpha_db({'name': name}, 'id')[0][0]
+    """Gets alpha_id associated with an alpha name
+
+    Args:
+        name: (str) name of the alpha
+
+    Returns: (int) alpha_id associated with the given name
+    """
+    resp = read_alpha_db({'name': name}, ['id'])
+    if len(resp) == 0:
+        return None
+    return resp[0][0]
 
 
 def write_alpha_db(**kwargs):

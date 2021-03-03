@@ -5,3 +5,4 @@ venv/
 *.xml
 .idea
 .ipynb
+poetry.lock
