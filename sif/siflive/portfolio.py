@@ -130,7 +130,8 @@ class Portfolio:
 
         Args:
             symbol: str symbol of the asset to submit an order for
-            dollar_amount: float dollar amount to purchase shares with, positive -> 'buy' order, negative -> 'sell' order
+            dollar_amount: float dollar amount to purchase shares with,
+                positive -> 'buy' order, negative -> 'sell' order
             order_type: 'market', 'limit', 'stop_limit' etc. Currently only supporting standard 'market' orders
             time_in_force: str specifying order time-in-force: e.g. day, fill or kill, good until canceled, etc.
                             Currently only supporting the standard 'day' time-in-force designation.
