@@ -10,7 +10,9 @@ LOG_SOURCE = {
     1: 'CELERY',
     2: 'DJANGO_BACKEND',
     3: 'ALPHA_POOL',
-    4: 'SIF_LIVE'
+    4: 'SIF_LIVE',
+    5: 'FEATURE_POOL',
+    6: 'DATABASE'
 }
 
 
