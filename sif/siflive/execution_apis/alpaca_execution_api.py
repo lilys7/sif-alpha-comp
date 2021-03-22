@@ -53,6 +53,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         The caller should pass in EITHER an integer quantity or a float cash amount. If both are submitted, this method
         defaults to using the integer quantity as Alpaca naturally uses an int quantity and does not support submitting
         cash amounts. Cash amounts are converted into an integer quantity based on current share price.
+        Note: negative cash amounts or share amounts will automatically convert into a short sell if the account does
+        not hold a long position in the given ticker.
 
         Args:
             symbol: str representing the ticker/symbol that an asset trades under
@@ -67,10 +69,6 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             None if order submission is unsuccessful
 
         """
-
-        # TODO: If you sell stock that you do not hold a position in, Alpaca automatically converts to a short sell,
-        #  we need to determine if we would like to include this behavior (I'm leaning towards enforcing an explicit
-        #  short sell option rather than having it happen automatically)
 
         # If both quantity and cash_amount are defined (which should not occur), we default to using quantity
         if quantity is not None:

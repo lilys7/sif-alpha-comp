@@ -16,3 +16,7 @@ def test_portfolio_initialization_for_all_execution_apis():
             Portfolio(execution_api_class=ExecutionAPI)
     except Exception:
         pytest.fail("Exception while attempting to create a portfolio using one of the Execution API classes")
+
+
+def test_portfolio_rebalance_long_only():
+    pass

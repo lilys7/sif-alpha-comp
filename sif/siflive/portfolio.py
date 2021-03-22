@@ -1,4 +1,4 @@
-import math
+import time
 from typing import Dict, List, Optional, TypeVar
 
 from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
@@ -19,9 +19,10 @@ class Portfolio:
                 f"{[cls.__name__ for cls in AbstractExecutionAPI.__subclasses__()]}")
 
     def __init__(self, execution_api_class: A,
-                 is_paper_portfolio: bool = True):
+                 is_paper_portfolio: bool = True, leverage: float = 1.0):
         self.execution_api = Portfolio.create_execution_api(execution_api_class)
         self.is_paper_portfolio = is_paper_portfolio
+        self.leverage = leverage
 
     def get_balance_information(self):
         """
@@ -46,9 +47,9 @@ class Portfolio:
         # Appropriate quantity is given by weight * portfolio balance
         total_balance = sum(self.get_balance_information().values())
 
-        # Verify weights TODO: Is this the correct assumption to make here?
-        if not math.isclose(sum(weights.values()), 1.0, rel_tol=1e-06, abs_tol=0.0):
-            raise ValueError("Weights do not add up to 1.0, invalid weighting scheme")
+        # Verify that sum of the absolute values
+        if sum([abs(val) for val in weights.values()]) > self.leverage:
+            raise ValueError("Total portfolio weighting exceeds the portfolio's leverage, invalid weights")
 
         # Sets to keep track of processed symbols
         processed_symbols = set()
@@ -61,7 +62,9 @@ class Portfolio:
         positions = self.get_positions()
         for position in positions:
             symbol = position.symbol
-            if symbol in weights:  # Symbol in current positions and current_weights, need to adjust position
+            if symbol in weights and weights[symbol] > 0:
+                # Symbol is in current positions and desired weights and is a positive weighting, so we need to adjust
+                # our current position downwards to get to the desired holdings
                 desired_dollar_amount = weights[symbol] * total_balance
                 current_dollar_amount = position.current_price * position.quantity
                 difference = desired_dollar_amount - current_dollar_amount
@@ -70,8 +73,13 @@ class Portfolio:
                     processed_symbols.add(symbol)
                 elif difference > 0:  # Add to a list to be processed after all selling has occurred
                     purchase_adjustments_list.append((symbol, difference))
-            else:  # Symbol not in desired portfolio weights, exit position
+            else:
+                # Symbol not in desired portfolio weights or we would like to short the symbol, so we must sell all of
+                # our current holdings.
+                # We need to fully exit a position before we are able to short sell with the Alpaca API
                 cur_quantity = position.quantity
+                # By purchasing shares equal to -(cur_quantity) we either sell shares to eliminate a long position or
+                # buy shares to eliminate a short position
                 order_list.append(self.add_position_shares(symbol=symbol, shares=(-cur_quantity)))
                 processed_symbols.add(symbol)
 
@@ -80,12 +88,22 @@ class Portfolio:
         #  order too much?
         # TODO: We have the issue of our sell orders not necessarily being processed before we try to buy. We will need
         #  to include some sort of verification of successfully selling positions before purchasing positions
+        # Could determine what positions should be, then verify that the positions returned by API match those positions
+        # before proceeding to the next stage.
         #
-        # TODO: Part of the issue stems from the fact that if we try to sell an asset when our sell price is less than
-        #  the price of the asset the order does not go through but the rebalance method expects to have that cash
-        #  available.
-        #  We can bandaid fix this issue by always selling 1 instead of 0. However, a more robust solution
-        #  should probably be discussed.
+        # TODO: Part of the issue stems from the fact that if we try to sell an asset when our sell price doesn't yield
+        #  an integer amount of assets, the price of the asset the order does not go through but the rebalance method
+        #  expects to have that cash available.
+        #  We can bandaid fix this issue by always selling 1 instead of 0 (i.e. round up the amount we want to sell).
+        #  However, a more robust solution should probably be discussed.
+
+        # Quick fix to avoid buying before selling, wait for sell orders to fill before placing buy orders
+        # If we don't have the some way of delaying buy orders, we may not have the expected amount of cash on hand (if
+        # the sell order has yet to go through)
+        # Alpaca API examples simply use this approach
+        time.sleep(2)
+
+        # Adjust positions we currently hold to match the desired weights supplied in the rebalancing dictionary
         for symbol, difference in purchase_adjustments_list:
             order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
             processed_symbols.add(symbol)
@@ -122,6 +140,8 @@ class Portfolio:
         """
         return self.execution_api.submit_order(symbol=symbol, quantity=shares, order_type=order_type,
                                                time_in_force=time_in_force)
+
+    # TODO: Separate short position method
 
     def add_position_cash(self, symbol: str, dollar_amount: float, order_type: str = 'market',
                           time_in_force: str = 'day') -> Order:
