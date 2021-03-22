@@ -519,8 +519,6 @@ def create_attribute_dictionary(
         columns were given as parameters and values are the attribute value.
     """
     df_dict = {}
-    df = df.drop_duplicates()  # somehow duplicate rows appear??
-
     # split up by attribute, shape it so tickers are columns
     for attr in attributes:
         attr_df = df[['ticker', attr]].pivot(columns='ticker', values=attr)

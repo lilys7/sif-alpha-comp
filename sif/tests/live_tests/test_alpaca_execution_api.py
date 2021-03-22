@@ -1,6 +1,7 @@
 import pytest
-from sif.tests.live_tests.mock_alpaca_api import MockAlpacaAPI
+
 from sif.siflive.execution_apis.alpaca_execution_api import AlpacaExecutionAPI
+from sif.tests.live_tests.mock_alpaca_api import MockAlpacaAPI
 
 
 @pytest.fixture(name="mocked_alpaca_api")

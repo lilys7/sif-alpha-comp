@@ -1,5 +1,4 @@
 import datetime
-import logging
 import time
 
 import pandas as pd
@@ -8,6 +7,10 @@ import quandl
 
 from sif.configs.db_config import (CONNECTION_PARAMS, sharadar_api_key,
                                    table_info)
+from sif.sifinfra.database.load_fundamental_clean import \
+    update_fundamental_clean_day
+
+from sif.sifinfra.logging.logging import write_log
 
 
 def create_upsert_template(table_name, columns, prime_key):
@@ -26,7 +29,8 @@ def create_upsert_template(table_name, columns, prime_key):
     part3 = "VALUES"
     part4 = "(" + ",".join(["%s" for i in range(len(columns))]) + ")"
     part5 = "ON CONFLICT (%s) DO UPDATE SET" % ",".join(prime_key)
-    part6 = ','.join(f"{col}=EXCLUDED.{col}" for col in columns if col not in prime_key)
+    part6 = ','.join(
+        f"{col}=EXCLUDED.{col}" for col in columns if col not in prime_key)
     return " ".join([part1, part2, part3, part4, part5, part6]) + ";"
 
 
@@ -54,26 +58,24 @@ def update_table(table_name_key, start_date, all_table_info=table_info, sharadar
     with psycopg2.connect(**CONNECTION_PARAMS) as cnx:
 
         yesterday = datetime.date.today() - datetime.timedelta(days=1)
-        date_list = [each_date.strftime("%Y-%m-%d") for each_date in pd.date_range(start_date, yesterday)]
+        date_list = [each_date.strftime(
+            "%Y-%m-%d") for each_date in pd.date_range(start_date, yesterday)]
 
         columns = all_table_info[table_name_key]["columns"]
         prime_key = all_table_info[table_name_key]["prime_keys"]
         database_table_name = all_table_info[table_name_key]["table_name"]
         quandl_api_name = all_table_info[table_name_key]["quandl_api_name"]
-        logging.basicConfig(
-            format="%(asctime)s - %(pathname)s[line:%(lineno)d] - %(levelname)s: %(message)s",
-            level=logging.INFO,
-            handlers=[logging.FileHandler("./log/" + database_table_name + ".log", mode="a"), logging.StreamHandler()],
-        )
-        logger = logging.getLogger("Update %s" % database_table_name)
+        write_log("Update" + database_table_name, 2, 6)
 
         # loops thru each day, gets data, creates SQL template, executes
-        print("Updating {} days...".format(len(date_list)))
+        write_log("Updating {} days...".format(len(date_list)), 2, 6)
         for each_date in date_list:
-            print(each_date)
-            updated_data = quandl.get_table(quandl_api_name, lastupdated=each_date, paginate=True)
-            print("data shape: ", updated_data.shape)
-            sql = create_upsert_template(database_table_name, columns, prime_key)
+            write_log("Updating date " + each_date, 2, 6)
+            updated_data = quandl.get_table(
+                quandl_api_name, lastupdated=each_date, paginate=True)
+            write_log("Updated Data Shape: " + str(updated_data.shape), 2, 6)
+            sql = create_upsert_template(
+                database_table_name, columns, prime_key)
             updated_data = updated_data.replace({pd.np.nan: None})
 
             mycursor = cnx.cursor()
@@ -89,20 +91,19 @@ def update_table(table_name_key, start_date, all_table_info=table_info, sharadar
                 elif mycursor.rowcount == 2:
                     counter_update += 1
             cnx.commit()
-            logger.info(
-                "%s total %d rows, %d existed, %d new inserted, %d updated"
-                % (each_date, len(updated_data.values), counter_exist, counter_insert, counter_update)
-            )
+            write_log("%s total %d rows, %d existed, %d new inserted, %d updated"
+                      % (each_date, len(updated_data.values), counter_exist, counter_insert, counter_update), 2, 6)
         return 0
 
 
 if __name__ == "__main__":
-    print("updating, this may take a while...")
+    write_log("Starting to update database...", 2, 6)
     last_date = datetime.date.today() - datetime.timedelta(days=2)
-    print(last_date)
+    write_log("Last update: " + str(last_date), 2, 6)
     start = time.time()
     update_table("sep", last_date)
     update_table("sf1", last_date)
     update_table("tickers", last_date)
-    print("time:", time.time() - start)
-    print("done!")
+    update_fundamental_clean_day(last_date)
+    write_log("Database update complete. Time for completion: " +
+              str(time.time() - start), 2, 6)

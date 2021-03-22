@@ -1,19 +1,22 @@
 import math
-from typing import List, Optional, Dict
 from datetime import datetime
+from typing import Dict, List, Optional
+
 import alpaca_trade_api as tradeapi
 import alpaca_trade_api.entity
 from loguru import logger
-from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
+
+from sif.configs.db_config import ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY
+from sif.siflive.execution_apis.abstract_execution_api import \
+    AbstractExecutionAPI
 from sif.siflive.order import Order
 from sif.siflive.position import Position
-from sif.configs.db_config import ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY
 
 """
-Note from the Alpaca docs: 
-Please note that the API is throttled, currently 200 requests per minute, per account. If your 
-client exceeds this number, a 429 Too many requests status will be returned and this library will retry according to 
-the retry environment variables as configured. 
+Note from the Alpaca docs:
+Please note that the API is throttled, currently 200 requests per minute, per account. If your
+client exceeds this number, a 429 Too many requests status will be returned and this library will retry according to
+the retry environment variables as configured.
 """
 
 
@@ -21,8 +24,14 @@ the retry environment variables as configured.
 
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
-    def __init__(self, api_initializer=tradeapi.REST(ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY,
-                                 base_url='https://paper-api.alpaca.markets')):
+    def __init__(
+            self,
+            api_initializer=tradeapi.REST(
+                ALPACA_API_PUBLIC_KEY,
+                ALPACA_API_SECRET_KEY,
+                base_url='https://paper-api.alpaca.markets'
+            )
+    ):
         self.api = api_initializer
         self.account = self.api.get_account()
 
@@ -98,7 +107,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 if order_side == 'sell' and quantity_at_cur_price == 0:
                     """
                     BANDAID FIX:
-                    See the portfolio.py rebalance() method for more description. We are basically choosing to always 
+                    See the portfolio.py rebalance() method for more description. We are basically choosing to always
                     sell a share of an asset even if we didn't need to sell just because we want to ensure we have cash
                     available.
                     """
@@ -114,8 +123,10 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                     logger.info(f'Submitted cash order via Alpaca API: {sif_order}')
                     return sif_order
                 else:
-                    logger.info(f'Cash amount is less than the current price, cannot purchase or sell: {symbol}. '
-                                f'Current price is {cur_price} and cash_amount of {order_side} order was {cash_amount}.')
+                    logger.info(
+                        f'Cash amount is less than the current price, cannot purchase or sell: {symbol}. '
+                        f'Current price is {cur_price} and cash_amount of {order_side} order was {cash_amount}.'
+                    )
                     return None
 
             except (tradeapi.rest.APIError, tradeapi.rest.HTTPError) as api_err:
