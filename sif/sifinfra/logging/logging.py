@@ -83,7 +83,7 @@ def get_all_logs(log_type: Optional[int] = None,
 
     if len(flags) > 0:
         query += " WHERE " + " AND ".join(flags)
-    query += " LIMIT %s;"
+    query += " ORDER BY date LIMIT %s;"
     args.append(limit)
 
     results = execute_query(query, tuple(args))
