@@ -1,3 +1,6 @@
+import dill as pkl
+
+
 class AbstractAlpha:
     def __init__(self):
         """
@@ -36,3 +39,31 @@ class AbstractAlpha:
         else:
             self.holdings_lock -= 1
             return False
+
+    def save(self, fname):
+        """Saves current alpha object using dill library (based on pickle)
+
+        Args:
+            fname: filename to save the alpha object to.
+
+        Returns:
+            None
+        """
+        with open(fname, 'wb') as f:
+            pkl.dump(self, f)
+
+    @staticmethod
+    def load(fname):
+        """Loads Alpha object from a dill pickle file
+
+        Args:
+            fname: file location of pickled object
+
+        Returns:
+            AbstractAlpha Object
+        """
+        with open(fname, 'rb') as f:
+            obj = pkl.load(f)
+            if isinstance(obj, AbstractAlpha):
+                return obj
+            raise ValueError(f"{fname} is not an instance of AbstractAlpha.")

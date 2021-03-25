@@ -1,6 +1,7 @@
-from sif.sifinfra.logging.log import Log
-from typing import Optional, List
 from datetime import datetime
+from typing import List, Optional
+
+from sif.sifinfra.logging.log import Log
 from sif.sifinfra.sif_utils import execute_query
 
 
