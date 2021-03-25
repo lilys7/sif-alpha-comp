@@ -8,6 +8,8 @@ import pandas as pd
 import pytest
 
 from sif.configs.config import table_columns
+from sif.sifinfra.sample_alpha_pool.momentum_long import Alpha
+from sif.siftools import abstractalpha
 from sif.siftools.backtesters import abstractbacktester as ab
 
 ab.AbstractBacktester.__abstractmethods__ = set()
@@ -110,3 +112,43 @@ def test_partition_daily(sample_data: Dict[str, Any], seed: int):
                 np.testing.assert_equal(output[factor], sample_data[factor])
             else:
                 assert output[factor].shape[0] == lookback + 1
+
+
+def test_save_load():
+    try:
+        a = abstractalpha.AbstractAlpha()
+        a.int_attribute = 1.
+        a.str_attribute = "asdf"
+        a.list_attribute = [1, 2, 3]
+        a.numpy_attribute = np.zeros(500)
+        a.pd_attribute = pd.DataFrame()
+
+        a.save('./test_save.pkl')
+
+        loaded_a = abstractalpha.AbstractAlpha.load('./test_save.pkl')
+
+        assert loaded_a.int_attribute == a.int_attribute
+        assert loaded_a.str_attribute == a.str_attribute
+        assert loaded_a.list_attribute == a.list_attribute
+        assert np.array_equal(loaded_a.numpy_attribute, a.numpy_attribute)
+        assert loaded_a.pd_attribute.equals(a.pd_attribute)
+
+    finally:
+        if os.path.isfile('./test_save.pkl'):
+            os.remove('./test_save.pkl')
+
+
+def test_save_load_subclass():
+    try:
+        a = Alpha()
+        a.new_attr = "new attribute"
+
+        a.save('./momentum_long_alpha.pkl')
+
+        loaded_alpha = Alpha.load('./momentum_long_alpha.pkl')
+        assert a.new_attr == loaded_alpha.new_attr
+        assert isinstance(loaded_alpha, Alpha)
+
+    finally:
+        if os.path.isfile('./momentum_long_alpha.pkl'):
+            os.remove('./momentum_long_alpha.pkl')
