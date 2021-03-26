@@ -3,12 +3,9 @@ import datetime
 import os
 
 import pandas as pd
-# External libs
-import psycopg2
 
 # Internal libs
-import sif.sifinfra.sif_utils as su
-from sif.configs.db_config import CONNECTION_PARAMS
+import sif.siftools.data_utils as du
 
 # List of all columns currently in alpha table
 alpha_cols = ['name', 'submission_date', 'sample_start', 'sample_end',
@@ -60,7 +57,7 @@ def write_alpha_db(**kwargs):
     # VALUES (%s, %s, ... %s) returning id;
     query = f"""INSERT INTO alpha ({", ".join(alpha_query_cols)})
     VALUES ({", ".join(alpha_query_flags)}) returning id;"""
-    _, results = su.execute_query(query, alpha_query_vals)
+    _, results = du.execute_query(query, alpha_query_vals)
     alpha_id = results[0][0]
 
     return alpha_id
@@ -77,40 +74,32 @@ def read_alpha_db(search_params, requested_columns=None):
     Returns:
 
     """
-    results = None
-    with psycopg2.connect(**CONNECTION_PARAMS) as conn:
-        cur = conn.cursor()
+    # Get all columns for WHERE clause search
+    search_columns = [key for key in search_params.keys() if key not in ['sample_start', 'sample_end']]
+    column_strings = [f"{col} = %s" for col in search_columns]
 
-        # Get all columns for WHERE clause search
-        search_columns = [key for key in search_params.keys() if key not in
-                          ['sample_start', 'sample_end']]
-        column_strings = [f"{col} = %s" for col in search_columns]
+    # Join columns to form WHERE col1 = %s AND col2 = %s...
+    search_col_string = " AND ".join(column_strings)
 
-        # Join columns to form WHERE col1 = %s AND col2 = %s...
-        search_col_string = " AND ".join(column_strings)
+    # Values to use for search
+    search_col_vals = tuple(search_params.values())
 
-        # Values to use for search
-        search_col_vals = tuple(search_params.values())
+    # if has_sample_start and has_sample_end:
+    #     search_col_string += " AND sample_start"
 
-        # if has_sample_start and has_sample_end:
-        #     search_col_string += " AND sample_start"
+    if requested_columns is None:
+        requested_columns = alpha_cols
 
-        if requested_columns is None:
-            requested_columns = alpha_cols
+    requested_cols_string = ", ".join(requested_columns)
 
-        requested_cols_string = ", ".join(requested_columns)
-
-        # SELECT col1, col2, ... colN FROM alpha
-        # WHERE search1=searchval1 AND search2=searchval2...;
-        query = f"""
-            SELECT {requested_cols_string}
-            FROM alpha
-            WHERE {search_col_string};
-        """
-        cur.execute(query, search_col_vals)
-        results = cur.fetchall()
-
-    return results
+    # SELECT col1, col2, ... colN FROM alpha
+    # WHERE search1=searchval1 AND search2=searchval2...;
+    query = f"""
+        SELECT {requested_cols_string}
+        FROM alpha
+        WHERE {search_col_string};
+    """
+    return du.execute_query(query, search_col_vals)
 
 
 def write_returns_to_db(returns_file: str, alpha_id: int):
@@ -122,22 +111,18 @@ def write_returns_to_db(returns_file: str, alpha_id: int):
     Returns:
 
     """
-
-    df = None
     _, filetype = os.path.splitext(returns_file)
     # Read in dataframe from file and format columns
     if filetype == ".pkl":
         df = pd.DataFrame(pd.read_pickle(returns_file))
         if df is None:
-            print("Error reading dataframe from file")
-            return
+            raise ValueError("Error reading dataframe from file")
         df['date'] = df.index
         df.columns = ['returns', 'date']
     else:
         df = pd.read_csv(returns_file)
         if df is None:
-            print("Error reading dataframe from file")
-            return
+            raise ValueError("Error reading dataframe from file")
         df.columns = ['date', 'returns']
     write_returns_df(df, alpha_id)
 
@@ -153,9 +138,7 @@ def write_returns_df(returns_df, alpha_id):
     """
     # Write dataframe to database
     returns_df['alpha_id'] = alpha_id
-    conn = psycopg2.connect(**CONNECTION_PARAMS)
-    cur = conn.cursor()
-    su.write_data(returns_df, "alpha_returns", cur=cur, conn=conn)
+    du.write_data(returns_df, "alpha_returns")
 
 
 def write_holdings_to_db(holdings_file: str, alpha_id: int):
@@ -168,22 +151,17 @@ def write_holdings_to_db(holdings_file: str, alpha_id: int):
     Returns:
     """
     # Read in dataframe from file
-    df = None
     _, filetype = os.path.splitext(holdings_file)
     if filetype == ".pkl":
         df = pd.DataFrame(pd.read_pickle(holdings_file))
         if df is None:
-            print("Error reading dataframe from file")
-            return
-
+            raise ValueError("Error reading dataframe from file")
         df['date'] = df.index
     else:
         df = pd.read_csv(holdings_file, index_col=0)
 
         if df is None:
-            print("Error reading dataframe from file")
-            return
-        print(df)
+            raise ValueError("Error reading dataframe from file")
     write_holdings_df(df, alpha_id)
 
 
@@ -203,11 +181,8 @@ def write_holdings_df(holdings_df, alpha_id):
 
     # Add alpha ID columns
     holdings_df['alpha_id'] = alpha_id
-    conn = psycopg2.connect(**CONNECTION_PARAMS)
-    cur = conn.cursor()
-
     # Write to database
-    su.write_data(holdings_df, "alpha_holdings", cur=cur, conn=conn)
+    du.write_data(holdings_df, "alpha_holdings")
 
 
 def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
@@ -237,7 +212,7 @@ def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
         where_params.append(date_end)
 
     query = query.format(and_clause)
-    result = su.execute_query(query, where_params)
+    result = du.execute_query(query, where_params)
     return result
 
 
@@ -273,9 +248,5 @@ def read_holdings_alpha(alpha_id: int, ticker: str = None, date_start:
         where_params.append(ticker)
 
     query = query.format(and_clause)
-    result = su.execute_query(query, where_params)
+    result = du.execute_query(query, where_params)
     return result
-
-
-if __name__ == "__main__":
-    pass
