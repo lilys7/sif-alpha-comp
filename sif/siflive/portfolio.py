@@ -35,11 +35,12 @@ class Portfolio:
 
     def rebalance(self, weights: Dict[str, float]) -> List[Order]:
         """
-        TODO: refactor rebalancing method to follow proper rebalancing strategy
         Args:
-            weights:
+            weights: dictionary of symbol -> percentage of portfolio to allocate towards that postiion
+                        (>0 if long and <0 if short position). If the sum of absolute values of weights is less than
+                        the portfolio leverage constant (default of 1), then the excess funds remain in cash
 
-        Returns:
+        Returns: a list of the orders that were executed in the process of rebalancing
 
         """
         # Method will return a list of all orders submitted during rebalancing
@@ -84,20 +85,6 @@ class Portfolio:
                 order_list.append(self.add_position_shares(symbol=symbol, shares=(-cur_quantity)))
                 processed_symbols.add(symbol)
 
-        # TODO: Important issues...
-        # TODO: Do we need to reevaluate current cash holding here and recalculate difference to ensure we don't try to
-        #  order too much?
-        # TODO: We have the issue of our sell orders not necessarily being processed before we try to buy. We will need
-        #  to include some sort of verification of successfully selling positions before purchasing positions
-        # Could determine what positions should be, then verify that the positions returned by API match those positions
-        # before proceeding to the next stage.
-        #
-        # TODO: Part of the issue stems from the fact that if we try to sell an asset when our sell price doesn't yield
-        #  an integer amount of assets, the price of the asset the order does not go through but the rebalance method
-        #  expects to have that cash available.
-        #  We can bandaid fix this issue by always selling 1 instead of 0 (i.e. round up the amount we want to sell).
-        #  However, a more robust solution should probably be discussed.
-
         # Quick fix to avoid buying before selling, wait for sell orders to fill before placing buy orders
         # If we don't have the some way of delaying buy orders, we may not have the expected amount of cash on hand (if
         # the sell order has yet to go through)
@@ -131,6 +118,8 @@ class Portfolio:
         Args:
             symbol: str symbol of the asset to submit an order for
             shares: integer quantity of shares to purchase, positive -> 'buy' order, negative -> 'sell' order
+                    Note: If negative and the portfolio does not currently hold the stock, the sell order is processed
+                    as a short sell
             order_type: 'market', 'limit', 'stop_limit' etc. Currently only supporting standard 'market' orders
             time_in_force: str specifying order time-in-force: e.g. day, fill or kill, good until canceled, etc.
                             Currently only supporting the standard 'day' time-in-force designation.
@@ -142,8 +131,6 @@ class Portfolio:
         return self.execution_api.submit_order(symbol=symbol, quantity=shares, order_type=order_type,
                                                time_in_force=time_in_force)
 
-    # TODO: Separate short position method
-
     def add_position_cash(self, symbol: str, dollar_amount: float, order_type: str = 'market',
                           time_in_force: str = 'day') -> Order:
         """
@@ -152,6 +139,8 @@ class Portfolio:
             symbol: str symbol of the asset to submit an order for
             dollar_amount: float dollar amount to purchase shares with,
                 positive -> 'buy' order, negative -> 'sell' order
+                Note: If negative and the portfolio does not currently hold the stock, the sell order is processed
+                    as a short sell
             order_type: 'market', 'limit', 'stop_limit' etc. Currently only supporting standard 'market' orders
             time_in_force: str specifying order time-in-force: e.g. day, fill or kill, good until canceled, etc.
                             Currently only supporting the standard 'day' time-in-force designation.

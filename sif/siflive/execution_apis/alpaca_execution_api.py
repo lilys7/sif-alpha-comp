@@ -104,14 +104,6 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 cur_price = self.api.get_last_trade(symbol=symbol).price
                 # Convert cash amount to share quantity using current share price
                 quantity_at_cur_price = math.floor(cash_amount / cur_price)
-                if order_side == 'sell' and quantity_at_cur_price == 0:
-                    """
-                    BANDAID FIX:
-                    See the portfolio.py rebalance() method for more description. We are basically choosing to always
-                    sell a share of an asset even if we didn't need to sell just because we want to ensure we have cash
-                    available.
-                    """
-                    quantity_at_cur_price = 1
 
                 if quantity_at_cur_price > 0:
                     if order_side == 'buy':
