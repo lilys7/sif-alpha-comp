@@ -100,6 +100,101 @@ def weight(
     return np.nan_to_num(temp)
 
 
+def weight_long(arr: np.ndarray, equal=False, axis=1) -> np.ndarray:
+    """ By default, rescales values along axis such that the new values
+    fall between 0 and 1 with a sum of 1
+
+    If equal is enabled, all non-zero values are weighted equally such
+    that they sum to 1 and all numbers below 0
+    are set to 0.
+
+    Args:
+        arr: 1 x n numpy array of values
+        equal: boolean parameter for scaling values
+        axis: axis over to weigh values
+    Returns:
+        1 x n array of weightings
+    """
+    weighted = np.copy(arr)
+
+    if equal:
+        pos_mask = weighted > 0
+        weighted[~pos_mask] = 0
+        num_pos_elems = pos_mask.sum(axis=axis)
+        weighted[pos_mask] = 1 / np.broadcast_to(num_pos_elems, weighted.shape)
+    else:
+        weighted = weighted - np.nanmin(weighted)
+        total_sum = np.nansum(weighted, axis=axis)
+        weighted = weighted / total_sum
+
+    return weighted
+
+
+def weight_short(arr: np.ndarray, equal=False, axis=1) -> np.ndarray:
+    """By default, rescales values along axis such that the new values
+    fall between -1 and 0 with a sum of -1
+
+    If equal is enabled, all non-zero values are weighted equally such
+    that they sum to -1 and all numbers above 0 are
+    set to 0
+
+    Args:
+        arr: 1 x n numpy array of values
+        equal: boolean parameter for scaling values
+        axis: axis over to weigh values
+    Returns:
+        1 x n array of weightings
+    """
+    weighted = np.copy(arr)
+
+    if equal:
+        neg_mask = weighted < 0
+        weighted[~neg_mask] = 0
+        num_neg_elems = neg_mask.sum(axis=axis)
+        weighted[neg_mask] = -1 / np.broadcast_to(num_neg_elems, weighted.shape)
+
+    else:
+        weighted = weighted - np.nanmin(weighted)
+        total_sum = np.nansum(np.abs(weighted), axis=axis)
+        weighted = np.negative(weighted / total_sum)
+
+    return weighted
+
+
+def weight_neutral(arr: np.ndarray, equal=False, axis=1) -> np.ndarray:
+    """By default, rescales values along axis such that the new values
+    fall between -1 and 1 with a sum of 0 and absolute sum of 1
+
+    If equal is enabled, all positive values are weighted equally such
+    that they sum to .5 and negative values are
+    weighted equal to sum to -.5
+
+    Args:
+        arr: 1 x n numpy array of values
+        equal: boolean parameter for scaling values
+        axis: axis over to weigh values
+    Returns:
+        1 x n array of weightings
+    """
+    weighted = np.copy(arr)
+    pos_mask = weighted > 0
+    neg_mask = weighted < 0
+
+    if equal:
+        num_pos_elems = pos_mask.sum(axis=axis)
+        num_neg_elems = neg_mask.sum(axis=axis)
+
+        weighted[pos_mask] = 0.5 / np.broadcast_to(num_pos_elems, weighted.shape)
+        weighted[neg_mask] = -0.5 / np.broadcast_to(num_neg_elems, weighted.shape)
+    else:
+        weighted = weighted - np.nanmin(weighted)
+        weighted = weighted - np.nanmean(weighted)
+        total_sum = np.nansum(np.abs(weighted), axis=axis)
+        weighted = weighted / total_sum
+
+    return weighted
+
+
 def rolling_window(arr: np.ndarray, window: int) -> np.ndarray:
     """Creates 3D array from 2D array or 2D from 1D where indexes correspond to
     a rolling window from the 2D array
