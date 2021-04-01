@@ -175,6 +175,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             logger.info(f'Closed current position while processing buy/sell order: {sif_close_position_order}')
             # Wait to allow the order closing the position to finish
             time.sleep(1)
+            # TODO: as a more robust solution to sleeping, do we want to do some sort of polling to wait for the
+            #  open orders list to be empty?
 
             return order_quantity - abs_cur_quantity
         else:

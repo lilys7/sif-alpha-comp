@@ -66,49 +66,19 @@ class Portfolio:
             symbol = position.symbol
             cur_price = position.current_price
             cur_quantity = position.quantity
-            # TODO: new strategy to handle shorting
-            #  * if symbol is in weights, then we want that symbol in our final portfolio
-            #       ** if we hold a current position with the same sign as the desired weight, then we simply need
-            #           to adjust the current holding by the difference between desired/current holding
-            #           this can take the form of either selling additional to increase a short position or decrease a
-            #           long position or buying additional to increase a long or decrease a short
-            #       ** if we hold a current position with a different sign from the desired weight, we need to close out
-            #           that entire current position before we can enter our new position
-            #       ** if we do not hold a current position for the given symbol, then we do not need to do any
-            #           adjustments/position closing to start and can simply execute the order for that symbol later on
-            #   * if symbol not in weights, we need to close any current position we may have in it (same action as if
-            #       we have a current position with a different sign from weights)
 
             if symbol in weights:
-                if weights[symbol] > 0:
-                    # We want to hold a long position in the symbol
-                    desired_dollar_amount = weights[symbol] * total_balance
-                    current_dollar_amount = cur_price * cur_quantity
-                    if 0 < desired_dollar_amount and 0 < current_dollar_amount:
-                        # We want to be long this symbol and have a current position long this symbol
-                        difference = desired_dollar_amount - current_dollar_amount
-                        if difference < 0:
-                            # If in a long position and we currently hold more than needed, we will sell off the excess
-                            # in order to ensure we have more cash available
-                            order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
-                            processed_symbols.add(symbol)
-                        elif difference > 0:  # Add to a list to be processed after all selling has occurred
-                            purchase_adjustments_list.append((symbol, difference))
-                    else:
-                        # We need to close a current short position before entering the desired long position
-                        order_list.append(self.add_position_shares(symbol=symbol, shares=(-cur_quantity)))
-                elif weights[symbol] < 0:
-                    # We want to hold a short position in the symbol
-                    desired_dollar_amount = weights[symbol] * total_balance
-                    current_dollar_amount = cur_price * cur_quantity
-                    if desired_dollar_amount < 0 and current_dollar_amount < 0:
-                        # We want to be short this symbol and have a current position short this symbol
-                        difference = desired_dollar_amount - current_dollar_amount
-                        # Add to a list to be processed after all selling has occurred
-                        purchase_adjustments_list.append((symbol, difference))
-                    else:
-                        # We need to close a current long position before entering the desired short position
-                        order_list.append(self.add_position_shares(symbol=symbol, shares=(-cur_quantity)))
+                desired_dollar_amount = weights[symbol] * total_balance
+                current_dollar_amount = cur_price * cur_quantity
+                difference = desired_dollar_amount - current_dollar_amount
+                if difference < 0:
+                    # Difference < 0 -> we need to sell/short to achieve the desired position
+                    # We want to process selling/shorting first as it does not require us to have cash available.
+                    order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
+                    processed_symbols.add(symbol)
+                elif difference > 0:
+                    # Buying requires cash, so we will add it to a list to be processed after all selling occurs.
+                    purchase_adjustments_list.append((symbol, difference))
             else:
                 # Symbol not in desired portfolio weights, so we must close our current position in that symbol.
                 # By purchasing shares equal to -(cur_quantity) we either sell shares to eliminate a long position or
