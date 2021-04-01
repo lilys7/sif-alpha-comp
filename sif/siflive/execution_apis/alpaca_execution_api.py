@@ -1,6 +1,7 @@
 import math
 from datetime import datetime
 from typing import Dict, List, Optional
+import time
 
 import alpaca_trade_api as tradeapi
 import alpaca_trade_api.entity
@@ -85,21 +86,15 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             quantity = abs(quantity)
             try:
                 if order_side == 'buy':
+                    # TODO: closing a short order may take part of the buy order, meaning even if the initial number of
+                    #  shares is too large we may still be able to process the order.
                     self.check_enough_cash_for_order(symbol=symbol, quantity=quantity)
 
-                cur_quantity = self.get_current_quantity()
-                if order_side == 'sell' and 0 < cur_quantity < quantity:
-                    # Selling quantity greater than the current holdings, so process as a short sell where there is a
-                    # long position which we need to close before shorting
-                    self.api.submit_order(symbol=symbol, qty=cur_quantity, side='sell', type='market',
-                                          time_in_force='day')
+                # Update quantity and close current position if necessary (flipping from long to short or short to long)
+                quantity = self.close_position_if_necessary(symbol, quantity, order_side)
 
-                    remaining_short_quantity = quantity - cur_quantity
-                    order_res = self.api.submit_order(symbol=symbol, qty=remaining_short_quantity, side='sell', type=order_type,
-                                                      time_in_force=time_in_force)
-                else:
-                    order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
-                                                      time_in_force=time_in_force)
+                order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
+                                                  time_in_force=time_in_force)
                 sif_order = self.alpaca_order_to_sif_order(order_res)
                 logger.info(f'Submitted quantity order via Alpaca API: {sif_order}')
                 return sif_order
@@ -121,19 +116,12 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                     if order_side == 'buy':
                         self.check_enough_cash_for_order(symbol=symbol, quantity=quantity_at_cur_price)
 
-                    cur_quantity = self.get_current_quantity()
-                    if order_side == 'sell' and 0 < cur_quantity < quantity_at_cur_price:
-                        # Selling quantity greater than the current holdings, so process as a short sell where there is
-                        # a long position which we need to close before shorting
-                        self.api.submit_order(symbol=symbol, qty=cur_quantity, side='sell', type='market',
-                                              time_in_force='day')
+                    # Update quantity and close current position if necessary (flipping from long to short or short to
+                    # long)
+                    quantity_at_cur_price = self.close_position_if_necessary(symbol, quantity_at_cur_price, order_side)
 
-                        remaining_short_quantity = quantity_at_cur_price - cur_quantity
-                        order_res = self.api.submit_order(symbol=symbol, qty=remaining_short_quantity, side='sell',
-                                                          type=order_type, time_in_force=time_in_force)
-                    else:
-                        order_res = self.api.submit_order(symbol=symbol, qty=quantity_at_cur_price, side=order_side,
-                                                          type=order_type, time_in_force=time_in_force)
+                    order_res = self.api.submit_order(symbol=symbol, qty=quantity_at_cur_price, side=order_side,
+                                                      type=order_type, time_in_force=time_in_force)
                     sif_order = self.alpaca_order_to_sif_order(order_res)
                     logger.info(f'Submitted cash order via Alpaca API: {sif_order}')
                     return sif_order
@@ -149,10 +137,49 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                                  f'additional details: {api_err}')
                 return None
 
-    def get_current_quantity(self, symbol: str, sell_quantity: int) -> int:
+    def get_current_quantity(self, symbol: str) -> int:
+        """
+        Takes in a symbol and returns the signed quantity of shares of the portfolio's current holdings in that symbol
+            OR returns 0 if the symbol is not currently in the portfolio
+        Args:
+            symbol: str representing symbol/ticker
+
+        Returns: int < 0 if short position, int > 0 if long position, 0 if no position
+
+        """
         portfolio_positions = self.get_all_positions()
         symbols_mapping = {pos.symbol: pos for pos in portfolio_positions}
         return symbols_mapping[symbol].quantity if symbol in symbols_mapping else 0
+
+    def close_position_if_necessary(self, symbol, order_quantity, order_side) -> int:
+        """
+
+        Args:
+            symbol: str representing symbol/ticker
+            order_quantity: amount of shares to be bought/sold
+            order_side: buy or sell
+
+        Returns: int > 0 representing the number of shares that should be bought/sold after closing any current
+            position in the given symbol
+
+        """
+        cur_quantity = self.get_current_quantity(symbol)
+
+        if (order_side == 'sell' and 0 < cur_quantity < order_quantity) \
+                or (order_side == 'buy' and -order_quantity < cur_quantity < 0):
+            # Need to close current position before processing this order
+            abs_cur_quantity = abs(cur_quantity)
+            close_position_order = self.api.submit_order(symbol=symbol, qty=abs_cur_quantity, side=order_side,
+                                                         type='market', time_in_force='day')
+            sif_close_position_order = self.alpaca_order_to_sif_order(close_position_order)
+            logger.info(f'Closed current position while processing buy/sell order: {sif_close_position_order}')
+            # Wait to allow the order closing the position to finish
+            time.sleep(1)
+
+            return order_quantity - abs_cur_quantity
+        else:
+            # Position does not need closed before processing order
+            return order_quantity
 
     def check_enough_cash_for_order(self, symbol: str, quantity: int) -> None:
         """
