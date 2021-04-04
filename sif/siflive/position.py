@@ -9,7 +9,8 @@ class Position:
         self.symbol = symbol
         self.value = value
         self.quantity = quantity
-        self.position_id = uuid.uuid1()  # TODO: what exactly is the purpose of this ID? Currently a new one is generated every time we get_positions()
+        # TODO: what exactly is the purpose of this ID? Currently a new one is generated every time we get_positions()
+        self.position_id = uuid.uuid1()
         self.buy_price = buy_price
         self.last_updated = last_updated
         self.side = side  # We currently only support long positions
