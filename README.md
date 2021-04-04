@@ -42,7 +42,8 @@ strategy to production (live trading).
 3. Change terminal directory to appropriate folder: ``cd sif_project``
 4. Run `poetry install`
 5. Wait for all packages to install
-6. Done!
+6. Run `poetry run pre-commit install`
+7. Done!
 
 If you run into any errors or are confused along the way, please contact another member for assistance. There are 
 multiple small issues that may come up, but we have found easy solutions to the most common ones.

@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import psycopg2
 from psycopg2.extras import execute_batch
+
 from sif.configs.db_config import CONNECTION_PARAMS
 
 array_1d = Union[Set, List, Tuple, pd.Series, np.ndarray]
