@@ -9,7 +9,6 @@ from sif.configs.db_config import (CONNECTION_PARAMS, sharadar_api_key,
                                    table_info)
 from sif.sifinfra.database.load_fundamental_clean import \
     update_fundamental_clean_day
-
 from sif.sifinfra.logging.logging import write_log
 
 

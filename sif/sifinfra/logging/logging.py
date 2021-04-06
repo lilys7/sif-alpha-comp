@@ -1,6 +1,7 @@
-from sif.sifinfra.logging.log import Log
-from typing import Optional, List
 from datetime import datetime
+from typing import List, Optional
+
+from sif.sifinfra.logging.log import Log
 from sif.sifinfra.sif_utils import execute_query
 
 
@@ -83,7 +84,7 @@ def get_all_logs(log_type: Optional[int] = None,
 
     if len(flags) > 0:
         query += " WHERE " + " AND ".join(flags)
-    query += " LIMIT %s;"
+    query += " ORDER BY time DESC LIMIT %s;"
     args.append(limit)
 
     results = execute_query(query, tuple(args))
