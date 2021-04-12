@@ -5,7 +5,7 @@ from typing import Dict, List, Optional
 
 import pandas as pd
 
-import sif.siftools.sif_utils as su
+import sif.siftools.data_utils as du
 
 
 def get_portfolio(portfolio_id: int) -> Dict[int, float]:
@@ -22,7 +22,7 @@ def get_portfolio(portfolio_id: int) -> Dict[int, float]:
     """
 
     query = "SELECT alpha_id, weight FROM portfolio_index WHERE id = %s;"
-    weights = su.execute_query(query, (portfolio_id,))
+    weights = du.execute_query(query, (portfolio_id,))
 
     # Check for failure of query
     if weights is None:
@@ -52,7 +52,7 @@ def get_portfolios(portfolio_ids: Optional[List[int]] = None) -> pd.DataFrame:
         query = f"""SELECT id, alpha_id, weight
         FROM portfolio_index WHERE id IN ({flags});"""
 
-    results = su.execute_query(query, portfolio_ids)
+    results = du.execute_query(query, portfolio_ids)
     return pd.DataFrame(results[1], columns=results[0])
 
 
@@ -74,7 +74,7 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int, new_weight: float) -> 
 
     # Check if alpha_id exists
     query = "SELECT * FROM alpha WHERE id = %s"
-    results = su.execute_query(query, str(alpha_id))
+    results = du.execute_query(query, str(alpha_id))
     if results is None:
         logging.error("Alpha_ID does not exist in alphas table.")
         raise KeyError("Alpha_ID does not exist in alphas table.")
@@ -111,7 +111,7 @@ def update_alpha_weight(alpha_id: int, portfolio_id: int, new_weight: float) -> 
         query = """INSERT INTO portfolio_index (id, alpha_id, weight)
         VALUES (%s, %s, %s);"""
         params = (portfolio_id, alpha_id, new_weight)
-    results = su.execute_query(query, params, commit=True)
+    results = du.execute_query(query, params, commit=True)
     return True
 
 
@@ -130,14 +130,14 @@ def get_alpha(alpha_id: int) -> Dict[int, float]:
     """
 
     query = "SELECT id FROM alpha WHERE id = %s;"
-    results = su.execute_query(query, (alpha_id,))
+    results = du.execute_query(query, (alpha_id,))
 
     if results is None or len(results[1]) == 0:
         logging.info("Invalid alpha: alpha not in database")
         raise KeyError("Invalid alpha: alpha not in database")
 
     query = "SELECT id, weight FROM portfolio_index WHERE alpha_id = %s;"
-    results = su.execute_query(query, (alpha_id,))
+    results = du.execute_query(query, (alpha_id,))
 
     if results is None:
         raise Exception("SQL error")
@@ -170,7 +170,7 @@ def get_portfolio_weights(portfolio_id: int, date: Optional[datetime.date] = dat
                 AND weight IS NOT NULL"""
     inserts = tuple([id for id in portfolio.keys()] + [date])
 
-    results = su.execute_query(query, inserts)
+    results = du.execute_query(query, inserts)
 
     if results is None:
         raise KeyError(
@@ -206,7 +206,7 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_id: Optional[int] =
 
     # Check that all alphas exist
     query = "SELECT id FROM alpha;"
-    results = su.execute_query(query)
+    results = du.execute_query(query)
     alpha_ids = [i[0] for i in results[1]]
     for alpha_id in alpha_weights.keys():
         if alpha_id not in alpha_ids:
@@ -217,7 +217,7 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_id: Optional[int] =
 
     # Check if portfolio_id has already been taken
     query = "SELECT id FROM portfolio_index;"
-    results = su.execute_query(query)
+    results = du.execute_query(query)
     taken_ids = list(set([i[0] for i in results[1]]))
     if portfolio_id in taken_ids:
         raise KeyError(
@@ -236,7 +236,7 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_id: Optional[int] =
 
     query = "INSERT INTO portfolio_index (id, alpha_id, weight) VALUES " + \
         flags + ";"
-    results = su.execute_query(query, inserts)
+    results = du.execute_query(query, inserts)
 
     return portfolio_id
 

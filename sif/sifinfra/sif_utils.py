@@ -1,4 +1,5 @@
 import datetime
+import warnings
 from functools import reduce
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
@@ -14,6 +15,24 @@ array_1d = Union[List, Tuple, pd.Series, np.ndarray]
 date_obj = Union[datetime.datetime, datetime.date]
 
 
+def deprecated(message):
+    def deprecated_decorator(func):
+        def deprecated_func(*args, **kwargs):
+            warnings.warn(
+                "{} is a deprecated function. {}".format(func.__name__, message),
+                category=DeprecationWarning,
+                stacklevel=2
+            )
+            warnings.simplefilter('default', DeprecationWarning)
+            return func(*args, **kwargs)
+        return deprecated_func
+    return deprecated_decorator
+
+
+@deprecated(
+    "sifinfra.sif_utils is a deprecated module and will be removed in a future version of sif. "
+    "Please remove calls to this module and replace them with alternatives from siftools.data_utils"
+)
 def execute_query(
         query: str, params: array_1d = None, commit: bool = False
 ) -> Tuple:
