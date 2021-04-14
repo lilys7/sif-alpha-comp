@@ -84,6 +84,10 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 if order_side == 'buy':
                     # TODO: closing a short order may take part of the buy order, meaning even if the initial number of
                     #  shares is too large we may still be able to process the order.
+                    #  e.g. current holdings of -10 shares, want to add position of 20 shares,
+                    #  but only have enough cash for 15 shares. However, after closing the short position, we only need
+                    #  to purchase 10 shares instead of 20
+                    # TODO: test this assumptiong ^
                     self.check_enough_cash_for_order(symbol=symbol, quantity=quantity)
 
                 # Update quantity and close current position if necessary (flipping from long to short or short to long)

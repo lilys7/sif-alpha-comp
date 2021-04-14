@@ -12,6 +12,17 @@ A = TypeVar('A', bound=AbstractExecutionAPI)
 class Portfolio:
     @staticmethod
     def create_execution_api(execution_api_class: A, api_public_key: str, api_secret_key: str) -> AbstractExecutionAPI:
+        """
+        Creates an execution API for this Portfolio instance based on the given execution API class and API keys
+
+        Args:
+            execution_api_class: a class that extends AbstractExecutionAPI
+            api_public_key: public key for API
+            api_secret_key: secret key for API
+
+        Returns: An execution API initialized with the API keys
+
+        """
         if issubclass(execution_api_class, AbstractExecutionAPI):
             if api_public_key is not None and api_secret_key is not None:
                 return execution_api_class(api_public_key, api_secret_key)
@@ -35,12 +46,14 @@ class Portfolio:
         """
         return self.execution_api.get_account_balance()
 
-    def rebalance(self, weights: Dict[str, float]) -> List[Order]:
+    def rebalance(self, weights: Dict[str, float], orders_per_minute=30) -> List[Order]:
         """
         Args:
             weights: dictionary of symbol -> percentage of portfolio to allocate towards that postiion
                         (>0 if long and <0 if short position). If the sum of absolute values of weights is less than
                         the portfolio leverage constant (default of 1), then the excess funds remain in cash
+            orders_per_minute: Desired number of orders to process per minute. Depending on the implementation
+             and delays associated with processing orders, the actual number will likely be lower than this. 
 
         Returns: a list of the orders that were executed in the process of rebalancing
 
@@ -54,6 +67,9 @@ class Portfolio:
         # Verify that sum of the absolute values of weights is less than total portfolio leverage
         if sum([abs(val) for val in weights.values()]) > self.leverage:
             raise ValueError("Total portfolio weighting exceeds the portfolio's leverage, invalid weights")
+
+        # Determine the appropriate delay to process the specified number of orders each minute
+        delay_seconds = 60 / orders_per_minute
 
         # Sets to keep track of processed symbols
         processed_symbols = set()
@@ -78,6 +94,7 @@ class Portfolio:
                     # We want to process selling/shorting first as it does not require us to have cash available.
                     order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
                     processed_symbols.add(symbol)
+                    time.sleep(delay_seconds)
                 elif difference > 0:
                     # Buying requires cash, so we will add it to a list to be processed after all selling occurs.
                     purchase_adjustments_list.append((symbol, difference))
@@ -87,17 +104,13 @@ class Portfolio:
                 # buy shares to eliminate a short position
                 order_list.append(self.add_position_shares(symbol=symbol, shares=(-cur_quantity)))
                 processed_symbols.add(symbol)
-
-        # Quick fix to avoid buying before selling, wait for sell orders to fill before placing buy orders
-        # If we don't have some way of delaying buy orders, we may not have the expected amount of cash on hand (if
-        # the sell order has yet to fill when we begin processing buy orders)
-        # Alpaca API examples simply use the approach of sleeping the process for a short period of time
-        time.sleep(2)
+                time.sleep(delay_seconds)
 
         # Adjust positions we currently hold to match the supplied weights in the weights dict argument
         for symbol, difference in purchase_adjustments_list:
             order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
             processed_symbols.add(symbol)
+            time.sleep(delay_seconds)
 
         # The set difference of weights_symbols - processed_symbols will be the set of symbols that have yet to be
         # processed (i.e. symbols that are in the weights dictionary but are not current positions in the portfolio
@@ -109,6 +122,7 @@ class Portfolio:
         for symbol in remaining_symbols:
             desired_dollar_amount = weights[symbol] * total_balance
             order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=desired_dollar_amount))
+            time.sleep(delay_seconds)
 
         return order_list
 
