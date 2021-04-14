@@ -11,17 +11,19 @@ A = TypeVar('A', bound=AbstractExecutionAPI)
 
 class Portfolio:
     @staticmethod
-    def create_execution_api(execution_api_class: A) -> AbstractExecutionAPI:
+    def create_execution_api(execution_api_class: A, api_public_key: str, api_secret_key: str) -> AbstractExecutionAPI:
         if issubclass(execution_api_class, AbstractExecutionAPI):
-            return execution_api_class()
+            if api_public_key is not None and api_secret_key is not None:
+                return execution_api_class(api_public_key, api_secret_key)
+            else:
+                raise ValueError('API key information missing. Please supply both public and secret API keys')
         else:
-            raise ValueError(
-                f"Invalid execution API choice. Valid options must come from the following list: "
-                f"{[cls.__name__ for cls in AbstractExecutionAPI.__subclasses__()]}")
+            raise ValueError(f"Invalid execution API choice. Valid options must come from the following list: "
+                             f"{[cls.__name__ for cls in AbstractExecutionAPI.__subclasses__()]}")
 
-    def __init__(self, execution_api_class: A,
-                 is_paper_portfolio: bool = True, leverage: float = 1.0):
-        self.execution_api = Portfolio.create_execution_api(execution_api_class)
+    def __init__(self, execution_api_class: A, is_paper_portfolio: bool = True, leverage: float = 1.0,
+                 api_public_key: str = None, api_secret_key: str = None):
+        self.execution_api = Portfolio.create_execution_api(execution_api_class, api_public_key, api_secret_key)
         self.is_paper_portfolio = is_paper_portfolio
         self.leverage = leverage
 

@@ -1,5 +1,14 @@
-ALPACA_API_PUBLIC_KEY = 'PKZDFVB46DXO70K9E0TI'
-ALPACA_API_SECRET_KEY = 'Kl08FpKUJkCmvIDor84XuyP4axk3KK65ZhFPbsKN'
+# Maps portfolio ID to public and secret API keys
+portfolio_alpaca_api_keys = {
+    1: {
+        'public': 'PKZDFVB46DXO70K9E0TI',
+        'secret': 'Kl08FpKUJkCmvIDor84XuyP4axk3KK65ZhFPbsKN'
+    },
+    2: {
+        'public': '',
+        'secret': ''
+    }
+}
 
 sharadar_api_key = "hBQpsg7yfjdY1VBY26Jc"
 

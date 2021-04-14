@@ -7,9 +7,7 @@ import alpaca_trade_api as tradeapi
 import alpaca_trade_api.entity
 from loguru import logger
 
-from sif.configs.db_config import ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY
-from sif.siflive.execution_apis.abstract_execution_api import \
-    AbstractExecutionAPI
+from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
 from sif.siflive.order import Order
 from sif.siflive.position import Position
 
@@ -21,18 +19,16 @@ the retry environment variables as configured.
 """
 
 
-# TODO: Point logging towards an external file instead of just std err
+# TODO: Point logging towards siflogs
 
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
-    def __init__(
-            self,
-            api_initializer=tradeapi.REST(
-                ALPACA_API_PUBLIC_KEY,
-                ALPACA_API_SECRET_KEY,
-                base_url='https://paper-api.alpaca.markets'
-            )
-    ):
+    def __init__(self, api_public_key: str, api_secret_key: str):
+        api_initializer = tradeapi.REST(
+            api_public_key,
+            api_secret_key,
+            base_url='https://paper-api.alpaca.markets'
+        )
         self.api = api_initializer
         self.account = self.api.get_account()
 
