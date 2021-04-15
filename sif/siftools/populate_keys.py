@@ -2,10 +2,13 @@
 Scrapes SIF's database to add keys to feature pool.
 """
 
-from sif.siftools.data_utils import execute_query
 from datetime import timedelta
-import quandl
+
 import pandas as pd
+import quandl
+
+from sif.siftools.data_utils import execute_query
+
 quandl.ApiConfig.api_key = 'hBQpsg7yfjdY1VBY26Jc'
 
 ticker_data = quandl.get_table('SHARADAR/TICKERS', paginate=True)
