@@ -23,12 +23,13 @@ the retry environment variables as configured.
 
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
-    def __init__(self, api_public_key: str, api_secret_key: str):
-        api_initializer = tradeapi.REST(
-            api_public_key,
-            api_secret_key,
-            base_url='https://paper-api.alpaca.markets'
-        )
+    def __init__(self, api_public_key: str = None, api_secret_key: str = None, api_initializer=None):
+        if api_initializer is None:
+            api_initializer = tradeapi.REST(
+                api_public_key,
+                api_secret_key,
+                base_url='https://paper-api.alpaca.markets'
+            )
         self.api = api_initializer
         self.account = self.api.get_account()
 

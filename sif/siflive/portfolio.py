@@ -9,6 +9,18 @@ from sif.siflive.position import Position
 A = TypeVar('A', bound=AbstractExecutionAPI)
 
 
+class MissingAPIKeyError(ValueError):
+    """
+    Exception to be raised when API keys are not supplied
+
+    Attributes:
+        message -- explanation of the error
+    """
+
+    def __init__(self, message='API key information missing. Please supply both public and secret API keys'):
+        self.message = message
+
+
 class Portfolio:
     @staticmethod
     def create_execution_api(execution_api_class: A, api_public_key: str, api_secret_key: str) -> AbstractExecutionAPI:
@@ -27,7 +39,7 @@ class Portfolio:
             if api_public_key is not None and api_secret_key is not None:
                 return execution_api_class(api_public_key, api_secret_key)
             else:
-                raise ValueError('API key information missing. Please supply both public and secret API keys')
+                raise MissingAPIKeyError()
         else:
             raise ValueError(f"Invalid execution API choice. Valid options must come from the following list: "
                              f"{[cls.__name__ for cls in AbstractExecutionAPI.__subclasses__()]}")
@@ -53,7 +65,7 @@ class Portfolio:
                         (>0 if long and <0 if short position). If the sum of absolute values of weights is less than
                         the portfolio leverage constant (default of 1), then the excess funds remain in cash
             orders_per_minute: Desired number of orders to process per minute. Depending on the implementation
-             and delays associated with processing orders, the actual number will likely be lower than this. 
+             and delays associated with processing orders, the actual number will likely be lower than this.
 
         Returns: a list of the orders that were executed in the process of rebalancing
 
