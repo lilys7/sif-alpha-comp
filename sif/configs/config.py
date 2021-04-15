@@ -65,7 +65,12 @@ settings = {'start_date': datetime.datetime(day=1, month=1, year=2007),
                         'tbvps', 'volume', 'workingcapital']
             }
 
-Date = datetime.datetime
+
+# SIF Data Types
+Date = Union[datetime.datetime, datetime.date]
 DataStruct = Dict[str, Union[pd.Series, pd.DataFrame]]
 SBT_RESULT = Tuple[pd.Series, pd.DataFrame]  # Single backtester result
 MBT_RESULT = Tuple[pd.DataFrame, List[pd.DataFrame]]  # Multiple backtester result
+
+Value = Union[int, float, bool, str]  # Possible abstract feature values
+Key = Union[int, Date, Tuple[int, Date]]  # Primary key data structure for abstract feature database
