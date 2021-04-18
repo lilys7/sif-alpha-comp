@@ -3,9 +3,11 @@ import datetime
 import os
 
 import pandas as pd
+import psycopg2
 
 # Internal libs
 import sif.siftools.data_utils as du
+from sif.configs.db_config import CONNECTION_PARAMS
 
 # List of all columns currently in alpha table
 alpha_cols = ['name', 'submission_date', 'sample_start', 'sample_end',
@@ -138,7 +140,9 @@ def write_returns_df(returns_df, alpha_id):
     """
     # Write dataframe to database
     returns_df['alpha_id'] = alpha_id
-    du.write_data(returns_df, "alpha_returns")
+    with psycopg2.connect(**CONNECTION_PARAMS) as conn:
+        cur = conn.cursor()
+        du.write_data(returns_df, "alpha_returns", conn, cur)
 
 
 def write_holdings_to_db(holdings_file: str, alpha_id: int):
@@ -181,8 +185,12 @@ def write_holdings_df(holdings_df, alpha_id):
 
     # Add alpha ID columns
     holdings_df['alpha_id'] = alpha_id
+
     # Write to database
-    du.write_data(holdings_df, "alpha_holdings")
+    holdings_df.dropna(inplace=True)
+    with psycopg2.connect(**CONNECTION_PARAMS) as conn:
+        cur = conn.cursor()
+        du.write_data(holdings_df, "alpha_holdings", conn, cur)
 
 
 def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,
