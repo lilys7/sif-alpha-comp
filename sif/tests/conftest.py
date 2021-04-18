@@ -82,3 +82,26 @@ def create_multiple_backtest_result(seed) -> MBT_RESULT:
     ret = pd.DataFrame(np.random.random((num_days, num_alphas)))
     holdings = [pd.DataFrame(np.random.random((num_days, num_tickers))) for _ in range(num_alphas)]
     return ret, holdings
+
+
+@pytest.fixture(name='sample_holdings_nans')
+def create_sample_holdings(seed):
+    """
+      date,    A,    B,    C,    D,    E
+         0,  -.5,   .5,  NaN,  NaN,  NaN
+         0,  NaN,  -.5,   .5,  NaN,  NaN
+         0,  NaN,  NaN,  -.5,   .5,  NaN
+         0,  NaN,  NaN,  NaN,  -.5,   .5,
+
+    """
+    tickers = ['A', 'B', 'C', 'D', 'E']
+    holdings_df = pd.DataFrame(columns=tickers, index=list(range(len(tickers) - 1)))
+    holdings_df.reset_index(inplace=True)
+    holdings_df.rename({'index': 'date'}, axis=1, inplace=True)
+
+    # Add weights to dataframe
+    for i in range(1, len(tickers)):
+        holdings_df.loc[i - 1, tickers[i]] = .5
+        holdings_df.loc[i - 1, tickers[i - 1]] = -.5
+
+    return holdings_df
