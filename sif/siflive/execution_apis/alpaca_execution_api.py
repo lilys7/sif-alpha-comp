@@ -1,4 +1,5 @@
 import math
+import time
 from datetime import datetime
 from typing import Dict, List, Optional
 
@@ -6,7 +7,6 @@ import alpaca_trade_api as tradeapi
 import alpaca_trade_api.entity
 from loguru import logger
 
-from sif.configs.db_config import ALPACA_API_PUBLIC_KEY, ALPACA_API_SECRET_KEY
 from sif.siflive.execution_apis.abstract_execution_api import \
     AbstractExecutionAPI
 from sif.siflive.order import Order
@@ -20,18 +20,17 @@ the retry environment variables as configured.
 """
 
 
-# TODO: Point logging towards an external file instead of just std err
+# TODO: Point logging towards siflogs
 
 class AlpacaExecutionAPI(AbstractExecutionAPI):
 
-    def __init__(
-            self,
-            api_initializer=tradeapi.REST(
-                ALPACA_API_PUBLIC_KEY,
-                ALPACA_API_SECRET_KEY,
+    def __init__(self, api_public_key: str = None, api_secret_key: str = None, api_initializer=None):
+        if api_initializer is None:
+            api_initializer = tradeapi.REST(
+                api_public_key,
+                api_secret_key,
                 base_url='https://paper-api.alpaca.markets'
             )
-    ):
         self.api = api_initializer
         self.account = self.api.get_account()
 
@@ -62,6 +61,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         The caller should pass in EITHER an integer quantity or a float cash amount. If both are submitted, this method
         defaults to using the integer quantity as Alpaca naturally uses an int quantity and does not support submitting
         cash amounts. Cash amounts are converted into an integer quantity based on current share price.
+        Note: negative cash amounts or share amounts will automatically convert into a short sell if the account does
+        not hold a long position in the given ticker.
 
         Args:
             symbol: str representing the ticker/symbol that an asset trades under
@@ -77,17 +78,23 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         """
 
-        # TODO: If you sell stock that you do not hold a position in, Alpaca automatically converts to a short sell,
-        #  we need to determine if we would like to include this behavior (I'm leaning towards enforcing an explicit
-        #  short sell option rather than having it happen automatically)
-
         # If both quantity and cash_amount are defined (which should not occur), we default to using quantity
         if quantity is not None:
             order_side = 'buy' if quantity > 0 else 'sell'
             quantity = abs(quantity)
             try:
                 if order_side == 'buy':
+                    # TODO: closing a short order may take part of the buy order, meaning even if the initial number of
+                    #  shares is too large we may still be able to process the order.
+                    #  e.g. current holdings of -10 shares, want to add position of 20 shares,
+                    #  but only have enough cash for 15 shares. However, after closing the short position, we only need
+                    #  to purchase 10 shares instead of 20
+                    # TODO: test this assumptiong ^
                     self.check_enough_cash_for_order(symbol=symbol, quantity=quantity)
+
+                # Update quantity and close current position if necessary (flipping from long to short or short to long)
+                quantity = self.close_position_if_necessary(symbol, quantity, order_side)
+
                 order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
                                                   time_in_force=time_in_force)
                 sif_order = self.alpaca_order_to_sif_order(order_res)
@@ -106,18 +113,14 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 cur_price = self.api.get_last_trade(symbol=symbol).price
                 # Convert cash amount to share quantity using current share price
                 quantity_at_cur_price = math.floor(cash_amount / cur_price)
-                if order_side == 'sell' and quantity_at_cur_price == 0:
-                    """
-                    BANDAID FIX:
-                    See the portfolio.py rebalance() method for more description. We are basically choosing to always
-                    sell a share of an asset even if we didn't need to sell just because we want to ensure we have cash
-                    available.
-                    """
-                    quantity_at_cur_price = 1
 
                 if quantity_at_cur_price > 0:
                     if order_side == 'buy':
                         self.check_enough_cash_for_order(symbol=symbol, quantity=quantity_at_cur_price)
+
+                    # Update quantity and close current position if necessary (flipping from long to short or short to
+                    # long)
+                    quantity_at_cur_price = self.close_position_if_necessary(symbol, quantity_at_cur_price, order_side)
 
                     order_res = self.api.submit_order(symbol=symbol, qty=quantity_at_cur_price, side=order_side,
                                                       type=order_type, time_in_force=time_in_force)
@@ -135,6 +138,52 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 logger.exception(f'Error in API call while attempting to submit order, see the following message for '
                                  f'additional details: {api_err}')
                 return None
+
+    def get_current_quantity(self, symbol: str) -> int:
+        """
+        Takes in a symbol and returns the signed quantity of shares of the portfolio's current holdings in that symbol
+            OR returns 0 if the symbol is not currently in the portfolio
+        Args:
+            symbol: str representing symbol/ticker
+
+        Returns: int < 0 if short position, int > 0 if long position, 0 if no position
+
+        """
+        portfolio_positions = self.get_all_positions()
+        symbols_mapping = {pos.symbol: pos for pos in portfolio_positions}
+        return symbols_mapping[symbol].quantity if symbol in symbols_mapping else 0
+
+    def close_position_if_necessary(self, symbol, order_quantity, order_side) -> int:
+        """
+
+        Args:
+            symbol: str representing symbol/ticker
+            order_quantity: amount of shares to be bought/sold
+            order_side: buy or sell
+
+        Returns: int > 0 representing the number of shares that should be bought/sold after closing any current
+            position in the given symbol
+
+        """
+        cur_quantity = self.get_current_quantity(symbol)
+
+        if (order_side == 'sell' and 0 < cur_quantity < order_quantity) \
+                or (order_side == 'buy' and -order_quantity < cur_quantity < 0):
+            # Need to close current position before processing this order
+            abs_cur_quantity = abs(cur_quantity)
+            close_position_order = self.api.submit_order(symbol=symbol, qty=abs_cur_quantity, side=order_side,
+                                                         type='market', time_in_force='day')
+            sif_close_position_order = self.alpaca_order_to_sif_order(close_position_order)
+            logger.info(f'Closed current position while processing buy/sell order: {sif_close_position_order}')
+            # Wait to allow the order closing the position to finish
+            time.sleep(1)
+            # TODO: as a more robust solution to sleeping, do we want to do some sort of polling to wait for the
+            #  open orders list to be empty?
+
+            return order_quantity - abs_cur_quantity
+        else:
+            # Position does not need closed before processing order
+            return order_quantity
 
     def check_enough_cash_for_order(self, symbol: str, quantity: int) -> None:
         """

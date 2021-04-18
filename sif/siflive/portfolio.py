@@ -1,4 +1,4 @@
-import math
+import time
 from typing import Dict, List, Optional, TypeVar
 
 from sif.siflive.execution_apis.abstract_execution_api import \
@@ -9,20 +9,46 @@ from sif.siflive.position import Position
 A = TypeVar('A', bound=AbstractExecutionAPI)
 
 
+class MissingAPIKeyError(ValueError):
+    """
+    Exception to be raised when API keys are not supplied
+
+    Attributes:
+        message -- explanation of the error
+    """
+
+    def __init__(self, message='API key information missing. Please supply both public and secret API keys'):
+        self.message = message
+
+
 class Portfolio:
     @staticmethod
-    def create_execution_api(execution_api_class: A) -> AbstractExecutionAPI:
-        if issubclass(execution_api_class, AbstractExecutionAPI):
-            return execution_api_class()
-        else:
-            raise ValueError(
-                f"Invalid execution API choice. Valid options must come from the following list: "
-                f"{[cls.__name__ for cls in AbstractExecutionAPI.__subclasses__()]}")
+    def create_execution_api(execution_api_class: A, api_public_key: str, api_secret_key: str) -> AbstractExecutionAPI:
+        """
+        Creates an execution API for this Portfolio instance based on the given execution API class and API keys
 
-    def __init__(self, execution_api_class: A,
-                 is_paper_portfolio: bool = True):
-        self.execution_api = Portfolio.create_execution_api(execution_api_class)
+        Args:
+            execution_api_class: a class that extends AbstractExecutionAPI
+            api_public_key: public key for API
+            api_secret_key: secret key for API
+
+        Returns: An execution API initialized with the API keys
+
+        """
+        if issubclass(execution_api_class, AbstractExecutionAPI):
+            if api_public_key is not None and api_secret_key is not None:
+                return execution_api_class(api_public_key, api_secret_key)
+            else:
+                raise MissingAPIKeyError()
+        else:
+            raise ValueError(f"Invalid execution API choice. Valid options must come from the following list: "
+                             f"{[cls.__name__ for cls in AbstractExecutionAPI.__subclasses__()]}")
+
+    def __init__(self, execution_api_class: A, is_paper_portfolio: bool = True, leverage: float = 1.0,
+                 api_public_key: str = None, api_secret_key: str = None):
+        self.execution_api = Portfolio.create_execution_api(execution_api_class, api_public_key, api_secret_key)
         self.is_paper_portfolio = is_paper_portfolio
+        self.leverage = leverage
 
     def get_balance_information(self):
         """
@@ -32,13 +58,16 @@ class Portfolio:
         """
         return self.execution_api.get_account_balance()
 
-    def rebalance(self, weights: Dict[str, float]) -> List[Order]:
+    def rebalance(self, weights: Dict[str, float], orders_per_minute=30) -> List[Order]:
         """
-        TODO: refactor rebalancing method to follow proper rebalancing strategy
         Args:
-            weights:
+            weights: dictionary of symbol -> percentage of portfolio to allocate towards that postiion
+                        (>0 if long and <0 if short position). If the sum of absolute values of weights is less than
+                        the portfolio leverage constant (default of 1), then the excess funds remain in cash
+            orders_per_minute: Desired number of orders to process per minute. Depending on the implementation
+             and delays associated with processing orders, the actual number will likely be lower than this.
 
-        Returns:
+        Returns: a list of the orders that were executed in the process of rebalancing
 
         """
         # Method will return a list of all orders submitted during rebalancing
@@ -47,9 +76,12 @@ class Portfolio:
         # Appropriate quantity is given by weight * portfolio balance
         total_balance = sum(self.get_balance_information().values())
 
-        # Verify weights TODO: Is this the correct assumption to make here?
-        if not math.isclose(sum(weights.values()), 1.0, rel_tol=1e-06, abs_tol=0.0):
-            raise ValueError("Weights do not add up to 1.0, invalid weighting scheme")
+        # Verify that sum of the absolute values of weights is less than total portfolio leverage
+        if sum([abs(val) for val in weights.values()]) > self.leverage:
+            raise ValueError("Total portfolio weighting exceeds the portfolio's leverage, invalid weights")
+
+        # Determine the appropriate delay to process the specified number of orders each minute
+        delay_seconds = 60 / orders_per_minute
 
         # Sets to keep track of processed symbols
         processed_symbols = set()
@@ -62,50 +94,50 @@ class Portfolio:
         positions = self.get_positions()
         for position in positions:
             symbol = position.symbol
-            if symbol in weights:  # Symbol in current positions and current_weights, need to adjust position
+            cur_price = position.current_price
+            cur_quantity = position.quantity
+
+            if symbol in weights:
                 desired_dollar_amount = weights[symbol] * total_balance
-                current_dollar_amount = position.current_price * position.quantity
+                current_dollar_amount = cur_price * cur_quantity
                 difference = desired_dollar_amount - current_dollar_amount
-                if difference < 0:  # To start, we only sell assets as we want to get our total cash balance
+                if difference < 0:
+                    # Difference < 0 -> we need to sell/short to achieve the desired position
+                    # We want to process selling/shorting first as it does not require us to have cash available.
                     order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
                     processed_symbols.add(symbol)
-                elif difference > 0:  # Add to a list to be processed after all selling has occurred
+                    time.sleep(delay_seconds)
+                elif difference > 0:
+                    # Buying requires cash, so we will add it to a list to be processed after all selling occurs.
                     purchase_adjustments_list.append((symbol, difference))
-            else:  # Symbol not in desired portfolio weights, exit position
-                cur_quantity = position.quantity
+            else:
+                # Symbol not in desired portfolio weights, so we must close our current position in that symbol.
+                # By purchasing shares equal to -(cur_quantity) we either sell shares to eliminate a long position or
+                # buy shares to eliminate a short position
                 order_list.append(self.add_position_shares(symbol=symbol, shares=(-cur_quantity)))
                 processed_symbols.add(symbol)
+                time.sleep(delay_seconds)
 
-        # TODO: Important issues...
-        # TODO: Do we need to reevaluate current cash holding here and recalculate difference to ensure we don't try to
-        #  order too much?
-        # TODO: We have the issue of our sell orders not necessarily being processed before we try to buy. We will need
-        #  to include some sort of verification of successfully selling positions before purchasing positions
-        #
-        # TODO: Part of the issue stems from the fact that if we try to sell an asset when our sell price is less than
-        #  the price of the asset the order does not go through but the rebalance method expects to have that cash
-        #  available.
-        #  We can bandaid fix this issue by always selling 1 instead of 0. However, a more robust solution
-        #  should probably be discussed.
+        # Adjust positions we currently hold to match the supplied weights in the weights dict argument
         for symbol, difference in purchase_adjustments_list:
             order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
             processed_symbols.add(symbol)
+            time.sleep(delay_seconds)
 
         # The set difference of weights_symbols - processed_symbols will be the set of symbols that have yet to be
-        # processed
+        # processed (i.e. symbols that are in the weights dictionary but are not current positions in the portfolio
+        # OR symbols where we had to close an opposite current position and would now like to enter the desired
+        # position)
         weights_symbols = set(weights.keys())
         remaining_symbols = weights_symbols.difference(processed_symbols)
 
         for symbol in remaining_symbols:
             desired_dollar_amount = weights[symbol] * total_balance
             order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=desired_dollar_amount))
+            time.sleep(delay_seconds)
 
         return order_list
 
-    # Note: Using two methods instead of trying to inelegantly enforce mutually exclusive arguments, but would
-    # appreciate any input on if there is a better way to enforce either a share amount or a cash amount
-    # Potential alternative is to just have a single add_position method and default to using quantity if both a
-    # quantity and a cash amount are provided.
     def add_position_shares(self, symbol: str, shares: int, order_type: str = 'market',
                             time_in_force: str = 'day') -> Order:
         """
@@ -113,6 +145,8 @@ class Portfolio:
         Args:
             symbol: str symbol of the asset to submit an order for
             shares: integer quantity of shares to purchase, positive -> 'buy' order, negative -> 'sell' order
+                    Note: If negative and the portfolio does not currently hold the stock, the sell order is processed
+                    as a short sell
             order_type: 'market', 'limit', 'stop_limit' etc. Currently only supporting standard 'market' orders
             time_in_force: str specifying order time-in-force: e.g. day, fill or kill, good until canceled, etc.
                             Currently only supporting the standard 'day' time-in-force designation.
@@ -132,6 +166,8 @@ class Portfolio:
             symbol: str symbol of the asset to submit an order for
             dollar_amount: float dollar amount to purchase shares with,
                 positive -> 'buy' order, negative -> 'sell' order
+                Note: If negative and the portfolio does not currently hold the stock, the sell order is processed
+                    as a short sell
             order_type: 'market', 'limit', 'stop_limit' etc. Currently only supporting standard 'market' orders
             time_in_force: str specifying order time-in-force: e.g. day, fill or kill, good until canceled, etc.
                             Currently only supporting the standard 'day' time-in-force designation.

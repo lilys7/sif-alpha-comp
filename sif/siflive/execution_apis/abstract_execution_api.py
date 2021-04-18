@@ -6,6 +6,7 @@ from sif.siflive.position import Position
 
 
 class AbstractExecutionAPI(ABC):
+
     def get_account_balance(self) -> Dict[str, float]:
         """
         Queries a trading API for account balance and returns amount held in cash as well as the amount invested in
