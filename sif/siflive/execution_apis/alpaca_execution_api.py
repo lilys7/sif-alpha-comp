@@ -1,13 +1,14 @@
 import math
+import time
 from datetime import datetime
 from typing import Dict, List, Optional
-import time
 
 import alpaca_trade_api as tradeapi
 import alpaca_trade_api.entity
 from loguru import logger
 
-from sif.siflive.execution_apis.abstract_execution_api import AbstractExecutionAPI
+from sif.siflive.execution_apis.abstract_execution_api import \
+    AbstractExecutionAPI
 from sif.siflive.order import Order
 from sif.siflive.position import Position
 
