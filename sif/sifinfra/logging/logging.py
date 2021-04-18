@@ -1,8 +1,9 @@
 from datetime import datetime
+from functools import partial
 from typing import List, Optional
 
 from sif.sifinfra.logging.log import Log
-from sif.sifinfra.sif_utils import execute_query
+from sif.siftools.data_utils import execute_query
 
 
 def write_log(description: str, type: int, source: int) -> bool:
@@ -19,6 +20,13 @@ def write_log(description: str, type: int, source: int) -> bool:
                VALUES (%s, %s, %s);"""
     execute_query(
         query, (description, type, source), commit=True)
+
+
+debug = partial(write_log, type=1)
+info = partial(write_log, type=2)
+warning = partial(write_log, type=3)
+error = partial(write_log, type=4)
+critical = partial(write_log, type=5)
 
 
 def get_log(id: int) -> Log:

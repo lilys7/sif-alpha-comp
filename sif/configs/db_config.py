@@ -1,3 +1,5 @@
+import os
+
 # Maps portfolio ID to public and secret API keys
 portfolio_alpaca_api_keys = {
     1: {
@@ -10,14 +12,14 @@ portfolio_alpaca_api_keys = {
     }
 }
 
-sharadar_api_key = "hBQpsg7yfjdY1VBY26Jc"
+sharadar_api_key = os.environ.get("QUANDLKEY", "hBQpsg7yfjdY1VBY26Jc")
 
 CONNECTION_PARAMS = {
-    "database": "sif_infra",
-    "user": "backtesting",
-    "password": "SIF_Research_Backtesting",
-    "host": "142.93.116.14",
-    "port": "5431",
+    "database": os.environ.get("SIFDB", "sif_infra"),
+    "user": os.environ.get("SIFUSER", "backtesting"),
+    "password": os.environ.get("SIFSECRET", "SIF_Research_Backtesting"),
+    "host": os.environ.get("SIFHOST", "142.93.116.14"),
+    "port": os.environ.get("SIFPORT", "5431"),
 }
 
 # DB info used by update_table
@@ -81,6 +83,16 @@ table_info = {
     }
 
 }
+
+PERMA_INFO = ('ticker', 'first_date', 'last_date', 'exchange')
+DATE_INFO = ('is_trading',)
+
+FR, TI, SER = TYPES = ('frame', 'ticker', 'series')
+FR_TABLE, TI_TABLE, SER_TABLE = TABLES = ('frame_data', 'ticker_data', 'series_data')
+FEATURE_TABLE = 'feature_meta'
+TABLE_META = 'table_meta'
+DATE_COL = "date"
+PERMATICKER_COL = "permaticker"
 
 TABLE_INFO = {
     'fundamental_raw':
