@@ -1,27 +1,10 @@
 import importlib
 import inspect
-import multiprocessing as mp
+import sys
 
 import pandas as pd
 
 from sif.siftools import abstractalpha
-
-
-def update_all_alphas(dir, backtester):
-    """
-
-    :param dir: pathlib path of directory containing alphas to update
-    :param backtest: backtester object that will backtest on the most recent day
-    :return:
-    """
-    # load all alphas in directory
-    alpha_list = load_all_alphas(dir)
-
-    # get results from backtester (it will only have one day's results)
-    result_list = backtest_all_alphas(alpha_list, backtester)
-
-    for alpha, result in zip(alpha_list, result_list):
-        update_alpha_results(alpha, result, dir)
 
 
 def update_alpha_results(alpha, result, dir, fname='all_returns.csv'):
@@ -50,33 +33,17 @@ def update_alpha_results(alpha, result, dir, fname='all_returns.csv'):
     all_returns.to_csv(dir / fname)
 
 
-def backtest_all_alphas(alpha_lst, backtester, pool_size=4):
-    """Multiprocessed function to backtest a list of alpha objects
-
-    :param alpha_lst: list of alphas
-    :param backtester: backtester object
-    :param pool_size: number of workers in the pool
-    :return: list of return values from running backtest_alpha for alphas
-    """
-    # Create multiprocessing pool
-    pool = mp.Pool(processes=pool_size)
-
-    # Creating a list of tuples that will be used as arguments from backtest_alpha function
-    args_lst = [(alpha, backtester) for alpha in alpha_lst]
-
-    results = pool.starmap(backtest_alpha, args_lst)
-    return results
-
-
 def load_alpha(path):
     """
     Loads alpha object from directory
     :param path: (str) path to alpha file
     :return: alpha object
     """
-    spec = importlib.util.spec_from_file_location(path.name, path)
+    module_name = path.name.split('.')[0]
+    spec = importlib.util.spec_from_file_location(module_name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    sys.modules[module_name] = module
 
     # Iterate through all classes in file - returning the first valid alpha found
     for name, alpha_cls in inspect.getmembers(module, inspect.isclass):
@@ -107,9 +74,11 @@ def load_alphas(path):
     Returns:
         list of alpha objects
     """
-    spec = importlib.util.spec_from_file_location(path.name, path)
+    module_name = path.name.split('.')[0]
+    spec = importlib.util.spec_from_file_location(module_name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    sys.modules[module_name] = module
 
     # list of classes in module
     class_list = inspect.getmembers(module, inspect.isclass)  # Skip first instance of empty AbstractAlpha class
@@ -126,7 +95,6 @@ def load_alphas(path):
 
     # Check alpha_obj attributes
     for alpha_obj in alpha_objs:
-
         attr_list = ['name', 'lookback', 'universe_size', 'factor_list']
 
         # Check for undefined attributes
@@ -149,52 +117,3 @@ def load_all_alphas(path):
         raise ValueError("Path given is not a directory, must be directory containing .py files")
     files = path.glob('*.py')
     return [load_alphas(file) for file in files]
-
-
-def validate_alpha(alpha):
-    """Runs validation tests on alpha
-    Args:
-        alpha: alpha object to be verified
-
-    Returns:
-         None
-    """
-    pass
-
-
-def backtest_alpha(alpha, backtester):
-    """Runs historical back test on alpha
-
-    Args:
-        alpha: alpha object
-        backtester: backtester object
-    Returns:
-        results from backtest
-    """
-    return backtester.backtest_alpha(alpha)
-
-
-def generate_report(alpha):
-    """generates backtest report for alpha
-
-    Args:
-        alpha:
-
-    Returns:
-    """
-    pass
-
-
-def create_test_alphas(path="./sample_alpha_pool", example="./example_alpha.py", n=20):
-    """
-    temp func to create a bunch of test alphas from an example copy
-    """
-    # Specific imports for creating test_alphas
-    import random
-    import shutil
-    import string
-
-    letters = string.ascii_lowercase
-    for i in range(n):
-        name = ''.join(random.choice(letters) for i in range(10))
-        shutil.copy(example, f"{path}/{name}.py")
