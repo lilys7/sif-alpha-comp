@@ -147,11 +147,6 @@ def write_data(df: pd.DataFrame, table_name: str, conn, cur):
         query = f"INSERT INTO {table_name} ({columns_str}) VALUES ({sub_str});"
         cur.execute(query, row_drop_null)
 
-    # close connection
-    conn.commit()
-    cur.close()
-    conn.close()
-
 
 from sif.sifinfra.logging import logging  # noqa: E402
 
