@@ -17,6 +17,6 @@ def test_write_holdings_df(mocker, sample_holdings_nans):
 
     # Get arguments that mocked function was called with and assert correct without NaNs
     # Note: Cannot use mocked_func.assert_called_with because DataFrame == comparison is not supported
-    called_holdings_df, table_name, _, _ = mocked_write_data.call_args.args
+    called_holdings_df, table_name, _ = mocked_write_data.call_args.args
     assert (melted_holdings == called_holdings_df).all().all()
     assert table_name == "alpha_holdings"
