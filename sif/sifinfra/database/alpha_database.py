@@ -141,8 +141,7 @@ def write_returns_df(returns_df, alpha_id):
     # Write dataframe to database
     returns_df['alpha_id'] = alpha_id
     with psycopg2.connect(**CONNECTION_PARAMS) as conn:
-        cur = conn.cursor()
-        du.write_data(returns_df, "alpha_returns", conn, cur)
+        du.write_data(returns_df, "alpha_returns", conn)
 
 
 def write_holdings_to_db(holdings_file: str, alpha_id: int):
@@ -189,8 +188,7 @@ def write_holdings_df(holdings_df, alpha_id):
     # Write to database
     holdings_df.dropna(inplace=True)
     with psycopg2.connect(**CONNECTION_PARAMS) as conn:
-        cur = conn.cursor()
-        du.write_data(holdings_df, "alpha_holdings", conn, cur)
+        du.write_data(holdings_df, "alpha_holdings", conn)
 
 
 def read_returns_alpha(alpha_id: int, date_start: datetime.date = None,

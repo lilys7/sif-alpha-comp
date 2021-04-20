@@ -119,7 +119,7 @@ def execute_query(
         return col_names, results
 
 
-def write_data(df: pd.DataFrame, table_name: str, conn, cur):
+def write_data(df: pd.DataFrame, table_name: str, conn):
     """Writes dataframe into table
 
     Args:
@@ -129,6 +129,8 @@ def write_data(df: pd.DataFrame, table_name: str, conn, cur):
         conn: pyodbc connection to be used
               If none, temporary connection will be used
     """
+    cur = conn.cursor()
+
     # Write each row to database
     rows = list(df.itertuples(index=False))
     for row in rows:
@@ -146,6 +148,9 @@ def write_data(df: pd.DataFrame, table_name: str, conn, cur):
         # Execute SQL query
         query = f"INSERT INTO {table_name} ({columns_str}) VALUES ({sub_str});"
         cur.execute(query, row_drop_null)
+
+    conn.commit()
+    cur.close()
 
 
 from sif.sifinfra.logging import logging  # noqa: E402
