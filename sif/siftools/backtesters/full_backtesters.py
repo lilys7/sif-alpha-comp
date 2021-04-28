@@ -306,6 +306,67 @@ class FullSingleBacktester(FullBacktester):
 
         return returns, holdings_df
 
+    def compute_holdings_only(
+            self, alpha: AbstractAlpha, use_env_universe: bool = True, progress_bar: bool = True
+    ) -> pd.DataFrame:
+        # Initialize alpha settings
+        lookback = alpha.lookback
+        alpha_factors = alpha.factor_list
+
+        # Check alpha has valid settings
+        if lookback > self.max_lookback or set(alpha_factors) - set(self.factors):
+            raise Exception("Alpha settings not compatible with backtest environment.")
+
+        # Get the universes for this alpha and create count structure for updating the universe
+        if use_env_universe or self.universe_size == alpha.universe_size:
+            logging.info('Using environment universe')
+            universes = self.universes
+        else:
+            logging.info('Getting alpha universes from api')
+            logging.warning(f"Loading alpha universe slows down overall backtest. Consider "
+                            f"setting backtest environment to use the same universe.\nBacktest"
+                            f" Universe Size: {self.universe_size}\nAlpha Universe Size: "
+                            f"{alpha.universe_size}")
+            universes = self.get_universes(alpha.universe_size)
+        # Get current tickers, universe, and rebalance dates
+        unique_tickers = np.unique(universes.values.flatten())
+        current_universe = universes.loc[self.start_date]
+        rebalance_dates = list(self.all_rebalance_dates[1:]).copy()
+
+        # Create data structures for storing output
+        holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
+        alpha_data = self.partition_universe(
+            self.data, current_universe, alpha_factors
+        )  # Starting data
+        logging.info("Backtesting")
+        for i, day in (pbar := tqdm(
+                enumerate(self.trading_days), disable=not progress_bar, total=len(self.trading_days))
+        ):
+            pbar.set_description(f"{day}")
+            logging.info(f"{i}: {day}")
+            # Rebalance
+            if len(rebalance_dates) > 0 and day >= rebalance_dates[0]:
+                logging.info('Rebalancing universe')
+                while len(rebalance_dates) > 0 and day >= rebalance_dates[0]:
+                    rebalance_day = rebalance_dates.pop(0)
+
+                current_universe = universes.loc[rebalance_day]
+                alpha_data = AbstractBacktester.partition_universe(
+                    self.data, current_universe, alpha_factors
+                )
+
+            # Get data needed for today's computation
+            day_index = self.data['ret'].index.get_loc(day)
+            daily_data = self.partition_daily(alpha_data, day_index, lookback, self.delay)
+            logging.info('Calculating holdings')
+            holdings = alpha.generate_day(lookback, daily_data)
+            logging.info('Holdings calculated')
+
+            holdings_df.loc[day, current_universe] = holdings
+        pbar.close()
+
+        return holdings_df
+
 
 class FullMultipleBacktester(FullSingleBacktester):
     """Child of FullSingleBacktester which uses parent backtest function repeatedly to compute
