@@ -214,6 +214,78 @@ class SearchResult:
         """
         return rwa(self.results, self.param_cols, SCORE_COL)
 
+    def top_n_results(self, n) -> pd.DataFrame:
+        """Gets the top N rows from the SearchResult
+
+        Args:
+            n: Number of result rows to return
+
+        Returns:
+            Returns a dataframe containing the rows of the top n results
+        """
+        return self.results.sort_values(SCORE_COL, ascending=False).iloc[:n]
+
+    def top_n_params(self, n) -> List[Dict[str, Any]]:
+        """Gets the top N dictionaries of hyperparameters from the SearchResult
+
+        Args:
+            n: Number of trial's hyperparameters to return
+
+        Returns:
+            Returns a list of n hyperparameter dictionaries corresponding to the the top n scoring hyperparameters
+        """
+        top_n_params = self.top_n_results(n)[self.param_cols]
+        top_n_params.columns = [col[len(PARAM_PREFIX):] for col in top_n_params.columns]
+        top_n_params = top_n_params.to_dict(orient='records')
+        return top_n_params
+
+    def top_n_alphas(self, n) -> List[abstractalpha.AbstractAlpha]:
+        """Gets the top N alphas from the SearchResult
+
+        Args:
+            n: Number of alphas to return
+
+        Returns:
+            Returns a list of n self.alpha objects, AbstractAlpha, using the top n scoring hyperparameters
+        """
+        return [self.alpha(**params) for params in self.top_n_params(n)]
+
+    def bot_n_results(self, n) -> pd.DataFrame:
+        """Gets the bottom N rows from the SearchResult
+
+        Args:
+            n: Number of result rows to return
+
+        Returns:
+            Returns a dataframe containing the rows of the bottom n results
+        """
+        return self.results.sort_values(SCORE_COL, ascending=True).iloc[:n]
+
+    def bot_n_params(self, n) -> List[Dict[str, Any]]:
+        """Gets the bottom N dictionaries of hyperparameters from the SearchResult
+
+        Args:
+            n: Number of trial's hyperparameters to return
+
+        Returns:
+            Returns a list of n hyperparameter dictionaries corresponding to the the top n scoring hyperparameters
+        """
+        bot_n_params = self.bot_n_results(n)[self.param_cols]
+        bot_n_params.columns = [col[len(PARAM_PREFIX):] for col in bot_n_params.columns]
+        bot_n_params = bot_n_params.to_dict(orient='records')
+        return bot_n_params
+
+    def bot_n_alphas(self, n) -> List[abstractalpha.AbstractAlpha]:
+        """Gets the bottom N alphas from the SearchResult
+
+        Args:
+            n: Number of alphas to return
+
+        Returns:
+            Returns a list of n self.alpha objects, AbstractAlpha, using the bottom n scoring hyperparameters
+        """
+        return [self.alpha(**params) for params in self.bot_n_params(n)]
+
     @classmethod
     def from_hyperopt_trials(
             cls, trials: List[hyperopt.Trials], alpha_mod: AlphaGen, maximize: bool, **kwargs
@@ -296,6 +368,8 @@ class SearchResult:
 
         search_data = []
         for params, result in results:
+            if result is None:
+                continue
             params.pop('seed', None)
             for param, val in params.items():
                 result[f"{PARAM_PREFIX}{param}"] = val
@@ -378,7 +452,7 @@ def grid_search(
         alpha_mod: AlphaGen,
         backtester: fb.FullMultipleBacktester,
         scorer: Union[str, Callable, Dict[Union[str, Callable], float]],
-        param_grid: Dict[str, Iterable],
+        param_grid: Union[Dict[str, Iterable], List[Dict[str, Any]]],
         n_trials: Optional[int] = None,
         maximize: Optional[bool] = True,
         store_results: bool = True,
@@ -395,6 +469,7 @@ def grid_search(
                 Additionally a Dictionary of str/callables with weights can be passed to use a weighted score, using
                 multiple different scoring methods. See alpha_search.get_scorer for more details.
         param_grid: Dictionary of parameters with an iterable of discrete values to test for the respective parameter
+                    Can also be a list of dictionaries where each dictionary is the kwargs for a single trial
         n_trials: Optionally set the maximum number of trials to test. If provided, the trials are selected at random.
                   Otherwise the entire parameter space with be exhausted
         maximize: Needed for SearchResult, flag that determines if scorer is supposed to be maximized or minimized
@@ -410,11 +485,19 @@ def grid_search(
     """
     np.random.seed(seed)
 
-    params = param_grid.keys()
-    options = param_grid.values()
-
-    grid_iter = itertools.product(*options)  # Get parameter combinations
-    grids = [dict(zip(params, i)) for i in grid_iter]  # Create settings kwargs
+    if isinstance(param_grid, dict):
+        params = param_grid.keys()
+        options = param_grid.values()
+        grid_iter = itertools.product(*options)  # Get parameter combinations
+        grids = [dict(zip(params, i)) for i in grid_iter]  # Create settings kwargs
+    elif isinstance(param_grid, list):
+        grids = param_grid
+    else:
+        raise AttributeError(
+            f"param_grid must either be a list of dictionaries (kwargs) for each iteration, or a dictionary of "
+            f"iterables representing the options for each parameter to create the combinations for.\n"
+            f"Got type: {type(param_grid)}"
+        )
     if n_trials is not None:  # If limited number of trials, select random grids from list of grids
         grids = [grids[idx] for idx in np.random.choice(range(len(grids)), n_trials, replace=False)]
 
@@ -427,7 +510,8 @@ def grid_search(
     else:
         scores = []
         if processes is not None:
-            step = processes if processes != 0 else 4
+            from multiprocessing import cpu_count
+            step = processes if processes != 0 else cpu_count()
         else:
             step = 1
         for idx in (pbar := tqdm(range(0, len(alphas), step), total=len(alphas))):
