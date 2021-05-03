@@ -303,12 +303,12 @@ def raise_portfolio_not_found(portfolio_id: Union[int, List[int]] = None,
        true if portfolio in database
     """
     if portfolio_id is not None:
-        portfolio_id = _confirm_list(portfolio_id)
+        portfolio_id = confirm_list(portfolio_id)
         message_str = "Portfolio Ids: "
         query = f"SELECT id FROM portfolio_metadata WHERE id IN ({', '.join(str(id) for id in portfolio_id)});"
         return _raise_not_found_helper(portfolio_id, query, message_str)
     elif portfolio_name is not None:
-        portfolio_name = _confirm_list(portfolio_name)
+        portfolio_name = confirm_list(portfolio_name)
         message_str = "Portfolio named: "
         query = f"""SELECT name FROM portfolio_metadata WHERE name IN """ \
                 f"""({', '.join("'"+str(name)+"'" for name in portfolio_name)});"""
@@ -325,7 +325,7 @@ def raise_alpha_not_found(alpha_id: Union[int, List[int]]):
        true if alpha(s) in database
     """
     if alpha_id is not None:
-        alpha_id = _confirm_list(alpha_id)
+        alpha_id = confirm_list(alpha_id)
         message_str = "Alpha Ids: "
         query = f"SELECT alpha_id FROM portfolio_index WHERE id IN ({', '.join(str(id) for id in alpha_id)});"
         return _raise_not_found_helper(alpha_id, query, message_str)
@@ -346,7 +346,8 @@ def _raise_not_found_helper(data, query, message_str):
     try:
         results = du.execute_query(query)
         if _check_results(results):
-            diff = np.setdiff1d(data, [str(r[0][0]) for r in results[1:len(results)]])
+            results = results[1]
+            diff = np.setdiff1d(data, [str(r[0]) for r in results])
             if len(diff) > 0:
                 message_str += f"{', '.join(str(id) for id in diff)} not in database."
                 write_db_error_log(message_str)
@@ -387,7 +388,7 @@ def _check_results(results):
     return not (results is None or len(results[1]) == 0)
 
 
-def _confirm_list(data):
+def confirm_list(data):
     """Ensures the given data will always be a 1d list"""
     if isinstance(data, list):
         return data
