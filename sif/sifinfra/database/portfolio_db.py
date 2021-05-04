@@ -216,10 +216,43 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_name: Optional[str]
     return portfolio_name
 
 
+def remove_portfolio(portfolio_id: Optional[int] = None, portfolio_name: Optional[str] = None, remove_orders=True):
+    """ Removes given portfolio_id or portfolio_name from the portfolio index and metadata tables
+    If both args are given, this method will default to using the ID
+        Args:
+        portfolio_id: id of portfolio to remove
+        portfolio_name: name of portfolio to remove
+        If both args are given only performs remove on ID
+    Raises:
+        KeyError: portfolio not in database
+        KeyError: No values given
+    Returns:
+       True if portfolio removed
+    """
+    # Checks for portfolio existence
+    if portfolio_id is not None:
+        raise_portfolio_not_found(portfolio_id=portfolio_id)
+    elif portfolio_name is not None:
+        portfolio_id = get_portfolio_id_from_name(portfolio_name)
+    else:
+        write_db_error_log("No values given on remove")
+        raise KeyError("No values given on remove")
+
+    query = f"DELETE FROM portfolio_metadata WHERE id ={portfolio_id};"
+    query2 = f"DELETE FROM portfolio_index WHERE id = {portfolio_id};"
+    du.execute_query(query, commit=True)
+    du.execute_query(query2, commit=True)
+
+    if remove_orders:
+        query = f"DELETE FROM orders WHERE portfolio_id={portfolio_id};"
+        du.execute_query(query, commit=True)
+
+    return True
+
+
 def edit_portfolio(portfolio_id: int = None, portfolio_name: str = None, description: str = None,
                    api_key: Optional[str] = None, alpha_weights: Optional[Dict[int, float]] = None):
     """Updates a (or adds a new) portfolio
-
         Args:
             portfolio_id: id of portfolio to modify
             portfolio_name: new name of the portfolio
@@ -296,6 +329,7 @@ def raise_portfolio_not_found(portfolio_id: Union[int, List[int]] = None,
     Args:
         portfolio_id: id or ids of portfolio to look for
         portfolio_name: name or names of portfolio to look for
+        If both args are given, only checks for the portfolio_id
     Raises:
         KeyError: Both portfolio_id and portfolio_name none
         KeyError: Portfolio not in database
