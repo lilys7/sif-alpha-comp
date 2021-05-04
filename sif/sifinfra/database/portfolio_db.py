@@ -185,8 +185,10 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_name: Optional[str]
     # Checks for portfolio existence
     try:
         if raise_portfolio_not_found(portfolio_name=portfolio_name):
-            write_db_error_log(f"Portfolio named {portfolio_name} already in database")
-            raise ValueError(f"Portfolio named {portfolio_name} already in database")
+            write_db_error_log(
+                f"Portfolio named {portfolio_name} already in database")
+            raise ValueError(
+                f"Portfolio named {portfolio_name} already in database")
     except KeyError:
         pass
 
@@ -210,7 +212,8 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_name: Optional[str]
     # Insert into portfolio_index table
     portfolio_id = get_portfolio_id_from_name(portfolio_name)
     flags = ", ".join(f"({portfolio_id} ,%s, %s)" for _ in alpha_weights)
-    query = "INSERT INTO portfolio_index (id, alpha_id, weight) VALUES " + flags + ";"
+    query = "INSERT INTO portfolio_index (id, alpha_id, weight) VALUES " + \
+        flags + ";"
     du.execute_query(query, inserts, commit=True)
 
     return portfolio_name
@@ -318,7 +321,8 @@ def add_returns(portfolio_id: int, returns: Dict[str, float]):
     inserts = tuple(inserts)
 
     # Insert into portfolio_returns table
-    query = "INSERT INTO portfolio_returns (portfolio_id, date, returns) VALUES " + flags + ";"
+    query = "INSERT INTO portfolio_returns (portfolio_id, date, returns) VALUES " + \
+        flags + ";"
     du.execute_query(query, inserts, commit=True)
     return True
 
@@ -361,7 +365,7 @@ def raise_alpha_not_found(alpha_id: Union[int, List[int]]):
     if alpha_id is not None:
         alpha_id = confirm_list(alpha_id)
         message_str = "Alpha Ids: "
-        query = f"SELECT alpha_id FROM portfolio_index WHERE id IN ({', '.join(str(id) for id in alpha_id)});"
+        query = f"SELECT id FROM alpha WHERE id IN ({', '.join(str(id) for id in alpha_id)});"
         return _raise_not_found_helper(alpha_id, query, message_str)
 
 
