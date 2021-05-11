@@ -230,19 +230,30 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_name: Optional[str]
     return portfolio_name
 
 
-def remove_portfolio(portfolio_id: Optional[int] = None, portfolio_name: Optional[str] = None, remove_orders=True):
+def _purge_portfolio(portfolio_id: int) -> bool:
+    """Removes orders and and returns for a portfolio"""
+    query = f"DELETE FROM orders WHERE portfolio_id={portfolio_id};"
+    query2 = f"DELETE FROM portfolio_returns WHERE portfolio_id = {portfolio_id};"
+    du.execute_query(query, commit=True)
+    du.execute_query(query2, commit=True)
+    return True
+
+
+def remove_portfolio(portfolio_id: Optional[int] = None, portfolio_name: Optional[str] = None, purge: bool = False
+                     ) -> bool:
     """ Removes given portfolio_id or portfolio_name from the portfolio index and metadata tables
-    If both args are given, this method will default to using the ID
-        Args:
-        portfolio_id: id of portfolio to remove
-        portfolio_name: name of portfolio to remove
-        If both args are given only performs remove on ID
-    Raises:
-        KeyError: portfolio not in database
-        KeyError: No values given
-    Returns:
-       True if portfolio removed
-    """
+        If both args are given, this method will default to using the ID
+            Args:
+            portfolio_id: id of portfolio to remove
+            portfolio_name: name of portfolio to remove
+            purge: flag if to also remove orders and returns
+            If both args are given only performs remove on ID
+        Raises:
+            KeyError: portfolio not in database
+            KeyError: No values given
+        Returns:
+           True if portfolio removed
+        """
     # Checks for portfolio existence
     if portfolio_id is not None:
         raise_portfolio_not_found(portfolio_id=portfolio_id)
@@ -257,16 +268,14 @@ def remove_portfolio(portfolio_id: Optional[int] = None, portfolio_name: Optiona
     du.execute_query(query, commit=True)
     du.execute_query(query2, commit=True)
 
-    if remove_orders:
-        query = f"DELETE FROM orders WHERE portfolio_id={portfolio_id};"
-        du.execute_query(query, commit=True)
-
+    if purge:
+        _purge_portfolio(portfolio_id)
     return True
 
 
 def edit_portfolio(portfolio_id: int = None, portfolio_name: str = None, description: str = None,
                    public_api_key: Optional[str] = None, private_api_key: Optional[str] = None,
-                   alpha_weights: Optional[Dict[int, float]] = None):
+                   alpha_weights: Optional[Dict[int, float]] = None) -> bool:
     """Updates a (or adds a new) portfolio
         Args:
             portfolio_id: id of portfolio to modify
@@ -313,7 +322,7 @@ def edit_portfolio(portfolio_id: int = None, portfolio_name: str = None, descrip
         return True
 
 
-def add_returns(portfolio_id: int, returns: Dict[str, float]):
+def add_returns(portfolio_id: int, returns: Dict[str, float]) -> bool:
     """Adds returns for a given portfolio
         Args:
             portfolio_id: id of portfolio to modify
@@ -344,7 +353,7 @@ def add_returns(portfolio_id: int, returns: Dict[str, float]):
 
 
 def raise_portfolio_not_found(portfolio_id: Union[int, List[int]] = None,
-                              portfolio_name: Union[str, List[str]] = None):
+                              portfolio_name: Union[str, List[str]] = None) -> bool:
     """ Checks the database to check if the given portfolio ID or portfolio name exists
     Args:
         portfolio_id: id or ids of portfolio to look for
@@ -369,7 +378,7 @@ def raise_portfolio_not_found(portfolio_id: Union[int, List[int]] = None,
         return _raise_not_found_helper(portfolio_name, query, message_str)
 
 
-def raise_alpha_not_found(alpha_id: Union[int, List[int]]):
+def raise_alpha_not_found(alpha_id: Union[int, List[int]]) -> bool:
     """ Checks the database to check if the given alpha exists in the database
     Args:
         alpha_id: id or ids of alpha to look for
@@ -385,7 +394,7 @@ def raise_alpha_not_found(alpha_id: Union[int, List[int]]):
         return _raise_not_found_helper(alpha_id, query, message_str)
 
 
-def _raise_not_found_helper(data, query, message_str):
+def _raise_not_found_helper(data: List, query: str, message_str: str) -> bool:
     """Performs the not found check given a query, message string and data to look for
     Args:
         data: data to look for in db
@@ -416,7 +425,7 @@ def _raise_not_found_helper(data, query, message_str):
         raise KeyError(message_str)
 
 
-def get_portfolio_id_from_name(portfolio_name):
+def get_portfolio_id_from_name(portfolio_name: str) -> int:
     """ Returns the id that matches the given portfolio name
         Args:
             portfolio_name: name of portfolio to look for
@@ -429,6 +438,22 @@ def get_portfolio_id_from_name(portfolio_name):
     query = f"SELECT id FROM portfolio_metadata WHERE name = '{portfolio_name}';"
     results = du.execute_query(query)
     return results[1][0][0]
+
+
+def get_portfolio_ids_from_names(portfolio_names: List[str]) -> Dict[str, int]:
+    """ Returns the ids that matches the given portfolio names
+        Args:
+            portfolio_names: list of names of portfolios to look for
+        Raises:
+            KeyError: portfolios do not exist
+        Returns:
+            dict values of portfolio_names to portfolio_id
+        """
+    raise_portfolio_not_found(portfolio_name=portfolio_names)
+    query = f"""SELECT id,name FROM portfolio_metadata WHERE name IN """ \
+            f"""({', '.join("'" + str(name) + "'" for name in portfolio_names)});"""
+    results = du.execute_query(query)
+    return {r[1]: r[0] for r in results[1]}
 
 
 def get_portfolio_metadata(portfolio_id):
@@ -452,7 +477,7 @@ def write_db_error_log(error_msg: str):
     write_log(error_msg, source=6, type=4)
 
 
-def _check_results(results):
+def _check_results(results) -> bool:
     """Checks results from execute query to make sure they are not empty"""
     return not (results is None or len(results[1]) == 0)
 
