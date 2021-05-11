@@ -171,8 +171,15 @@ def get_portfolio_weights(portfolio_id: int, date: Optional[datetime.date] = dat
 
 
 def add_portfolio(alpha_weights: Dict[int, float], portfolio_name: Optional[str] = None,
-                  description: Optional[str] = None, api_key: Optional[str] = None) -> str:
+                  description: Optional[str] = None, public_api_key: Optional[str] = None,
+                  private_api_key: Optional[str] = None) -> str:
     """Inserts a new portfolio_id into the portfolio index table given the corresponding alphas and weights.
+    Args:
+            portfolio_id: id of portfolio to modify
+            portfolio_name: name of the portfolio
+            description: description of the portfolio
+            public_api_key: public api key
+            private_api_key: private api key
 
     Raises error:
         ValueError: sum(alpha_weights.values()) > 1
@@ -205,8 +212,12 @@ def add_portfolio(alpha_weights: Dict[int, float], portfolio_name: Optional[str]
     inserts = tuple(inserts)
 
     # Insert into portfolio_metadata table
-    query = "INSERT INTO portfolio_metadata (name, description, api_key) VALUES (%s, %s, %s);"
-    params = (portfolio_name, description, api_key)
+    query = """
+        INSERT INTO portfolio_metadata
+         (name, description, public_api_key, private_api_key)
+         VALUES (%s, %s, %s, %s);
+    """
+    params = (portfolio_name, description, public_api_key, private_api_key)
     du.execute_query(query, params, commit=True)
 
     # Insert into portfolio_index table
@@ -254,13 +265,15 @@ def remove_portfolio(portfolio_id: Optional[int] = None, portfolio_name: Optiona
 
 
 def edit_portfolio(portfolio_id: int = None, portfolio_name: str = None, description: str = None,
-                   api_key: Optional[str] = None, alpha_weights: Optional[Dict[int, float]] = None):
+                   public_api_key: Optional[str] = None, private_api_key: Optional[str] = None,
+                   alpha_weights: Optional[Dict[int, float]] = None):
     """Updates a (or adds a new) portfolio
         Args:
             portfolio_id: id of portfolio to modify
             portfolio_name: new name of the portfolio
             description: new description of the portfolio
-            api_key: new api key?/or if creating a new portfolio
+            public_api_key: new public api key?/or if creating a new portfolio
+            private_api_key: new private api key?/or if creating a new portfolio
             alpha_weights: alpha weights for creating a new portfolio
 
         Raises:
@@ -269,7 +282,7 @@ def edit_portfolio(portfolio_id: int = None, portfolio_name: str = None, descrip
             True if update or creation was successful
         """
     if portfolio_id is None:
-        add_portfolio(alpha_weights, portfolio_name, description, api_key)
+        add_portfolio(alpha_weights, portfolio_name, description, public_api_key, private_api_key)
         return True
     else:
         # Check if portfolio exists
@@ -284,9 +297,12 @@ def edit_portfolio(portfolio_id: int = None, portfolio_name: str = None, descrip
         if description:
             str_params.append("description = %s")
             params.append(description)
-        if api_key:
-            str_params.append("api_key = %s")
-            params.append(api_key)
+        if public_api_key:
+            str_params.append("public_api_key = %s")
+            params.append(public_api_key)
+        if private_api_key:
+            str_params.append("private_api_key = %s")
+            params.append(private_api_key)
 
         if len(params) == 0:
             write_db_error_log("No values provided on edit.")
@@ -413,6 +429,21 @@ def get_portfolio_id_from_name(portfolio_name):
     query = f"SELECT id FROM portfolio_metadata WHERE name = '{portfolio_name}';"
     results = du.execute_query(query)
     return results[1][0][0]
+
+
+def get_portfolio_metadata(portfolio_id):
+    """Returns metadata for a specified portfolio
+
+    Args:
+        portfolio_id:
+
+    Returns:
+        dictionary of metadata
+    """
+    raise_portfolio_not_found(portfolio_id=portfolio_id)
+    query = f"SELECT * FROM portfolio_metadata WHERE id = {portfolio_id}"
+    results = du.execute_query(query)
+    return dict(zip(results[0], list(results[1][0])))
 
 
 def write_db_error_log(error_msg: str):
