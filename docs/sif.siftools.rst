@@ -1,40 +1,27 @@
-sif\_project.siftools package
-=============================
+sif.siftools package
+====================
+
+Subpackages
+-----------
+
+.. toctree::
+   :maxdepth: 4
+
+   sif.siftools.backtesters
 
 Submodules
 ----------
 
-sif\_project.siftools.abstractalpha module
-------------------------------------------
+.. toctree::
+   :maxdepth: 4
 
-.. automodule:: sif.siftools.abstractalpha
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-sif\_project.siftools.metrics module
-------------------------------------
-
-.. automodule:: sif.siftools.metrics
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-sif\_project.siftools.operators module
---------------------------------------
-
-.. automodule:: sif.siftools.operators
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-sif\_project.siftools.sif\_utils module
----------------------------------------
-
-.. automodule:: sif.siftools.sif_utils
-   :members:
-   :undoc-members:
-   :show-inheritance:
+   sif.siftools.abstractalpha
+   sif.siftools.abstractfeature
+   sif.siftools.alpha_submission_client
+   sif.siftools.data_utils
+   sif.siftools.metrics
+   sif.siftools.operators
+   sif.siftools.populate_keys
 
 Module contents
 ---------------

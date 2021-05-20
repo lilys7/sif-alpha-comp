@@ -1,5 +1,5 @@
-sif\_project package
-====================
+sif package
+===========
 
 Subpackages
 -----------
@@ -8,7 +8,9 @@ Subpackages
    :maxdepth: 4
 
    sif.configs
-   sif.infrastructure
+   sif.sifinfra
+   sif.sifinsights
+   sif.siflive
    sif.siftools
 
 Module contents

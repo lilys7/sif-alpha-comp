@@ -1,5 +1,5 @@
 sif
-===========
+===
 
 .. toctree::
    :maxdepth: 4
