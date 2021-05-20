@@ -1,24 +1,15 @@
-sif\_project.configs package
-============================
+sif.configs package
+===================
 
 Submodules
 ----------
 
-sif\_project.configs.config module
-----------------------------------
+.. toctree::
+   :maxdepth: 4
 
-.. automodule:: sif.configs.config
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-sif\_project.configs.db\_config module
---------------------------------------
-
-.. automodule:: sif.configs.db_config
-   :members:
-   :undoc-members:
-   :show-inheritance:
+   sif.configs.config
+   sif.configs.db_config
+   sif.configs.utils
 
 Module contents
 ---------------
