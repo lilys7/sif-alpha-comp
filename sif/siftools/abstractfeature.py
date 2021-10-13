@@ -4,7 +4,7 @@ data for any feed that shares the same indexes. Specifically, for financial data
 ticker index (ticker data), date index (series data), and the combination of the two (frame data). This allows users to
 build APIs that can immediately be added to the database, such that they follow one of these three indexes"""
 from abc import ABC, abstractmethod
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, Iterable, List, Set, Tuple
 
 from sif.configs.config import Date, Key, Value
 from sif.configs.db_config import DATE_COL, PERMATICKER_COL
@@ -25,7 +25,7 @@ class AbstractFeature(ABC):
 
     @property
     @abstractmethod
-    def data_type(self):
+    def data_type(self) -> DataType:
         raise NotImplementedError
 
     @property
@@ -47,6 +47,20 @@ class AbstractFeature(ABC):
             List of types corresponding to the feature names. Must be the same order and length as feature names
         """
         raise NotImplementedError
+
+    @property
+    def feature_dependencies(self) -> Set['AbstractFeature']:
+        """Set of other AbstractFeatures which this feature depends on existing. In simpler terms, the primary key
+        data must exist for these dependency features before this feature can generate data for said primary key"""
+        return set()
+
+    def __eq__(self, other) -> bool:
+        """This is only needed for dependency sorting. The goal of the equality check is to only return True if the
+        features are the exact same class, not parent nor child classes of the other class. Must match exactly"""
+        return type(self) is type(other)
+
+    def __hash__(self) -> int:
+        return hash((self.__class__.__name__, self.data_type, tuple(self.names), tuple(self.types)))
 
     def _validate_data(self, data: Dict[Key, Value]) -> bool:
         """Helper function to ensure data returned from generate_data contains all the features exactly"""
@@ -125,11 +139,12 @@ class AbstractTickerFeature(AbstractFeature, ABC):
     fit here as well (i.e. company website, location, industry, sector, size).
     """
     @property
-    def data_type(self):
+    def data_type(self) -> DataType:
         return DataType.TICKER
 
     @property
     def _update_query(self):
+        """private base function that constructs update query for ticker features"""
         set_query = ", ".join(f"{name} = %s" for name in self.names)
         query = f"""UPDATE {self.data_type.table} SET {set_query} WHERE {PERMATICKER_COL} = %s"""
         return query
@@ -141,7 +156,7 @@ class AbstractTickerFeature(AbstractFeature, ABC):
         data = self.generate_data(key)
         self._validate_data(data)
         params = tuple(data[name] for name in self.names) + (key,)
-        cols, results = du.execute_query(self._update_query, params, commit=True)
+        du.execute_query(self._update_query, params, commit=True)
         return True
 
     def write_chunk(self, keys: Iterable[int]) -> bool:
@@ -166,11 +181,12 @@ class AbstractSeriesFeature(AbstractFeature, ABC):
     USD exchange rate, etc.
     """
     @property
-    def data_type(self):
+    def data_type(self) -> DataType:
         return DataType.SERIES
 
     @property
     def _update_query(self):
+        """private base function that constructs update query for series features"""
         set_query = ", ".join(f"{name} = %s" for name in self.names)
         query = f"""UPDATE {self.data_type.table} SET {set_query} WHERE {DATE_COL} = %s"""
         return query
@@ -182,7 +198,7 @@ class AbstractSeriesFeature(AbstractFeature, ABC):
         data = self.generate_data(key)
         self._validate_data(data)
         params = tuple(data[name] for name in self.names) + (key,)
-        cols, results = du.execute_query(self._update_query, params, commit=True)
+        du.execute_query(self._update_query, params, commit=True)
         return True
 
     def write_chunk(self, keys: Iterable[Date]) -> bool:
@@ -208,7 +224,7 @@ class AbstractFrameFeature(AbstractFeature, ABC):
     prices, quarterly revenue, annual profit, etc.
     """
     @property
-    def data_type(self):
+    def data_type(self) -> DataType:
         return DataType.FRAME
 
     @property
@@ -224,7 +240,7 @@ class AbstractFrameFeature(AbstractFeature, ABC):
         data = self.generate_data(key)
         self._validate_data(data)
         params = tuple(data[name] for name in self.names) + key
-        cols, results = du.execute_query(self._update_query, params, commit=True)
+        du.execute_query(self._update_query, params, commit=True)
         return True
 
     def write_chunk(self, keys: Iterable[Tuple[int, Date]]) -> bool:

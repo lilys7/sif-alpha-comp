@@ -1,10 +1,13 @@
 import importlib
 import inspect
+import pathlib
 import sys
+from typing import Set, Union
 
 import pandas as pd
 
-from sif.siftools import abstractalpha
+from sif.configs import utils
+from sif.siftools.abstractalpha import AbstractAlpha
 
 
 def update_alpha_results(alpha, result, dir, fname='all_returns.csv'):
@@ -33,6 +36,80 @@ def update_alpha_results(alpha, result, dir, fname='all_returns.csv'):
     all_returns.to_csv(dir / fname)
 
 
+def _validate_alpha(alpha: AbstractAlpha):
+    for setting in ('lookback', 'factor_list', 'universe_size'):
+        if not hasattr(alpha, setting):
+            raise Exception(f"Alpha, {alpha.__class__} does not have {setting} defined")
+    return alpha
+
+
+def load_first_alpha_from_file(
+        path: Union[str, pathlib.Path], initialize: bool = True, **kwargs
+) -> Union[type, AbstractAlpha]:
+    """Loads the first AbstractAlpha found in a python module
+
+    Args:
+        path: Path of python module
+        initialize: Flag for initializing the loaded alpha, otherwise the alpha type is returned. Validating alpha's
+                    settings is only done if initialize is True
+        kwargs: If initialize is True, additional keyword arguments can be passed through to the class constructor. If
+                none are provided, the class will be initialized with no arguments
+
+    Returns:
+        Reference to the first AbstractAlpha found in the python module
+    """
+    alpha = utils.get_first_class_type_from_file(path, AbstractAlpha, initialize, **kwargs)
+    if initialize:
+        _validate_alpha(alpha)
+    return alpha
+
+
+def load_alphas_from_file(
+        path: Union[str, pathlib.Path], initialize: bool = True, **kwargs
+) -> Union[Set[type], Set[AbstractAlpha]]:
+    """Loads all AbstractAlphas found in a python module
+
+    Args:
+        path: Path of python module
+        initialize: Flag for initializing the loaded alphas, otherwise the alpha types are returned. Validating alphas'
+                    settings is only done if initialize is True
+        kwargs: If initialize is True, additional keyword arguments can be passed through to the class constructor. If
+                none are provided, the class will be initialized with no arguments
+
+    Returns:
+        Set of references to the AbstractAlphas found in the python module
+    """
+    alphas = utils.get_classes_type_from_file(path, AbstractAlpha, initialize, **kwargs)
+    if initialize:
+        for alpha in alphas:
+            _validate_alpha(alpha)
+    return alphas
+
+
+def load_alphas_from_dir(
+        path: Union[str, pathlib.Path],  initialize: bool = True, recursively: bool = False, **kwargs
+) -> Union[Set[type], Set[AbstractAlpha]]:
+    """Loads all AbstractAlphas found in the python modules of a directory
+
+    Args:
+        path: Path to a directory
+        initialize: Flag for initializing the loaded alphas, otherwise the alpha types are returned. Validating alphas'
+                    settings is only done if initialize is True
+        recursively: Flag for recursively searching subdirectories
+        kwargs: If initialize is True, additional keyword arguments can be passed through to the class constructor. If
+                none are provided, the class will be initialized with no arguments
+
+    Returns:
+        Set of references to the AbstractAlphas found in all python modules of the directory
+    """
+    alphas = utils.get_classes_type_from_dir(path, AbstractAlpha, initialize, recursively, **kwargs)
+    if initialize:
+        for alpha in alphas:
+            _validate_alpha(alpha)
+    return alphas
+
+
+@utils.deprecated(alt_func=load_first_alpha_from_file)
 def load_alpha(path):
     """
     Loads alpha object from directory
@@ -48,7 +125,7 @@ def load_alpha(path):
     # Iterate through all classes in file - returning the first valid alpha found
     for name, alpha_cls in inspect.getmembers(module, inspect.isclass):
         # Check 'Alpha' is a subclass of sifpkg.AbstractAlpha
-        if abstractalpha.AbstractAlpha not in inspect.getmro(alpha_cls):
+        if AbstractAlpha not in inspect.getmro(alpha_cls):
             continue
 
         # Verify module.Alpha() has required attributes
@@ -65,6 +142,7 @@ def load_alpha(path):
     raise AttributeError(f"Failed to find a valid alpha at {path}")
 
 
+@utils.deprecated(alt_func=load_alphas_from_file)
 def load_alphas(path):
     """Loads an object of each class that is a subclass of AbstractAlpha in the given path module
 
@@ -84,7 +162,7 @@ def load_alphas(path):
     class_list = inspect.getmembers(module, inspect.isclass)  # Skip first instance of empty AbstractAlpha class
     alpha_classes = {
         name: cls for name, cls in class_list
-        if abstractalpha.AbstractAlpha in inspect.getmro(cls)
+        if AbstractAlpha in inspect.getmro(cls)
     }
 
     if not alpha_classes:
@@ -105,6 +183,7 @@ def load_alphas(path):
     return alpha_objs
 
 
+@utils.deprecated(alt_func=load_alphas_from_dir)
 def load_all_alphas(path):
     """Loads all alpha files from directory
 
