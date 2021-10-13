@@ -408,7 +408,6 @@ def create_db_columns(
         meta_params.append((n, data_type.table, data_type.value))
     query = query[:-1]
     query += ";"
-    # print(f"create_columns: {query} params=[], commit=True")
     execute_query(query, [], commit=True)  # Add columns
     logging.info(f"Successfully added features: {feature_names} to table: {data_type.table}", source=5)
 
@@ -668,40 +667,6 @@ def add_keys_to_db(add_keys: Union[TI_ADD_KEYS, SER_ADD_KEYS, FR_ADD_KEYS], data
         raise AttributeError(f"Expected one of: [{', '.join(str(dt) for dt in DataType)}], got {data_type}")
 
 
-def submit_feature(feature, skip_keys: Iterable[Key] = tuple(), add_keys: Iterable[Key] = None):
-    logging.info(f"Attempting to add new features: {feature.names} from feature object: {feature.__class__}", source=5)
-    # Create empty columns in respective table for features
-    if not create_db_columns(feature.data_type, feature.names, feature.types):
-        raise ValueError("Failed to create columns for features")
-    logging.info(f"Successfully created new feature columns for feature objet: {feature.__class__}", source=5)
-
-    # Get relevant keys from given data table and remove specified skip_keys, if any
-    keys = get_data_type_keys(feature.data_type) - set(skip_keys)
-    logging.info(
-        f"Attempting to write data chunk for feature object: {feature.__class__} with features: {feature.names}"
-        f" for {len(keys)} keys", source=5
-    )
-    if not feature.write_chunk(keys):
-        raise ValueError("Failed to write data for features")
-    logging.info(f"Successfully wrote data for feature object: {feature.__class__}")
-
-    # If add_keys are given, attempt to populate the respective data tables with these new keys
-    if add_keys is not None:
-        logging.info(
-            f"Attempting to add {len(list(add_keys))} new keys to the database for feature object: {feature.__class__}"
-            f" with type: {feature.data_type}", source=5
-        )
-        new_keys = add_keys_to_db(add_keys, feature.data_type)
-        logging.info(f"Successfully added {len(new_keys)} for feature object: {feature.__class__}")
-        # Write data for additional keys
-        logging.info(
-            f"Attempting to write data chunk for newly added keys for: {feature.__class__}", source=5
-        )
-        if not feature.write_chunk(new_keys):
-            raise ValueError("Failed while writing feature data for additional keys")
-        logging.info(f"Successfully wrote data for feature object: {feature.__class__}")
-
-
 def permaticker_to_ticker(permaticker: int) -> str:
     """Helper function to grab the ticker associated with a given permaticker
 
@@ -725,7 +690,7 @@ def permatickers_to_tickers(permatickers: List[int]) -> Dict[int, str]:
     """Helper function to grab the tickers associated with a list of given permatickers
 
     Args:
-        permatickers: List of ermatickers to find tickers for
+        permatickers: List of permatickers to find tickers for
 
     Raises:
         ValueError if one or more matching permatickers are not found
@@ -770,7 +735,9 @@ def get_table_features(features):
     return table_features
 
 
-def _get_ticker_data(table_features, table, ticker_col, ticker_query, permatickers):
+def _get_ticker_data(
+        table_features: Dict[str, Set[str]], table: str, ticker_col: str, ticker_query: str, permatickers: List[int]
+):
     """Helper function for pulling data from table of frame ticker type
 
     Used in get_data call, behavior is not supported from outside of it; should not be used indirectly!
