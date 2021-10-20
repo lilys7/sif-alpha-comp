@@ -28,22 +28,22 @@ strategy to production (live trading).
 
 ## Installation
 
-0. If possible, avoid using Windows for development. Linux, MacOS, or Windows Subsystem for Linux all work much friendlier than standard Windows
+0. If possible, avoid using Windows for development. Linux, MacOS, or Windows Subsystem for Linux are all much more stable than standard Windows
    * Windows has made it very easy to use Ubuntu through windows through the [Microsoft store](https://www.microsoft.com/en-us/p/ubuntu/9nblggh4msv6?activetab=pivot:overviewtab)
    * If Windows is your only option, it should still work fine, but may cause additional issues to resolve when installing 
-1. Install python == 3.8 from https://www.python.org/downloads/
+1. Install python >= 3.8 from https://www.python.org/downloads/
    * Check "Add Path to Environment Variables" when installing
    * Ensure it is installed correctly with ``which python`` or ``where python`` which should print the path to your installation directory
-   * Double check version is also correction with ``python -V`` 
-   * NOTE: One of our dependencies (Ray 1.2.0) is not compatible with Python 3.9, so you must install Python 3.8
-2. Install poetry: ``pip install poetry`` or follow instructions [here](https://python-poetry.org/docs/#installation)
-   * If `python2.x` is installed elsewhere on your system you may have to use `pip3` 
+   * Double check version is also correction with ``python -V``
 2. Clone package to your local system: ``git clone https://gitlab.com/sif_quant_team/sif_project.git``
-3. Change terminal directory to appropriate folder: ``cd sif_project``
-4. Run `poetry install`
-5. Wait for all packages to install
-6. Run `poetry run pre-commit install`
-7. Done!
+3. Run `make install-develop` for a development environment or just `make install` for a base environment
+   * If using windows, or `make` fails, set up the environment using the following instructions:
+     * Install poetry: ``pip install poetry`` or follow instructions [here](https://python-poetry.org/docs/#installation)
+        * If `python2.x` is installed elsewhere on your system you may have to use `pip3` 
+     * Change directory to repository folder: ``cd sif_project``
+     * Run `poetry install` for the development environment or `poetry install --no-dev` for the base environment
+        * This step may take a while to resolve (use `-vvv` flag to debug if you think it stopped)
+     * Run `poetry run pre-commit install` if you are creating a development environment
 
 If you run into any errors or are confused along the way, please contact another member for assistance. There are 
 multiple small issues that may come up, but we have found easy solutions to the most common ones.
