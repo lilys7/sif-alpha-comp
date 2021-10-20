@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "sif"
-version = "0.4.9"
+version = "0.4.10"
 description = "Main repository for Smith Investment Fund Quantitative Team"
 authors = ["Smith Investment Fund"]
 
@@ -21,7 +21,7 @@ dill = "^0.3.3"
 hyperopt = "^0.2.5"
 ray = {extras = ["tune"], version = "^1.1.0"}
 pre-commit = "^2.11.1"
-SQLAlchemy = "^1.4.25"
+SQLAlchemy = "1.4.23"
 
 [tool.poetry.dev-dependencies]
 pytest = "^5.2"
