@@ -45,6 +45,9 @@ strategy to production (live trading).
         * This step may take a while to resolve (use `-vvv` flag to debug if you think it stopped)
      * Run `poetry run pre-commit install` if you are creating a development environment
 
+### Common Issues
+If you're installing on Windows, make sure that you have Microsoft VS Build Tools 14.00 or above. This can be easily installed from Microsoft's website, and it required a restart after installation. After the install if you're still having issues with `bottleneck`, run `poetry run pip install bottleneck`.
+
 If you run into any errors or are confused along the way, please contact another member for assistance. There are 
 multiple small issues that may come up, but we have found easy solutions to the most common ones.
 
