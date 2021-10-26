@@ -42,11 +42,7 @@ isort:
 flake8:
   stage: static-analysis
   script:
-    - poetry run flake8 --max-line-length=120 sif/sifinfra/
-    - poetry run flake8 --max-line-length=120 sif/sifinsights/
-    - poetry run flake8 --max-line-length=120 sif/siflive/
-    - poetry run flake8 --max-line-length=120 sif/siftools/
-    - poetry run flake8 --max-line-length=120 sif/tests/
+    - poetry run flake8 --max-line-length=120 sif/
 
 pytest:
   stage: testing

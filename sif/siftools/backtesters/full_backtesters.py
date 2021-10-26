@@ -1,11 +1,12 @@
 """Includes different class variations of Full backtest type which loads all data into memory
 before performing backtest"""
+import datetime
 import logging
 import multiprocessing as mp
 import re
 from abc import ABC, abstractmethod
 from functools import partial
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -225,22 +226,62 @@ class FullBacktester(AbstractBacktester, ABC):
 
 class FullSingleBacktester(FullBacktester):
     """Child of FullBacktester which handles backtesting a single alpha per backtest call"""
-    def backtest(
-            self, alpha: AbstractAlpha, use_env_universe: bool = True, progress_bar: bool = True
-    ) -> SBT_RESULT:
-        """Performs backtest process over given environment settings, using the given alpha
-        instance's generate_day() function to compute holdings everyday
+    def _get_backtest_universes(self, alpha: AbstractAlpha, use_env_universe: bool) -> pd.DataFrame:
+        """Helper function to get the universes for the current alpha and backtest
 
         Args:
-            alpha: alpha instance for holdings computation
-            use_env_universe: Default True, will use environment's universe size.
-                              If False, environment will load new universe based on alpha
-                              universe size <warning - requires API call>
-            progress_bar: Default True, if False, progress bar (tqdm) will not be output for day
-                          range of backtest
+            alpha: AbstractAlpha object that is being backtested
+            use_env_universe: Flag which indicates whether the backtest should use the backtester's universe
+                              environment, or load the specific universe for the alpha object
 
         Returns:
-            returns and holdings for the given alpha instance over the environment's time range
+            pd.DataFrame: DataFrame where the index is given by the universe rebalance dates, and the columns are
+                          N in [1, ..., Universe_Size] with the values being the ticker with marketcap rank N on the
+                          given date index
+        """
+        # Get the universes for this alpha and create count structure for updating the universe
+        if use_env_universe or self.universe_size == alpha.universe_size:
+            logging.info('Using environment universe')
+            universes = self.universes
+        else:
+            logging.info('Getting alpha universes from api')
+            logging.warning(f"Loading alpha universe slows down overall backtest. Consider "
+                            f"setting backtest environment to use the same universe.\nBacktest"
+                            f" Universe Size: {self.universe_size}\nAlpha Universe Size: "
+                            f"{alpha.universe_size}")
+            universes = self.get_universes(alpha.universe_size)
+        return universes
+
+    def _base_backtest(
+            self,
+            results_accumulator: Callable[[Any, np.ndarray, datetime.datetime, pd.Series], None],
+            init_results: Any,
+            universes: pd.DataFrame,
+            alpha: AbstractAlpha,
+            progress_bar: bool = True
+    ) -> None:
+        """Base function for backtesting which prepares the environment to backtest on the given AbstractAlpha object.
+           Performs backtest process with the resolved environment settings, using the given alpha instance's
+           generate_day() function to compute holdings everyday. The backtest calls the results_accumulator on each day,
+           passing the holdings and other necessary data to update the init_results
+
+        Args:
+            results_accumulator: Function which is called after computing holdings each day in the backtest. The
+                                 arguments given to the function are the init_results, holdings for the current day, the
+                                 date of the current day, and the universe for the current day of the backtest
+            init_results: Initial results data structure that will be modified by the results_accumulator. This is
+                          passed to the results_accumulator on each day of the backtest. This data structure should be
+                          returned by the parent function calling _base_backtest.
+            universes: DataFrame of universes to use throughout the backtest, see _get_backtest_universes
+                                      for more details
+            alpha: AbstractAlpha instance used to compute holdings
+            progress_bar: Default True, if False, progress bar (tqdm) will not be shown during the backtest
+
+        Raises:
+            ValueError: The settings of the alpha are not compatible with the backtest environment
+
+        Returns:
+            Does not return, updates the mutable data structure, init_results, by calling  results_accumulator each day
         """
         # Initialize alpha settings
         lookback = alpha.lookback
@@ -248,30 +289,13 @@ class FullSingleBacktester(FullBacktester):
 
         # Check alpha has valid settings
         if lookback > self.max_lookback or set(alpha_factors) - set(self.factors):
-            raise Exception("Alpha settings not compatible with backtest environment.")
+            raise ValueError("Alpha settings not compatible with backtest environment.")
 
-        # Get the universes for this alpha and create count structure for updating the universe
-        if use_env_universe or self.universe_size == alpha.universe_size:
-            logging.info('Using environment universe')
-            universes = self.universes
-        else:
-            logging.info('Getting alpha universes from api')
-            logging.warning(f"Loading alpha universe slows down overall backtest. Consider "
-                            f"setting backtest environment to use the same universe.\nBacktest"
-                            f" Universe Size: {self.universe_size}\nAlpha Universe Size: "
-                            f"{alpha.universe_size}")
-            universes = self.get_universes(alpha.universe_size)
         # Get current tickers, universe, and rebalance dates
-        unique_tickers = np.unique(universes.values.flatten())
         current_universe = universes.loc[self.start_date]
         rebalance_dates = list(self.all_rebalance_dates[1:]).copy()
 
-        # Create data structures for storing output
-        returns = pd.Series(index=self.trading_days)
-        holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
-        alpha_data = self.partition_universe(
-            self.data, current_universe, alpha_factors
-        )  # Starting data
+        alpha_data = self.partition_universe(self.data, current_universe, alpha_factors)  # Starting data
         logging.info("Backtesting")
         for i, day in (pbar := tqdm(
                 enumerate(self.trading_days), disable=not progress_bar, total=len(self.trading_days))
@@ -285,9 +309,7 @@ class FullSingleBacktester(FullBacktester):
                     rebalance_day = rebalance_dates.pop(0)
 
                 current_universe = universes.loc[rebalance_day]
-                alpha_data = AbstractBacktester.partition_universe(
-                    self.data, current_universe, alpha_factors
-                )
+                alpha_data = AbstractBacktester.partition_universe(self.data, current_universe, alpha_factors)
 
             # Get data needed for today's computation
             day_index = self.data['ret'].index.get_loc(day)
@@ -295,76 +317,90 @@ class FullSingleBacktester(FullBacktester):
             logging.info('Calculating holdings')
             holdings = alpha.generate_day(lookback, daily_data)
             logging.info('Holdings calculated')
-
-            # compute returns using current_universe, store returns
-            # TODO: CHECK INDEX!
-            return_data = self.data['ret'][current_universe].loc[day].values
-            ret = np.nansum(return_data * holdings)
-            holdings_df.loc[day, current_universe] = holdings
-            returns.loc[day] = ret
+            results_accumulator(init_results, holdings, day, current_universe)
         pbar.close()
 
+    def _update_returns_and_holdings(
+            self, results: Tuple[pd.Series, pd.DataFrame], holdings: np.ndarray, day: Date, current_universe: pd.Series
+    ):
+        """Updates the returns and holdings result tables by calculating the returns for the day given the
+        computed holdings. Inserts the daily results in the appropriate index of the respective tables
+
+        Note: This does not return anything, but simply updates the multable data structure that is passed in as
+              <results>. The creation of the initial results data structure can be seen below
+
+        Args:
+            results: A tuple of pd.Series which is the returns table, and a pd.DataFrame which is the holdings table
+            holdings: An np.ndarray including the weights returned by the alpha for the given backtest day
+            day: The date which the holdings correspond to in the backtest process
+            current_universe: The pd.Series of the universe being used on the given date in the backtest process
+        """
+        returns_results, holdings_results = results
+        return_data = self.data['ret'][current_universe].loc[day].values
+        ret = np.nansum(return_data * holdings)
+        holdings_results.loc[day, current_universe] = holdings
+        returns_results.loc[day] = ret
+
+    def backtest(
+            self, alpha: AbstractAlpha, use_env_universe: bool = True, progress_bar: bool = True
+    ) -> SBT_RESULT:
+        """Uses the base backtest method to compute the holdings and returns for the alpha instance on each day of
+        the backtest
+
+        Args:
+            alpha: AbstractAlpha instance used to compute holdings
+            use_env_universe: Default True, will use environment's universe size.
+                              If False, environment will load new universe based on alpha
+                              universe size <warning - requires API call>
+            progress_bar: Default True, if False, progress bar (tqdm) will not be shown during the backtest
+
+        Returns:
+            returns and holdings for the given alpha instance over the environment's time range
+        """
+        universes = self._get_backtest_universes(alpha, use_env_universe)
+        unique_tickers = np.unique(universes.values.flatten())
+        returns = pd.Series(index=self.trading_days)
+        holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
+        self._base_backtest(self._update_returns_and_holdings, (returns, holdings_df), universes, alpha, progress_bar)
         return returns, holdings_df
+
+    @staticmethod
+    def _update_holdings(
+            results: Tuple[pd.DataFrame], holdings: np.ndarray, day: Date, current_universe: pd.Series
+    ):
+        """Updates the holdings result tables by calculating the returns for the day given the
+        computed holdings. Inserts the daily results in the appropriate index of the respective tables
+
+        Note: This does not return anything, but simply updates the multable data structure that is passed in as
+              <results>. The creation of the initial results data structure can be seen below
+
+        Args:
+            results: A tuple of only a pd.DataFrame which is the holdings table
+            holdings: An np.ndarray including the weights returned by the alpha for the given backtest day
+            day: The date which the holdings correspond to in the backtest process
+            current_universe: The pd.Series of the universe being used on the given date in the backtest process
+        """
+        results.loc[day, current_universe] = holdings
 
     def compute_holdings_only(
             self, alpha: AbstractAlpha, use_env_universe: bool = True, progress_bar: bool = True
     ) -> pd.DataFrame:
-        # Initialize alpha settings
-        lookback = alpha.lookback
-        alpha_factors = alpha.factor_list
+        """Uses the base backtest method to compute the holdings from the alpha instance on each day of the backtest
 
-        # Check alpha has valid settings
-        if lookback > self.max_lookback or set(alpha_factors) - set(self.factors):
-            raise Exception("Alpha settings not compatible with backtest environment.")
+        Args:
+            alpha: AbstractAlpha instance used to compute holdings
+            use_env_universe: Default True, will use environment's universe size.
+                              If False, environment will load new universe based on alpha
+                              universe size <warning - requires API call>
+            progress_bar: Default True, if False, progress bar (tqdm) will not be shown during the backtest
 
-        # Get the universes for this alpha and create count structure for updating the universe
-        if use_env_universe or self.universe_size == alpha.universe_size:
-            logging.info('Using environment universe')
-            universes = self.universes
-        else:
-            logging.info('Getting alpha universes from api')
-            logging.warning(f"Loading alpha universe slows down overall backtest. Consider "
-                            f"setting backtest environment to use the same universe.\nBacktest"
-                            f" Universe Size: {self.universe_size}\nAlpha Universe Size: "
-                            f"{alpha.universe_size}")
-            universes = self.get_universes(alpha.universe_size)
-        # Get current tickers, universe, and rebalance dates
+        Returns:
+            returns and holdings for the given alpha instance over the environment's time range
+        """
+        universes = self._get_backtest_universes(alpha, use_env_universe)
         unique_tickers = np.unique(universes.values.flatten())
-        current_universe = universes.loc[self.start_date]
-        rebalance_dates = list(self.all_rebalance_dates[1:]).copy()
-
-        # Create data structures for storing output
         holdings_df = pd.DataFrame(index=self.trading_days, columns=unique_tickers)
-        alpha_data = self.partition_universe(
-            self.data, current_universe, alpha_factors
-        )  # Starting data
-        logging.info("Backtesting")
-        for i, day in (pbar := tqdm(
-                enumerate(self.trading_days), disable=not progress_bar, total=len(self.trading_days))
-        ):
-            pbar.set_description(f"{day}")
-            logging.info(f"{i}: {day}")
-            # Rebalance
-            if len(rebalance_dates) > 0 and day >= rebalance_dates[0]:
-                logging.info('Rebalancing universe')
-                while len(rebalance_dates) > 0 and day >= rebalance_dates[0]:
-                    rebalance_day = rebalance_dates.pop(0)
-
-                current_universe = universes.loc[rebalance_day]
-                alpha_data = AbstractBacktester.partition_universe(
-                    self.data, current_universe, alpha_factors
-                )
-
-            # Get data needed for today's computation
-            day_index = self.data['ret'].index.get_loc(day)
-            daily_data = self.partition_daily(alpha_data, day_index, lookback, self.delay)
-            logging.info('Calculating holdings')
-            holdings = alpha.generate_day(lookback, daily_data)
-            logging.info('Holdings calculated')
-
-            holdings_df.loc[day, current_universe] = holdings
-        pbar.close()
-
+        self._base_backtest(FullSingleBacktester._update_holdings, holdings_df, universes, alpha, progress_bar)
         return holdings_df
 
 
