@@ -37,7 +37,7 @@ class AbstractBacktester(ABC):
             delay: int = 1,
             local_data: Optional[str] = None,
     ):
-        if start_date >= end_date or max_lookback < 0 or delay < 0:
+        if start_date > end_date or max_lookback < 0 or delay < 0:
             raise AttributeError("Initial settings are invalid")
         if delay == 0:
             logging.warning(
