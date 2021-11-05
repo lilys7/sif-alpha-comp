@@ -2,6 +2,8 @@
 
 ## Class of 2025
 
+Kaushik Vejju \<kaush2003@gmail.com\>
+
 ## Class of 2024
 
 Bryan Houlton \<brhoulton@gmail.com\>
