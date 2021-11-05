@@ -1,6 +1,7 @@
 # Smith Investment Fund Contributors
 
 ## Class of 2025
+Ravi Panguluri \<rpangulu@terpmail.umd.edu\>
 
 ## Class of 2024
 
