@@ -2,7 +2,10 @@
 
 ## Class of 2025
 
+Vikas Thoti Reddy \<vikas.red17@gmail.com\>
+
 Victoria Chai \<victoria.y.chai@gmail.com\>
+
 
 ## Class of 2024
 
