@@ -44,7 +44,7 @@ Steven Struglia \<stevenstruglia@gmail.com\>
 
 ## Class of 2021
 
-Adam Howard \<adamhoward56@gmail.com\>
+Adam Howard \<adamhoward56@gmail.com\> (Bezos boi)
 
 Shahnawaz Khalid \<shkhalid@umd.edu\>
 
