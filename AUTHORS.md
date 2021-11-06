@@ -2,6 +2,8 @@
 
 ## Class of 2025
 
+Victoria Chai \<victoria.y.chai@gmail.com\>
+
 ## Class of 2024
 
 Bryan Houlton \<brhoulton@gmail.com\>
