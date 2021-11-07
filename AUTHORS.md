@@ -2,10 +2,11 @@
 
 ## Class of 2025
 
+Arin Zeng \<arinzeng@gmail.com\>
+
 Vikas Thoti Reddy \<vikas.red17@gmail.com\>
 
 Victoria Chai \<victoria.y.chai@gmail.com\>
-
 
 ## Class of 2024
 
