@@ -1,6 +1,7 @@
 # Smith Investment Fund Contributors
 
 ## Class of 2025
+
 Ravi Panguluri \<rpangulu@terpmail.umd.edu\>
 
 Arin Zeng \<arinzeng@gmail.com\>
