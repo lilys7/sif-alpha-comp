@@ -4,6 +4,8 @@
 
 Arin Zeng \<arinzeng@gmail.com\>
 
+Kaushik Vejju \<kaush2003@gmail.com\>
+
 Vikas Thoti Reddy \<vikas.red17@gmail.com\>
 
 Victoria Chai \<victoria.y.chai@gmail.com\>
