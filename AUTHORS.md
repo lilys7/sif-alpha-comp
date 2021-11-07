@@ -2,7 +2,13 @@
 
 ## Class of 2025
 
+Arin Zeng \<arinzeng@gmail.com\>
+
 Kaushik Vejju \<kaush2003@gmail.com\>
+
+Vikas Thoti Reddy \<vikas.red17@gmail.com\>
+
+Victoria Chai \<victoria.y.chai@gmail.com\>
 
 ## Class of 2024
 
@@ -46,7 +52,7 @@ Steven Struglia \<stevenstruglia@gmail.com\>
 
 ## Class of 2021
 
-Adam Howard \<adamhoward56@gmail.com\>
+Adam Howard \<adamhoward56@gmail.com\> (Bezos boi)
 
 Shahnawaz Khalid \<shkhalid@umd.edu\>
 
