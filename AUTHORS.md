@@ -2,6 +2,8 @@
 
 ## Class of 2025
 
+Ravi Panguluri \<rpangulu@terpmail.umd.edu\>
+
 Arin Zeng \<arinzeng@gmail.com\>
 
 Kaushik Vejju \<kaush2003@gmail.com\>
