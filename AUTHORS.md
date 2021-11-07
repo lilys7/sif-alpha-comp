@@ -2,6 +2,8 @@
 
 ## Class of 2025
 
+Evan Wang \<evanzwang@gmail.com\>
+
 Sam Galita \<samrgmtg@gmail.com\>
 
 Ravi Panguluri \<rpangulu@terpmail.umd.edu\>
