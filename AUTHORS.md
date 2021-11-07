@@ -2,6 +2,8 @@
 
 ## Class of 2025
 
+Sam Galita \<samrgmtg@gmail.com\>
+
 Ravi Panguluri \<rpangulu@terpmail.umd.edu\>
 
 Arin Zeng \<arinzeng@gmail.com\>
