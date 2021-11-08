@@ -2,6 +2,8 @@
 
 ## Class of 2025
 
+Shane Thakkar \<shane.thakkar@gmail.com\>
+
 Sumit Nawathe \<sumit.nawathe@gmail.com\>
 
 Evan Wang \<evanzwang@gmail.com\>
