@@ -16,6 +16,8 @@ Vikas Thoti Reddy \<vikas.red17@gmail.com\>
 
 Victoria Chai \<victoria.y.chai@gmail.com\>
 
+Richard Zha \<richardzha12@gmail.com\>
+
 ## Class of 2024
 
 Bryan Houlton \<brhoulton@gmail.com\>
