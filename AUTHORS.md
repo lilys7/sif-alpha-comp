@@ -2,6 +2,8 @@
 
 ## Class of 2025
 
+Sumit Nawathe \<sumit.nawathe@gmail.com\>
+
 Evan Wang \<evanzwang@gmail.com\>
 
 Sam Galita \<samrgmtg@gmail.com\>
