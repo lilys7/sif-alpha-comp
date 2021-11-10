@@ -68,6 +68,10 @@ Adam Howard \<adamhoward56@gmail.com\> (Bezos boi)
 
 Shahnawaz Khalid \<shkhalid@umd.edu\>
 
+Nader Fawaz \<naderfawaz7@gmail.com\>
+
+Hao Wang \<hao.wang@marylandsmith.umd.edu\>
+
 ## Class of 2020
 
 Gabe Castro \<gbrentc@gmail.com\>
