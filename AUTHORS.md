@@ -52,6 +52,8 @@ Joshua Batkhan \<joshua.batkhan@gmail.com\>
 
 ## Class of 2022
 
+Yunsheng Liu \<garrisonliu9013@gmail.com\>
+
 Ryan Downing \<ryansdowning1@gmail.com\>
 
 Uro Lyi \<urolyi1@gmail.com\>
