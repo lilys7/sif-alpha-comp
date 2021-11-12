@@ -64,6 +64,8 @@ Andrew Mao \<amao1@terpmail.umd.edu\>
 
 Steven Struglia \<stevenstruglia@gmail.com\>
 
+Andrew Hawley \<andrewhawley15@gmail.com\>
+
 ## Class of 2021
 
 Adam Howard \<adamhoward56@gmail.com\> (Bezos boi)
