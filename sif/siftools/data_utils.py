@@ -318,7 +318,7 @@ def get_features_info(
 def get_table_info(
         tables: Iterable[str] = (),
         data_types: Iterable[DataType] = (),
-        cols: Iterable[str] = ('table_name', 'data_type', 'date_col', 'permaticker_col')
+        cols: Iterable[str] = ('table_name', 'data_type', 'datetime_col', 'permaticker_col')
 ) -> pd.DataFrame:
     """Comprehensive api for tables metadata table
 
