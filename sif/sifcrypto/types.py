@@ -9,7 +9,3 @@ class Exchange(Enum):
 
 class Pair(Enum):
     pass
-
-class Side(Enum):
-    BUY = 1
-    SELL = 2
