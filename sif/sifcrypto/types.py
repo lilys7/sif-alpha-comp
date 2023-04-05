@@ -1,4 +1,6 @@
+import datetime
 from enum import Enum
+from dataclasses import dataclass
 
 
 class Currency(Enum):
@@ -9,3 +11,18 @@ class Exchange(Enum):
 
 class Pair(Enum):
     pass
+
+@dataclass
+class Order:
+    exchange: Exchange
+    pair: Pair
+    amount: float # Positive for buy, negative for sell
+    open: bool
+    successful: bool
+    time_placed: datetime.datetime
+    time_fulfilled: datetime.datetime
+
+@dataclass
+class OrderBookEntry:
+    price: float
+    volume: float
