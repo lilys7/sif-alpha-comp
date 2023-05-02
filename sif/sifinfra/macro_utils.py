@@ -1,11 +1,12 @@
 from fredapi import Fred
 import pandas as pd
 import numpy as np
+import os
 from typing import Optional
 
 class MacroUtils:
     
-    def __init__(self, key: Optional[str] = '5e24d069abb246d7b8d603d13ed14e33'):
+    def __init__(self):
         """
         Uses given or default API key to create connection to the Fred API.
         If the API key ever expires, go to https://fred.stlouisfed.org/docs/api/api_key.html
@@ -22,7 +23,7 @@ class MacroUtils:
         """
         
         # API connection
-        self.fred = Fred(api_key = key)
+        self.fred = Fred(api_key = os.environ["FREDAPIKEY"])
         
         # dictionary to translate frequency inferences from pandas
         self.freq_dict = {
