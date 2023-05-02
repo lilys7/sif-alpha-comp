@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 from typing import Optional
 
-class macro_utils:
+class MacroUtils:
     
     def __init__(self, key: Optional[str] = '5e24d069abb246d7b8d603d13ed14e33'):
         """
@@ -88,24 +88,27 @@ class macro_utils:
         
         # API request for specified indicator
         try:
-            s = self.fred.get_series_latest_release(indicator[0])
+            indicator_series = self.fred.get_series_latest_release(indicator[0])
         except ValueError:
             raise Exception("Indicator, {}, does not exist".format(indicator[0]))
         
         # series to dataframe
-        data = s.to_frame(name = indicator[1])
+        data = indicator_series.to_frame(name = indicator[1])
                 
         # infering frequency of specified indicator
-        f = pd.infer_freq(data.index).split("-")
+        freq_inf = pd.infer_freq(data.index).split("-")
 
         # storing frequency of indicator in tuple
         freq = (
-            f,
-            self.freq_dict[f[0]] if len(f) == 1 else "{} starting {}".format(self.freq_dict[f[0]], f[1])
+            freq_inf,
+            (
+                self.freq_dict[freq_inf[0]] 
+                if len(freq_inf) == 1 
+                else "{} starting {}".format(self.freq_dict[freq_inf[0]], freq_inf[1])
+            )
         )
-        freq_t = (indicator[1], freq)
                                                                                 
-        return (data, freq_t)
+        return (data, (indicator[1], freq))
 
     
     def get_multiple_indicators_data(self, indicators: dict, frequency: Optional[str] = "D"):
@@ -163,24 +166,28 @@ class macro_utils:
 
             # API request for specified indicator
             try:
-                s = self.fred.get_series_latest_release(indicator)
+                indicator_series = self.fred.get_series_latest_release(indicator)
             except ValueError:
                 raise Exception("Indicator, {}, does not exist".format(indicator))
 
 
             # storing series in a list for concatenation later 
-            series_list.append(s)
+            series_list.append(indicator_series)
 
             # infering frequency of specified indicator
-            f = pd.infer_freq(s.index).split("-")
+            indicator_freq_inf = pd.infer_freq(indicator_series.index).split("-")
 
             # storing frequency of indicator in dictionary
             freq_table["indicator"].append(indicators[indicator])
-            f_t = (
-                f, 
-                self.freq_dict[f[0]] if len(f) == 1 else "{} starting {}".format(self.freq_dict[f[0]], f[1])
+            freq_translation = (
+                indicator_freq_inf, 
+                (
+                    self.freq_dict[indicator_freq_inf[0]] 
+                    if len(indicator_freq_inf) == 1 
+                    else "{} starting {}".format(self.freq_dict[indicator_freq_inf[0]], indicator_freq_inf[1]) 
+                )
             )
-            freq_table["freq"].append(f_t)
+            freq_table["freq"].append(freq_translation)
 
         # concatenating the various indicators into one df
         combined = pd.concat(series_list, axis=1)
