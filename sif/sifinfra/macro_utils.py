@@ -112,9 +112,9 @@ class MacroUtils:
         return (data, (indicator[1], freq))
 
     
-    def get_multiple_indicators_data(self, indicators: dict, frequency: Optional[str] = "D"):
+    def get_multiple_indicators_data(self, indicators: dict):
         """Creates clean dataframe with all of the indicators at the 
-           requested frequency (default is daily).
+           requested frequency (default is daily). 
 
         The indicators that are available are detailed on the Fred website:
         https://fred.stlouisfed.org/
@@ -149,6 +149,9 @@ class MacroUtils:
             are any discrepencies, check the indicator in question on Fred website
             as the frequency of data collection is also detailed there.
         """
+
+        # setting frequency to days
+        frequency = 'D'
 
         # raises error if specified frequency does not exist
         if frequency.split("-")[0] not in self.freq_dict.keys():
