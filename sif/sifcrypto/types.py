@@ -16,6 +16,7 @@ class Pair(Enum):
 class Order:
     exchange: Exchange
     pair: Pair
+    price: float
     amount: float # Positive for buy, negative for sell
     open: bool
     successful: bool

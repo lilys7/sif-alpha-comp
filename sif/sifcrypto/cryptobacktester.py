@@ -1,6 +1,6 @@
 import datetime
 from typing import List
-from types import Exchange, Pair
+from sif.sifcrypto.types import Exchange, Pair
 
 
 class AbstractCryptoBacktester():
