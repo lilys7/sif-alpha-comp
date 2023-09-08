@@ -12,12 +12,17 @@ class Exchange(Enum):
 class Pair(Enum):
     pass
 
+class Side(Enum):
+    BUY = 1
+    SELL = 2
+
 @dataclass
 class Order:
     exchange: Exchange
     pair: Pair
     price: float
-    amount: float # Positive for buy, negative for sell
+    volume: float
+    side: Side
     open: bool
     successful: bool
     time_placed: datetime.datetime
@@ -27,3 +32,4 @@ class Order:
 class OrderBookEntry:
     price: float
     volume: float
+    side: Side
