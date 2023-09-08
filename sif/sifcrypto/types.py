@@ -27,7 +27,7 @@ class Order:
     open: bool
     successful: bool
     time_placed: datetime.datetime
-    time_fulfilled: datetime.datetime
+    time_fulfilled: Optional[datetime.datetime]
 
 @dataclass
 class OrderFulfillment:

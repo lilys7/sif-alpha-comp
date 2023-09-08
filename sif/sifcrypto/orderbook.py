@@ -11,7 +11,7 @@ class AbstractOrderBook(ABC):
         self.sell_orders: List[OrderBookEntry] = []
         self.update(starting_orders)
 
-    def did_order_execute(self, order: Order) -> (OrderFulfillment, Optional[Order]):
+    def fulfill_order(self, order: Order) -> (OrderFulfillment, Optional[Order]):
         """Determines if an order would execute in the current order book.
         Does this by checking if there are orders in the order book on the
         opposite side of order that are at an equivalent or better price.
@@ -23,18 +23,26 @@ class AbstractOrderBook(ABC):
             Fulfilled portion of the order, and the remaining portion of the order if applicable.
         """
         if order.side == Side.BUY:
-            # Buy order
-            remaining_quantity = order.amount
-            for possible_matching_order in self.sell_orders:
-                if possible_matching_order.price <= order.price:
-                    pass
-                    # TODO
+            orders = self.sell_orders
+            comp_function = lambda a, b: a <= b
         else:
-            # Sell order
-            remaining_quantity = order.amount
-            for possible_matching_order in self.buy_orders:
-                pass
-                # TODO
+            orders = self.buy_orders
+            comp_function = lambda a, b: a >= b
+        fulfilled_volume: float = 0
+        # Sell orders are ordered in increasing price, and buy orders are ordered in decreasing price,
+        # so the best orders to match with are first in the list
+        for potential_matching_order in orders:
+            if comp_function(potential_matching_order.price, order.price):
+                fulfilled_volume += potential_matching_order.volume
+                fulfilled_volume = min(fulfilled_volume, order.volume)
+                if fulfilled_volume == order.volume:
+                    break
+        order_fulfillment = OrderFulfillment(order, fulfilled_volume, None) # TODO: Figure out time_fulfilled
+        if fulfilled_volume < order.volume:
+            # Order was not fully fulfilled
+            order.volume -= fulfilled_volume
+            return order_fulfillment, order
+        return order_fulfillment, None
 
     def update(self, new_order_book: List[OrderBookEntry]) -> None:
         """Clears order books and populates them with the orders in
