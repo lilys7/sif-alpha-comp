@@ -1,6 +1,6 @@
 from abc import ABC
-from typing import List
-from sif.sifcrypto.types import Exchange, Pair, Side, Order, OrderBookEntry
+from typing import List, Optional
+from sif.sifcrypto.types import Exchange, Pair, Side, Order, OrderFulfillment, OrderBookEntry
 
 
 class AbstractOrderBook(ABC):
@@ -11,7 +11,7 @@ class AbstractOrderBook(ABC):
         self.sell_orders: List[OrderBookEntry] = []
         self.update(starting_orders)
 
-    def did_order_execute(self, order: Order) -> bool:
+    def did_order_execute(self, order: Order) -> (OrderFulfillment, Optional[Order]):
         """Determines if an order would execute in the current order book.
         Does this by checking if there are orders in the order book on the
         opposite side of order that are at an equivalent or better price.
@@ -20,9 +20,8 @@ class AbstractOrderBook(ABC):
             order: The order whose execution status we wish to check.
             
         Returns:
-            Boolean representing if order would have executed.
+            Fulfilled portion of the order, and the remaining portion of the order if applicable.
         """
-        # TODO: Change return value to Order because may not fulfill entire order
         if order.side == Side.BUY:
             # Buy order
             remaining_quantity = order.amount
@@ -67,4 +66,3 @@ class AbstractOrderBook(ABC):
         self.update(new_order_book)
         executed_orders = list(filter(lambda order: self.did_order_execute(order), orders))
         return executed_orders
-

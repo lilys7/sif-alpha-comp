@@ -1,6 +1,7 @@
 import datetime
-from enum import Enum
 from dataclasses import dataclass
+from enum import Enum
+from typing import Optional
 
 
 class Currency(Enum):
@@ -27,6 +28,12 @@ class Order:
     successful: bool
     time_placed: datetime.datetime
     time_fulfilled: datetime.datetime
+
+@dataclass
+class OrderFulfillment:
+    parent_order: Order
+    volume: float
+    time_fulfilled: Optional[datetime.datetime]
 
 @dataclass
 class OrderBookEntry:
