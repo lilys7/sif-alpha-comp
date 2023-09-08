@@ -1,12 +1,12 @@
 from abc import ABC
 from typing import List
-from sif.sifcrypto.types import Currency, Exchange, Side, Order, OrderBookEntry
+from sif.sifcrypto.types import Exchange, Pair, Side, Order, OrderBookEntry
 
 
 class AbstractOrderBook(ABC):
-    def __init__(self, exchange: Exchange, currency: Currency, starting_orders: List[OrderBookEntry]) -> None:
+    def __init__(self, exchange: Exchange, pair: Pair, starting_orders: List[OrderBookEntry]) -> None:
         self.exchange: Exchange = exchange
-        self.currency: Currency = currency
+        self.pair: Pair = pair
         self.buy_orders: List[OrderBookEntry] = []
         self.sell_orders: List[OrderBookEntry] = []
         self.update(starting_orders)
