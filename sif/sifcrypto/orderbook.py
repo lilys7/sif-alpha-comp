@@ -1,9 +1,8 @@
-from abc import ABC
 from typing import List, Optional
 from sif.sifcrypto.types import Exchange, Pair, Side, Order, OrderFulfillment, OrderBookEntry
 
 
-class AbstractOrderBook(ABC):
+class OrderBook():
     def __init__(self, exchange: Exchange, pair: Pair, starting_orders: List[OrderBookEntry]) -> None:
         self.exchange: Exchange = exchange
         self.pair: Pair = pair

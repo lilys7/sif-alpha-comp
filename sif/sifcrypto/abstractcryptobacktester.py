@@ -2,7 +2,7 @@ import datetime
 from typing import List
 from sif.sifcrypto.types import Exchange, Pair, OrderBookEntry
 from sif.sifcrypto.abstractcryptoalpha import AbstractCryptoAlpha
-from sif.sifcrypto.abstractorderbook import AbstractOrderBook
+from sif.sifcrypto.orderbook import OrderBook
 
 
 class AbstractCryptoBacktester():
@@ -15,7 +15,7 @@ class AbstractCryptoBacktester():
         self.pairs: List[Pair] = pairs
         self.delay: datetime.timedelta = delay
         self.alphas: List[AbstractCryptoAlpha] = []
-        self.order_books: List[AbstractOrderBook] = []
+        self.order_books: List[OrderBook] = []
 
     def get_data(self):
         # TODO
