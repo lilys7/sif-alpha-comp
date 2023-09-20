@@ -61,8 +61,8 @@ class AbstractOrderBook(ABC):
         self.buy_orders.sort(reverse=True, key=lambda order: order.price)
         self.sell_orders.sort(reverse=False, key=lambda order: order.price)
 
-    def process_tick(self, orders: List[Order], new_order_book: List[OrderBookEntry]) -> List[Order]:
-        """Detects which orders would have executed and returns them.
+    def process_tick(self, orders: List[Order]) -> List[Order]:
+        """Detects which orders would have executed in the current order book and returns them.
         
         Arguments:
             orders: Orders placed by a user's alpha that we want to check the execution status of.
@@ -71,6 +71,5 @@ class AbstractOrderBook(ABC):
         Returns:
             List of orders that executed in the new order book.
         """
-        self.update(new_order_book)
         executed_orders = list(filter(lambda order: self.did_order_execute(order), orders))
         return executed_orders

@@ -4,10 +4,10 @@ from enum import Enum
 from typing import Optional
 
 
-class Currency(Enum):
+class Exchange(Enum):
     pass
 
-class Exchange(Enum):
+class Currency(Enum):
     pass
 
 class Pair(Enum):
