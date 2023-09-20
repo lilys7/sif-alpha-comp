@@ -25,16 +25,8 @@ class AbstractCryptoBacktester():
         # TODO
         pass
 
-    def add_alphas(self, alphas: List[AbstractCryptoAlpha]):
-        pass
-
     def backtest(self):
-        for order_book in self.order_books:
-            order_book.update(None) # TODO: Clarify how we process updates
-        for alpha in self.alphas:
-            orders = alpha.process_tick()
-            # Send orders to various order books and check order fulfillment
-            # Process and record holdings updates
+        raise NotImplementedError()
 
     def get_metrics(self):
-        pass
+        raise NotImplementedError()
