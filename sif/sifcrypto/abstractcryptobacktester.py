@@ -1,11 +1,12 @@
 import datetime
+from abc import ABC
 from typing import List
 from sif.sifcrypto.types import Exchange, Pair, OrderBookEntry
 from sif.sifcrypto.abstractcryptoalpha import AbstractCryptoAlpha
 from sif.sifcrypto.orderbook import OrderBook
 
 
-class AbstractCryptoBacktester():
+class AbstractCryptoBacktester(ABC):
     def __init__(
             self, start_datetime: datetime.datetime, end_datetime: datetime.datetime,
             exchanges: List[Exchange], pairs: List[Pair], delay: datetime.timedelta) -> None:
@@ -25,8 +26,10 @@ class AbstractCryptoBacktester():
         # TODO
         pass
 
-    def backtest(self):
-        raise NotImplementedError()
-
     def get_metrics(self):
+        # TODO
+        pass
+
+    def backtest(self):
+        """This function must be implemented by a subclass."""
         raise NotImplementedError()
