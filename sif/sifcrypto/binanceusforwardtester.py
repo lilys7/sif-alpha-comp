@@ -1,11 +1,12 @@
-import asyncio
 import datetime
 import websockets
-from sif.sifcrypto.types import Currency, Pair
+from sif.sifcrypto.abstractcryptoalpha import AbstractCryptoAlpha
+from sif.sifcrypto.types import Pair
 
 
 class BinanceUsForwardTester:
-    def __init__(self, pair: Pair, timeout: datetime.timedelta):
+    def __init__(self, alpha: AbstractCryptoAlpha, pair: Pair, timeout: datetime.timedelta):
+        self.alpha: AbstractCryptoAlpha = alpha
         self.pair: Pair = pair
         self.pair_str: str = self.pair_to_str(pair)
         self.start_time: datetime = datetime.datetime.now()
@@ -22,15 +23,3 @@ class BinanceUsForwardTester:
     async def handle_update(self, websocket: websockets.WebSocketClientProtocol) -> None:
         update = await websocket.recv()
         print(update)
-
-# For testing
-async def run():
-    pair = Pair(base=Currency.ETH, quote=Currency.BTC)
-    timeout = datetime.timedelta(seconds=10)
-    tester = BinanceUsForwardTester(pair, timeout)
-    websocket = await tester.connect()
-    while True:
-        await tester.handle_update(websocket)
-
-if __name__ == '__main__':
-    asyncio.run(run())
