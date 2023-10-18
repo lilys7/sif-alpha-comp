@@ -8,14 +8,18 @@ class Exchange(Enum):
     pass
 
 class Currency(Enum):
-    pass
-
-class Pair(Enum):
-    pass
+    USD = 1
+    BTC = 2
+    ETH = 3
 
 class Side(Enum):
     BUY = 1
     SELL = 2
+
+@dataclass
+class Pair:
+    base: Currency
+    quote: Currency
 
 @dataclass
 class Order:
