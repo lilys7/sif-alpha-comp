@@ -11,6 +11,7 @@ class Currency(Enum):
     USD = 1
     BTC = 2
     ETH = 3
+    DOGE = 4
 
 class Side(Enum):
     BUY = 1

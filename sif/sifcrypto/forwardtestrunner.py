@@ -9,9 +9,10 @@ async def run():
     pair = Pair(base=Currency.ETH, quote=Currency.BTC)
     timeout = datetime.timedelta(seconds=10)
     tester = BinanceUsForwardTester(alpha, pair, timeout)
-    websocket = await tester.connect()
+    tester.get_starting_order_book_depth()
+    await tester.connect()
     while True:
-        await tester.handle_update(websocket)
+        await tester.handle_update()
 
 if __name__ == '__main__':
     asyncio.run(run())
