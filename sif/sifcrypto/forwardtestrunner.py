@@ -11,7 +11,7 @@ async def run():
     tester = BinanceUsForwardTester(alpha, pair, timeout)
     tester.get_starting_order_book_depth()
     await tester.connect()
-    while True:
+    while not tester.is_complete():
         await tester.handle_update()
 
 if __name__ == '__main__':

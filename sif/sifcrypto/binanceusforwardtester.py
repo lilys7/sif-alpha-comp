@@ -71,3 +71,6 @@ class BinanceUsForwardTester:
             return
         self.update_orderbooks(update['b'], True)
         self.update_orderbooks(update['a'], False)
+
+    def is_complete(self) -> bool:
+        return datetime.datetime.now() >= self.end_time
