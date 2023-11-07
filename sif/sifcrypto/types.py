@@ -1,11 +1,9 @@
-import datetime
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional
 
 
 class Exchange(Enum):
-    pass
+    BINANCEUS = 1
 
 class Currency(Enum):
     USD = 1
@@ -22,26 +20,10 @@ class Pair:
     base: Currency
     quote: Currency
 
-@dataclass
 class Order:
-    exchange: Exchange
-    pair: Pair
-    price: float
-    volume: float
-    side: Side
-    open: bool
-    successful: bool
-    time_placed: datetime.datetime
-    time_fulfilled: Optional[datetime.datetime]
-
-@dataclass
-class OrderFulfillment:
-    parent_order: Order
-    volume: float
-    time_fulfilled: Optional[datetime.datetime]
-
-@dataclass
-class OrderBookEntry:
-    price: float
-    volume: float
-    side: Side
+    """Doubly-linked list of orders. Positive price means buy, negative price means sell."""
+    def __init__(self, price: float, volume: float):
+        self.price: float = price
+        self.volume: float = volume
+        self.next: Order = None
+        self.prev: Order = None
