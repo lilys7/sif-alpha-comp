@@ -1,7 +1,7 @@
 from abc import ABC
-from typing import Dict, List, Tuple
+from typing import Dict, List
 from sif.sifcrypto.orderbook import OrderBook
-from sif.sifcrypto.types import Exchange, Order, Pair
+from sif.sifcrypto.types import Currency, Exchange, Order, Pair
 
 
 class AbstractCryptoAlpha(ABC):
@@ -12,7 +12,10 @@ class AbstractCryptoAlpha(ABC):
 
     def process_tick(
             self,
-            buy_orders: Dict[Pair, Dict[Exchange, OrderBook]],
-            sell_orders: Dict[Pair, Dict[Exchange, OrderBook]]
+            buy_orders: Dict[str, Dict[Exchange, OrderBook]],
+            sell_orders: Dict[str, Dict[Exchange, OrderBook]],
+            holdings: Dict[Currency, float],
+            pending_buy_orders: Dict[str, Dict[Exchange, List[Order]]],
+            pending_sell_orders: Dict[str, Dict[Exchange, List[Order]]]
         ) -> Dict[Pair, Dict[Exchange, List[Order]]]:
         raise NotImplementedError()
