@@ -12,10 +12,11 @@ class AbstractCryptoAlpha(ABC):
 
     def process_tick(
             self,
-            buy_orders: Dict[str, Dict[Exchange, OrderBook]],
-            sell_orders: Dict[str, Dict[Exchange, OrderBook]],
+            buy_orders: Dict[Pair, Dict[Exchange, OrderBook]],
+            sell_orders: Dict[Pair, Dict[Exchange, OrderBook]],
             holdings: Dict[Currency, float],
-            pending_buy_orders: Dict[str, Dict[Exchange, List[Order]]],
-            pending_sell_orders: Dict[str, Dict[Exchange, List[Order]]]
-        ) -> Dict[Pair, Dict[Exchange, List[Order]]]:
+            pending_buy_orders: Dict[Pair, Dict[Exchange, List[Order]]],
+            pending_sell_orders: Dict[Pair, Dict[Exchange, List[Order]]]
+        ) -> (Dict[Pair, Dict[Exchange, List[Order]]], Dict[Pair, Dict[Exchange, List[Order]]]):
+        """Returns (buy orders, sell orders)."""
         raise NotImplementedError()

@@ -30,10 +30,10 @@ class BinanceUsForwardTester:
         # Overkill to have a dict of exchanges for only 1 exchange,
         # but means we can use the same alpha definition for multiple exchanges
         # Key is pair string to make hashing easy
-        self.buy_orders: Dict[str, Dict[Exchange, OrderBook]] = {self.pair_str: {}}
-        self.sell_orders: Dict[str, Dict[Exchange, OrderBook]] = {self.pair_str: {}}
-        self.pending_buy_orders: Dict[str, Dict[Exchange, List[Order]]] = {self.pair_str: []}
-        self.pending_sell_orders: Dict[str, Dict[Exchange, List[Order]]] = {self.pair_str: []}
+        self.buy_orders: Dict[Pair, Dict[Exchange, OrderBook]] = {self.pair_str: {}}
+        self.sell_orders: Dict[Pair, Dict[Exchange, OrderBook]] = {self.pair_str: {}}
+        self.pending_buy_orders: Dict[Pair, Dict[Exchange, List[Order]]] = {self.pair_str: []}
+        self.pending_sell_orders: Dict[Pair, Dict[Exchange, List[Order]]] = {self.pair_str: []}
         self.websocket: websockets.WebSocketClientProtocol = None
 
     def pair_to_str(self, pair: Pair) -> str:
@@ -49,11 +49,8 @@ class BinanceUsForwardTester:
         # This endpoint takes pair in uppercase, while websockets take pair in lowercase
         resp = requests.get('https://api.binance.us/api/v3/depth?symbol=' + self.pair_str.upper() + '&limit=1000').json() # limit can go up to 5000
         self.last_update_id = int(resp['lastUpdateId'])
-        # TODO: Update order book to this data structure and let backtester handle checking if order has been fulfilled
-        # Dictionary of (price: order) where order is an object and all orders are in a linked list sorted by price 
-        # O(1) lookup, O(1) update, O(n) traverse sorted
         buy_orders = [Order(self.normalize(bid[0]), self.normalize(bid[1])) for bid in resp['bids']]
-        sell_orders = [Order(-self.normalize(ask[0]), self.normalize(ask[1])) for ask in resp['asks']]
+        sell_orders = [Order(-self.normalize(ask[0]), self.normalize(ask[1])) for ask in resp['asks']] # ask has negative price
         self.buy_orders[self.pair_str][Exchange.BINANCEUS] = OrderBook(buy_orders)
         self.sell_orders[self.pair_str][Exchange.BINANCEUS] = OrderBook(sell_orders)
         print(f'{len(self.buy_orders[self.pair_str][Exchange.BINANCEUS])} bids')

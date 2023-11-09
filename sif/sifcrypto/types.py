@@ -20,6 +20,9 @@ class Pair:
     base: Currency
     quote: Currency
 
+    def __hash__(self):
+        return hash(tuple(self.__dict__.values))
+
 class Order:
     """Doubly-linked list of orders. Positive price means buy, negative price means sell."""
     def __init__(self, price: float, volume: float):
