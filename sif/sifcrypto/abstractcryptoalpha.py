@@ -1,4 +1,4 @@
-from abc import ABC
+from abc import ABC, abstractmethod
 from typing import Dict, List
 from sif.sifcrypto.orderbook import OrderBook
 from sif.sifcrypto.types import Currency, Exchange, Order, Pair
@@ -10,6 +10,7 @@ class AbstractCryptoAlpha(ABC):
         self.exchanges: List[Exchange] = exchanges
         self.pairs: List[Pair] = pairs
 
+    @abstractmethod
     def process_tick(
             self,
             buy_orders: Dict[Pair, Dict[Exchange, OrderBook]],
@@ -19,4 +20,4 @@ class AbstractCryptoAlpha(ABC):
             pending_sell_orders: Dict[Pair, Dict[Exchange, List[Order]]]
         ) -> (Dict[Pair, Dict[Exchange, List[Order]]], Dict[Pair, Dict[Exchange, List[Order]]]):
         """Returns (buy orders, sell orders)."""
-        raise NotImplementedError()
+        pass
