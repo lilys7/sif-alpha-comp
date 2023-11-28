@@ -15,13 +15,10 @@ class Side(Enum):
     BUY = 1
     SELL = 2
 
-@dataclass
+@dataclass(frozen=True)
 class Pair:
     base: Currency
     quote: Currency
-
-    def __hash__(self):
-        return hash(tuple(self.__dict__.values))
 
 class Order:
     """Doubly-linked list of orders. Positive price means buy, negative price means sell."""
