@@ -15,9 +15,9 @@ class AbstractCryptoAlpha(ABC):
             self,
             buy_orders: Dict[Pair, Dict[Exchange, OrderBook]],
             sell_orders: Dict[Pair, Dict[Exchange, OrderBook]],
-            holdings: Dict[Currency, float],
             pending_buy_orders: Dict[Pair, Dict[Exchange, List[Order]]],
-            pending_sell_orders: Dict[Pair, Dict[Exchange, List[Order]]]
+            pending_sell_orders: Dict[Pair, Dict[Exchange, List[Order]]],
+            holdings: Dict[Currency, float],
         ) -> (Dict[Pair, Dict[Exchange, List[Order]]], Dict[Pair, Dict[Exchange, List[Order]]]):
         """Returns (buy orders, sell orders)."""
         pass

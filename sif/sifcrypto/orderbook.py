@@ -1,9 +1,10 @@
 from typing import Dict, List
-from sif.sifcrypto.types import Exchange, Order, Pair
+from sif.sifcrypto.types import Order
 
 
 class OrderBook:
     """Order book to store either buy or sell orders. Buy orders will have positive price, and sell orders will have negative price."""
+
     def __init__(self, starting_orders: List[Order]) -> None:
         self.head: Order = Order(None, None)
         self.head.next = self.head.prev = self.head
@@ -15,7 +16,7 @@ class OrderBook:
 
     def __len__(self):
         return len(self.prices)
-    
+
     def insert(self, order: Order) -> None:
         if order.volume == 0:
             self.delete(order.price)
@@ -55,7 +56,7 @@ class OrderBook:
         remaining_volume = order.volume
         curr = self.head.next
         while curr != self.head and remaining_volume > 0:
-            if curr.price >= -order.price:
+            if curr.price >= -order.price:  # TODO: Check that this logic is correct
                 volume = min(remaining_volume, order.volume)
                 matching_orders.append(Order(order.price, volume))
                 remaining_volume -= volume
