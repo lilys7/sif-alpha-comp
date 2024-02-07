@@ -1,8 +1,9 @@
+from collections.abc import Iterable
 from typing import Dict, List
 from sif.sifcrypto.types import Order
 
 
-class OrderBook:
+class OrderBook(Iterable):
     """Order book to store either buy or sell orders. Buy orders will have positive price, and sell orders will have negative price."""
 
     def __init__(self, starting_orders: List[Order]) -> None:
@@ -13,9 +14,21 @@ class OrderBook:
         starting_orders.sort(key=lambda o: o.price, reverse=True)
         for order in starting_orders:
             self.insert(order)
+        self.curr = self.head  # For iterating
 
     def __len__(self):
         return len(self.prices)
+
+    def __iter__(self):
+        self.curr = self.head.next  # Start iterating at first element
+        return self
+
+    def __next__(self):
+        if self.curr == self.head:
+            raise StopIteration
+        item = self.curr
+        self.curr = self.curr.next
+        return item
 
     def insert(self, order: Order) -> None:
         if order.volume == 0:

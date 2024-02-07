@@ -27,9 +27,9 @@ class BinanceUsForwardTester:
         self.pair: Pair = pair
         self.start_time: datetime = datetime.datetime.now()
         self.end_time: datetime = self.start_time + timeout
-        self.holdings: Dict[
-            Currency, float
-        ] = holdings  # TODO: Change to holdings over time
+        self.holdings: Dict[Currency, float] = (
+            holdings  # TODO: Change to holdings over time
+        )
         self.last_update_id: int = 0
         # Overkill to have a dict of exchanges for only 1 exchange,
         # but this means we can use the same alpha definition for multiple exchanges
@@ -120,7 +120,6 @@ class BinanceUsForwardTester:
 
         for pair in pending_orders:
             for exchange in pending_orders[pair]:
-                # TODO: Implement iterator in OrderBook
                 for pending_order in pending_orders[pair][exchange]:
                     volume = 0
                     for matching_order in matching_orders[pair][exchange]:
