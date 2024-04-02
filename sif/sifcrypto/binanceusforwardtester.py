@@ -112,20 +112,16 @@ class BinanceUsForwardTester:
         if buy:
             pending_orders = self.pending_buy_orders
             matching_orders = self.sell_orders
-            does_match = lambda pending, matching: pending.price >= -matching.price
         else:
             pending_orders = self.pending_sell_orders
             matching_orders = self.buy_orders
-            does_match = lambda pending, matching: -pending.price <= matching.price
 
         for pair in pending_orders:
             for exchange in pending_orders[pair]:
                 for pending_order in pending_orders[pair][exchange]:
                     volume = 0
                     for matching_order in matching_orders[pair][exchange]:
-                        if does_match(
-                            pending_order, matching_order
-                        ):  # TODO: Check that this logic is correct
+                        if pending_order.price >= -matching_order.price:
                             volume += matching_order.volume
                             if volume >= pending_order.volume:
                                 volume = pending_order.volume
