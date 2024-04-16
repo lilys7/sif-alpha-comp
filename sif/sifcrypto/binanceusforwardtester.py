@@ -5,7 +5,7 @@ import websockets
 from typing import Any, Dict, List
 from sif.sifcrypto.abstractcryptoalpha import AbstractCryptoAlpha
 from sif.sifcrypto.orderbook import OrderBook
-from sif.sifcrypto.types import Currency, Exchange, Order, Pair
+from sif.sifcrypto.types import Currency, Exchange, Pair, Order, PendingOrder
 
 
 MAX_ORDERS_PER_SECOND = 10  # Rate limit: See rate_limits.json
@@ -22,24 +22,24 @@ class BinanceUsForwardTester:
         pair: Pair,
         timeout: datetime.timedelta,
         holdings: Dict[Currency, float],
+        delay_time: datetime.timedelta,
     ) -> None:
         self.alpha: AbstractCryptoAlpha = alpha
         self.pair: Pair = pair
         self.start_time: datetime = datetime.datetime.now()
         self.end_time: datetime = self.start_time + timeout
-        self.holdings: Dict[Currency, float] = (
-            holdings  # TODO: Change to holdings over time
-        )
+        self.holdings: Dict[Currency, float] = holdings
+        self.delay_time = delay_time
         self.last_update_id: int = 0
         # Overkill to have a dict of exchanges for only 1 exchange,
         # but this means we can use the same alpha definition for multiple exchanges
         self.buy_orders: Dict[Pair, Dict[Exchange, OrderBook]] = {self.pair: {}}
         self.sell_orders: Dict[Pair, Dict[Exchange, OrderBook]] = {self.pair: {}}
-        self.pending_buy_orders: Dict[Pair, Dict[Exchange, List[Order]]] = {
-            self.pair: {}
+        self.pending_buy_orders: Dict[Pair, Dict[Exchange, List[PendingOrder]]] = {
+            self.pair: {Exchange.BINANCEUS: []}
         }
-        self.pending_sell_orders: Dict[Pair, Dict[Exchange, List[Order]]] = {
-            self.pair: {}
+        self.pending_sell_orders: Dict[Pair, Dict[Exchange, List[PendingOrder]]] = {
+            self.pair: {Exchange.BINANCEUS: []}
         }
         self.websocket: websockets.WebSocketClientProtocol = None
 
@@ -70,8 +70,6 @@ class BinanceUsForwardTester:
         ]  # ask has negative price
         self.buy_orders[self.pair][Exchange.BINANCEUS] = OrderBook(buy_orders)
         self.sell_orders[self.pair][Exchange.BINANCEUS] = OrderBook(sell_orders)
-        print(f"{len(self.buy_orders[self.pair][Exchange.BINANCEUS])} bids")
-        print(f"{len(self.sell_orders[self.pair][Exchange.BINANCEUS])} asks")
 
     async def connect(self) -> None:
         uri = (
@@ -116,31 +114,44 @@ class BinanceUsForwardTester:
             pending_orders = self.pending_sell_orders
             matching_orders = self.buy_orders
 
+        now = datetime.datetime.now()
+
         for pair in pending_orders:
+            if pair.quote not in self.holdings:
+                self.holdings[pair.quote] = 0
+            if pair.base not in self.holdings:
+                self.holdings[pair.base] = 0
             for exchange in pending_orders[pair]:
                 for pending_order in pending_orders[pair][exchange]:
-                    volume = 0
-                    for matching_order in matching_orders[pair][exchange]:
-                        if pending_order.price >= -matching_order.price:
-                            volume += matching_order.volume
-                            if volume >= pending_order.volume:
-                                volume = pending_order.volume
-                                break
-                    # TODO: Verify that we have the holdings to make this possible
-                    if buy:
-                        self.holdings[pair.quote] -= volume
-                        self.holdings[pair.base] += volume
-                    else:
-                        self.holdings[pair.quote] += volume
-                        self.holdings[pair.base] -= volume
+                    if now - pending_order.placed_at > self.delay_time:
+                        volume = 0
+                        for matching_order in matching_orders[pair][exchange]:
+                            if pending_order.price >= -matching_order.price:
+                                volume += matching_order.volume
+                                if volume >= pending_order.volume:
+                                    volume = pending_order.volume
+                                    break
+                        # TODO: Verify that we have the holdings to make this possible
+                        if buy:
+                            self.holdings[pair.quote] -= volume
+                            self.holdings[pair.base] += volume
+                        else:
+                            self.holdings[pair.quote] += volume
+                            self.holdings[pair.base] -= volume
 
     async def handle_update(self) -> None:
-        # Update local order book with order book update
-        update = json.loads(await self.websocket.recv())
-        print("received update")
-        print(update)
-        print(f'{len(update["b"])} bids')
-        print(f'{len(update["a"])} asks')
+        try:
+            # Update local order book with order book update
+            update = json.loads(await self.websocket.recv())
+        except websockets.ConnectionClosed:
+            # If the websocket closes the connection,
+            # reinitialize the orderbook and reopen the connection
+            self.buy_orders[self.pair] = {}
+            self.sell_orders[self.pair] = {}
+            self.get_starting_order_book_depth()
+            await self.connect()
+            return
+
         if int(update["u"]) <= self.last_update_id:
             return
         self.update_orderbook(
@@ -150,12 +161,12 @@ class BinanceUsForwardTester:
             self.sell_orders[self.pair][Exchange.BINANCEUS], update["a"], False
         )
 
-        # Check if any pending orders would execute
+        # Execute appropriate pending orders
         # Assumes pending orders are sorted
+        self.execute_matching_pending_orders(True)
+        self.execute_matching_pending_orders(False)
 
         # Generate new orders from alpha based on updated state
-        print(f"{len(self.buy_orders[self.pair][Exchange.BINANCEUS])} bids")
-        print(f"{len(self.sell_orders[self.pair][Exchange.BINANCEUS])} asks")
         new_buy_orders, new_sell_orders = self.alpha.process_tick(
             self.buy_orders,
             self.sell_orders,
@@ -163,20 +174,47 @@ class BinanceUsForwardTester:
             self.pending_sell_orders,
             self.holdings,
         )
-        # This is only safe if we get updates at a maximum frequency of once per second.
+        now = datetime.datetime.now()
+        for pair in new_buy_orders:
+            for exchange in new_buy_orders[pair]:
+                for new_buy_order in new_buy_orders[pair][exchange]:
+                    new_buy_order.placed_at = now
+        for pair in new_sell_orders:
+            for exchange in new_sell_orders[pair]:
+                for new_sell_order in new_sell_orders[pair][exchange]:
+                    new_sell_order.placed_at = now
+
+        # Enforce that we do not exceed the rate limit for orders per second.
+        # Note: This is only safe if we get updates at a maximum frequency of once per second.
         # Future work could be done to properly handle rate limits in higher frequency conditions.
         # This means that alphas should submit their most "important" orders first.
-        if len(new_buy_orders[self.pair][Exchange.BINANCEUS]) > MAX_ORDERS_PER_SECOND:
+        if (
+            len(new_buy_orders.get(self.pair, {}).get(Exchange.BINANCEUS, []))
+            > MAX_ORDERS_PER_SECOND
+        ):
             new_buy_orders[self.pair][Exchange.BINANCEUS] = new_buy_orders[self.pair][
                 Exchange.BINANCEUS
             ][:MAX_ORDERS_PER_SECOND]
-        if len(new_sell_orders[self.pair][Exchange.BINANCEUS]) > MAX_ORDERS_PER_SECOND:
+        if (
+            len(new_sell_orders.get(self.pair, {}).get(Exchange.BINANCEUS, []))
+            > MAX_ORDERS_PER_SECOND
+        ):
             new_sell_orders[self.pair][Exchange.BINANCEUS] = new_sell_orders[self.pair][
                 Exchange.BINANCEUS
             ][:MAX_ORDERS_PER_SECOND]
-        self.pending_buy_orders += new_buy_orders
-        self.pending_sell_orders += new_sell_orders
+        self.pending_buy_orders[self.pair][Exchange.BINANCEUS] += new_buy_orders.get(
+            self.pair, {}
+        ).get(Exchange.BINANCEUS, [])
+        self.pending_sell_orders[self.pair][Exchange.BINANCEUS] += new_sell_orders.get(
+            self.pair, {}
+        ).get(Exchange.BINANCEUS, [])
         self.sort_pending_orders()
 
     def is_complete(self) -> bool:
         return datetime.datetime.now() >= self.end_time
+
+    def backtest(self) -> None:
+        self.get_starting_order_book_depth()
+        self.connect()
+        while not self.is_complete():
+            self.handle_update()

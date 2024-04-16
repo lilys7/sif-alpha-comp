@@ -1,3 +1,4 @@
+import datetime
 from dataclasses import dataclass
 from enum import Enum
 
@@ -7,7 +8,7 @@ class Exchange(Enum):
 
 
 class Currency(Enum):
-    USD = 1
+    USDT = 1
     BTC = 2
     ETH = 3
     DOGE = 4
@@ -34,9 +35,10 @@ class Order:
         self.prev: Order = None
 
 
-@dataclass
 class PendingOrder:
     """User-submitted order. Only has price and volume. Not part of a linked list."""
 
-    price: float
-    volume: float
+    def __init__(self, price: float, volume: float):
+        self.price: float = price
+        self.volume: float = volume
+        self.placed_at: datetime.datetime = None

@@ -14,7 +14,7 @@ class OrderBook(Iterable):
         starting_orders.sort(key=lambda o: o.price, reverse=True)
         for order in starting_orders:
             self.insert(order)
-        self.curr = self.head  # For iterating
+        self.curr = None  # For iterating
 
     def __len__(self):
         return len(self.prices)
@@ -24,6 +24,8 @@ class OrderBook(Iterable):
         return self
 
     def __next__(self):
+        if self.curr is None:
+            self.curr = self.head.next
         if self.curr == self.head:
             raise StopIteration
         item = self.curr
@@ -35,7 +37,7 @@ class OrderBook(Iterable):
             self.delete(order.price)
         elif order.price in self.prices:
             # Update volume of existing price level
-            self.update(order.price, self.prices[order.price].volume + order.volume)
+            self.update(order.price, order.volume)
         else:
             # doubly-linked list insert ordered by price
             curr = self.head.next
