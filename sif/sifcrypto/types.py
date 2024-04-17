@@ -31,6 +31,7 @@ class Order:
     def __init__(self, price: float, volume: float):
         self.price: float = price
         self.volume: float = volume
+        self.matchable_volume: float = volume
         self.next: Order = None
         self.prev: Order = None
 

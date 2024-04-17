@@ -59,7 +59,10 @@ class OrderBook(Iterable):
         if volume == 0:
             self.delete(price)
         else:
-            self.prices[price].volume = volume
+            order = self.prices[price]
+            volume_diff = volume - order.volume
+            order.matchable_volume = max(0, order.matchable_volume + volume_diff)
+            order.volume = volume
 
     def get_best(self) -> Order:
         return self.head.next

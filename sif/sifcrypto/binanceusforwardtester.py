@@ -122,22 +122,40 @@ class BinanceUsForwardTester:
             if pair.base not in self.holdings:
                 self.holdings[pair.base] = 0
             for exchange in pending_orders[pair]:
-                for pending_order in pending_orders[pair][exchange]:
+                completed_orders = []
+                quote_holdings_diff = 0
+                for i, pending_order in enumerate(pending_orders[pair][exchange]):
                     if now - pending_order.placed_at > self.delay_time:
-                        volume = 0
+                        remaining_volume = pending_order.volume
                         for matching_order in matching_orders[pair][exchange]:
                             if pending_order.price >= -matching_order.price:
-                                volume += matching_order.volume
-                                if volume >= pending_order.volume:
-                                    volume = pending_order.volume
+                                quote_holdings_diff += abs(matching_order.price) * min(
+                                    matching_order.matchable_volume, remaining_volume
+                                )
+                                # Take the price of the matching order for a conservative estimate on performance
+                                if matching_order.matchable_volume <= remaining_volume:
+                                    matching_order.matchable_volume = (
+                                        0  # TODO: Remove from order book
+                                    )
+                                    remaining_volume -= matching_order.matchable_volume
+                                else:
+                                    matching_order.matchable_volume -= remaining_volume
+                                    remaining_volume = 0
                                     break
-                        # TODO: Verify that we have the holdings to make this possible
-                        if buy:
-                            self.holdings[pair.quote] -= volume
-                            self.holdings[pair.base] += volume
+                        if remaining_volume > 0:
+                            pending_order.volume = remaining_volume
                         else:
-                            self.holdings[pair.quote] += volume
-                            self.holdings[pair.base] -= volume
+                            completed_orders.append(i)
+                        # TODO: Verify that we have the holdings to make this possible
+                        matched_volume = pending_order.volume - remaining_volume
+                        if buy:
+                            self.holdings[pair.base] += matched_volume
+                            self.holdings[pair.quote] -= quote_holdings_diff
+                        else:
+                            self.holdings[pair.base] -= matched_volume
+                            self.holdings[pair.quote] += quote_holdings_diff
+                for completed_order in completed_orders[::-1]:
+                    pending_orders[pair][exchange].pop(completed_order)
 
     async def handle_update(self) -> None:
         try:
