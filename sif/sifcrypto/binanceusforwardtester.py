@@ -134,9 +134,7 @@ class BinanceUsForwardTester:
                                 )
                                 # Take the price of the matching order for a conservative estimate on performance
                                 if matching_order.matchable_volume <= remaining_volume:
-                                    matching_order.matchable_volume = (
-                                        0  # TODO: Remove from order book
-                                    )
+                                    matching_order.matchable_volume = 0
                                     remaining_volume -= matching_order.matchable_volume
                                 else:
                                     matching_order.matchable_volume -= remaining_volume
