@@ -103,10 +103,7 @@ class BinanceUsForwardTester:
                 )
 
     def execute_matching_pending_orders(self, buy: bool) -> None:
-        """Computes what pending orders could execute and updates holdings accordingly.
-        TODO: The same order could be used to match multiple times, even across multiple timeframes.
-        Should we keep an additional field to track the remaining available volume for us to match with?
-        """
+        """Computes what pending orders could execute and updates holdings accordingly."""
         if buy:
             pending_orders = self.pending_buy_orders
             matching_orders = self.sell_orders
