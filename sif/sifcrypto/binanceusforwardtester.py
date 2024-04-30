@@ -128,17 +128,23 @@ class BinanceUsForwardTester:
                     if now - pending_order.placed_at > self.delay_time:
                         remaining_volume = pending_order.volume
                         for matching_order in matching_orders[pair][exchange]:
-                            if pending_order.price >= -matching_order.price:
-                                quote_holdings_diff += abs(matching_order.price) * min(
+                            if (
+                                pending_order.price >= -matching_order.price
+                                and matching_order.matchable_volume > 0
+                            ):
+                                traded_volume = min(
                                     matching_order.matchable_volume, remaining_volume
                                 )
+                                quote_holdings_diff += (
+                                    abs(matching_order.price) * traded_volume
+                                )
                                 # Take the price of the matching order for a conservative estimate on performance
-                                if matching_order.matchable_volume <= remaining_volume:
-                                    matching_order.matchable_volume = 0
-                                    remaining_volume -= matching_order.matchable_volume
-                                else:
-                                    matching_order.matchable_volume -= remaining_volume
-                                    remaining_volume = 0
+                                matching_order.matchable_volume -= traded_volume
+                                remaining_volume -= traded_volume
+                                matching_order.matchable_volume = max(
+                                    matching_order.matchable_volume, 0
+                                )
+                                if remaining_volume == 0:
                                     break
                         if remaining_volume > 0:
                             pending_order.volume = remaining_volume
@@ -229,8 +235,8 @@ class BinanceUsForwardTester:
     def is_complete(self) -> bool:
         return datetime.datetime.now() >= self.end_time
 
-    def backtest(self) -> None:
+    async def forward_test(self) -> None:
         self.get_starting_order_book_depth()
-        self.connect()
+        await self.connect()
         while not self.is_complete():
-            self.handle_update()
+            await self.handle_update()
