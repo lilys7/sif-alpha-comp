@@ -35,7 +35,7 @@ strategy to production (live trading).
    * Check "Add Path to Environment Variables" when installing
    * Ensure it is installed correctly with ``which python`` or ``where python`` which should print the path to your installation directory
    * Double check version is also correction with ``python -V``
-2. Clone package to your local system: ``git clone https://gitlab.com/sif_quant_team/sif_project.git``
+2. Clone package to your local system: ``git clone git@github.com:sif-quant-team/sif.git``
 3. Run `make install-develop` for a development environment or just `make install` for a base environment
    * If using windows, or `make` fails, set up the environment using the following instructions:
      * Install poetry: ``pip install poetry`` or follow instructions [here](https://python-poetry.org/docs/#installation)
