@@ -28,28 +28,90 @@ strategy to production (live trading).
 
 ## Installation
 
-0. If possible, avoid using Windows for development. Linux, MacOS, or Windows Subsystem for Linux are all much more stable than standard Windows
-   * Windows has made it very easy to use Ubuntu through windows through the [Microsoft store](https://www.microsoft.com/en-us/p/ubuntu/9nblggh4msv6?activetab=pivot:overviewtab)
-   * If Windows is your only option, it should still work fine, but may cause additional issues to resolve when installing 
-1. Install python >= 3.8 from https://www.python.org/downloads/
-   * Check "Add Path to Environment Variables" when installing
-   * Ensure it is installed correctly with ``which python`` or ``where python`` which should print the path to your installation directory
-   * Double check version is also correction with ``python -V``
-2. Clone package to your local system: ``git clone git@github.com:sif-quant-team/sif.git``
-3. Run `make install-develop` for a development environment or just `make install` for a base environment
-   * If using windows, or `make` fails, set up the environment using the following instructions:
-     * Install poetry: ``pip install poetry`` or follow instructions [here](https://python-poetry.org/docs/#installation)
-        * If `python2.x` is installed elsewhere on your system you may have to use `pip3` 
-     * Change directory to repository folder: ``cd sif_project``
-     * Run `poetry install` for the development environment or `poetry install --no-dev` for the base environment
-        * This step may take a while to resolve (use `-vvv` flag to debug if you think it stopped)
-     * Run `poetry run pre-commit install` if you are creating a development environment
+### Prerequisites
+
+* **Python 3.8 - 3.11** (Python 3.10 or 3.11 recommended for best compatibility)
+* **Operating System**: Linux, macOS, or Windows Subsystem for Linux (WSL) recommended
+  * Windows native is supported but may require additional setup
+  * For Windows users: [Install Ubuntu via Microsoft Store](https://www.microsoft.com/en-us/p/ubuntu/9nblggh4msv6?activetab=pivot:overviewtab)
+
+### Quick Start
+
+1. **Install Python** (if not already installed)
+   ```bash
+   # Verify Python version (should be 3.8-3.11)
+   python --version
+   ```
+   * Download from https://www.python.org/downloads/ if needed
+   * On macOS/Linux, consider using `conda` or `pyenv` for version management
+
+2. **Clone the repository**
+   ```bash
+   git clone git@github.com:sif-quant-team/sif.git
+   cd sif
+   ```
+
+3. **Install the package**
+   ```bash
+   # For development (includes testing, documentation, and Jupyter tools)
+   make install-develop
+
+   # OR for production (minimal dependencies)
+   make install
+   ```
+
+### Alternative Installation (without make)
+
+If you're on Windows or `make` is not available:
+
+```bash
+# Development installation
+pip install -r requirements-dev.txt
+pip install -e .
+pre-commit install
+
+# OR production installation
+pip install -r requirements.txt
+pip install -e .
+```
+
+### Recommended: Use a Virtual Environment
+
+Using `conda` (recommended for data science):
+```bash
+conda create -n sif python=3.11 -y
+conda activate sif
+cd sif
+make install-develop
+```
+
+Using `venv`:
+```bash
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements-dev.txt
+pip install -e .
+```
+
+### Verify Installation
+
+Test that everything is working:
+```bash
+python -c "import sif; import pandas; import numpy; print('✓ SIF installed successfully!')"
+```
 
 ### Common Issues
-If you're installing on Windows, make sure that you have Microsoft VS Build Tools 14.00 or above. This can be easily installed from Microsoft's website, and it required a restart after installation. After the install if you're still having issues with `bottleneck`, run `poetry run pip install bottleneck`.
 
-If you run into any errors or are confused along the way, please contact another member for assistance. There are 
-multiple small issues that may come up, but we have found easy solutions to the most common ones.
+**Issue**: `bottleneck` installation fails on older Python versions
+* **Solution**: Use Python 3.10 or 3.11, which have pre-built wheels for all dependencies
+
+**Issue**: Installation works but imports fail
+* **Solution**: Make sure you've activated your virtual environment before running code
+
+**Issue**: Pre-commit hooks fail
+* **Solution**: Run `isort sif/` and `flake8 sif/` to check for style issues
+
+If you encounter any errors, please open an issue on GitHub or contact a team member for assistance.
 
 ## Background
 
