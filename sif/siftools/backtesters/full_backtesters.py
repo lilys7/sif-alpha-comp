@@ -103,7 +103,8 @@ class FullBacktester(AbstractBacktester, ABC):
         Returns:
             0 on success, throws error otherwise
         """
-        np.save(file_path, (self.settings, self.trading_days, self.data, self.universes))
+        payload = np.array([self.settings, self.trading_days, self.data, self.universes], dtype=object)
+        np.save(file_path, payload, allow_pickle=True)
         return 0
 
     @abstractmethod

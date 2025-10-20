@@ -427,7 +427,7 @@ def get_fundamental_filled(
     initial_missing_data = np.full(
         (initial_data.shape[0], len(initial_missing)), np.nan)
     initial_missing_df = pd.DataFrame(
-        initial_missing_data, columns=initial_missing, index=initial_data.index)
+        initial_missing_data, columns=list(initial_missing), index=initial_data.index)
 
     # Construct full initial dataframe with NaNs from the missing tickers
     full_initial = pd.concat([initial_data, initial_missing_df], axis=1)
@@ -443,7 +443,7 @@ def get_fundamental_filled(
             attr_missing_data = np.full(
                 (fund_data[attr].shape[0], len(attr_missing)), np.nan)
             attr_missing_df = pd.DataFrame(
-                attr_missing_data, columns=attr_missing, index=fund_data[attr].index)
+                attr_missing_data, columns=list(attr_missing), index=fund_data[attr].index)
             fund_data[attr] = pd.concat(
                 [fund_data[attr], attr_missing_df], axis=1)
             fund_data[attr] = fund_data[attr].reindex(
