@@ -1,0 +1,17 @@
+# Install main dependencies first
+-r requirements.txt
+
+# Development tools
+pre-commit>=2.15.0
+pytest>=6.2.5
+pytest-mock>=3.6.1
+isort>=5.9.3
+
+# Documentation
+Sphinx>=3.5.4
+pydata-sphinx-theme>=0.6.3
+
+# Jupyter
+jupyterlab>=3.0.0
+notebook>=6.4.5
+ipykernel>=6.21.3

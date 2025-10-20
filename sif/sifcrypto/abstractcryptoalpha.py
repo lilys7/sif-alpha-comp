@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import Dict, List, Tuple
+
 from sif.sifcrypto.orderbook import OrderBook
 from sif.sifcrypto.types import Currency, Exchange, Pair, PendingOrder
 

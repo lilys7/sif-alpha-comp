@@ -83,5 +83,5 @@ def test_server_backtest_success(mocker, start_date, end_date):
     assert holdings_df.shape == (2, 2)
 
     # assert dates sure were converted
-    assert type(returns_df.index) == pd.core.indexes.datetimes.DatetimeIndex
-    assert type(holdings_df.index) == pd.core.indexes.datetimes.DatetimeIndex
+    assert isinstance(returns_df.index, pd.core.indexes.datetimes.DatetimeIndex)
+    assert isinstance(holdings_df.index, pd.core.indexes.datetimes.DatetimeIndex)

@@ -1,10 +1,14 @@
 from collections.abc import Iterable
 from typing import Dict, List
+
 from sif.sifcrypto.types import Order
 
 
 class OrderBook(Iterable):
-    """Order book to store either buy or sell orders. Buy orders will have positive price, and sell orders will have negative price."""
+    """Order book to store either buy or sell orders.
+
+    Buy orders will have positive price, and sell orders will have negative price.
+    """
 
     def __init__(self, starting_orders: List[Order]) -> None:
         self.head: Order = Order(None, None)

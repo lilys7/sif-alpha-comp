@@ -595,7 +595,7 @@ def tune_search(
         alpha_mod: AlphaGen,
         backtester: fb.FullMultipleBacktester,
         scorer: Union[str, Callable, Dict[Union[str, Callable], float]],
-        space: Dict[str, tune.sample.Sampler],
+        space: Dict[str, Any],  # Ray Tune sampler space
         n_trials: int,
         algo: str = 'random',
         maximize: bool = True,

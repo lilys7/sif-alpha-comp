@@ -1,12 +1,13 @@
 import datetime
 import json
+from typing import Any, Dict, List
+
 import requests
 import websockets
-from typing import Any, Dict, List
+
 from sif.sifcrypto.abstractcryptoalpha import AbstractCryptoAlpha
 from sif.sifcrypto.orderbook import OrderBook
-from sif.sifcrypto.types import Currency, Exchange, Pair, Order, PendingOrder
-
+from sif.sifcrypto.types import Currency, Exchange, Order, Pair, PendingOrder
 
 MAX_ORDERS_PER_SECOND = 10  # Rate limit: See rate_limits.json
 ROUNDING_PLACES = 4
