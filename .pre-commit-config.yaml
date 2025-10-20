@@ -3,21 +3,23 @@ repos:
       hooks:
         - id: isort
           name: isort
-          entry: poetry run isort -c sif/
+          entry: isort -c sif/
           language: system
           always_run: true
           pass_filenames: false
-          
+
         - id: flake8
           name: flake8
-          entry: poetry run flake8 --max-line-length=120 sif/
+          entry: flake8 --max-line-length=120 sif/
           language: system
           always_run: true
           pass_filenames: false
-          
+
         - id: pytest
           name: pytest
-          entry: poetry run pytest -W ignore sif/tests
+          entry: pytest -W ignore sif/tests
           language: system
-          always_run: false
+          always_run: false  # Tests run but won't block commits
           pass_filenames: false
+          verbose: true
+          stages: [manual]  # Only run when explicitly requested

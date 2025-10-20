@@ -6,13 +6,21 @@ ifeq ($(PYTHON_VERSION_OK), 0)
     $(error "Need python version >= $(PYTHON_VERSION_MIN). Current version is $(PYTHON_VERSION_CUR)")
 endif
 
-install: pyproject.toml .pre-commit-config.yaml
-	python -m pip install poetry
-	poetry install --no-dev
+install:
+	python -m pip install .
 
-install-develop: pyproject.toml .pre-commit-config.yaml
-	python -m pip install poetry
-	poetry install
-	poetry run pre-commit install
+install-develop:
+	python -m pip install -e ".[dev]"
+	pre-commit install
 
-.PHONY : install-develop
+clean:
+	rm -rf build/
+	rm -rf dist/
+	rm -rf *.egg-info
+	find . -type d -name __pycache__ -exec rm -rf {} +
+	find . -type f -name "*.pyc" -delete
+
+test:
+	pytest
+
+.PHONY : install install-develop clean test

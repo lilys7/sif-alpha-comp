@@ -1,30 +1,30 @@
-from fredapi import Fred
-import pandas as pd
-import numpy as np
 import os
-from typing import Optional
+
+import pandas as pd
+from fredapi import Fred
+
 
 class MacroUtils:
-    
+
     def __init__(self):
         """
         Uses given or default API key to create connection to the Fred API.
         If the API key ever expires, go to https://fred.stlouisfed.org/docs/api/api_key.html
         and request new API key. You will need to create an account but it
         should not be too difficult.
-        
+
         Instance Variables:
-            - fred: 
+            - fred:
                 Any API calls are through this variable.
             - freq_dict:
                 Stores the frequency aliases in pandas for easy cleaning
                 and manipulation of data. Not all indicators on the FRED
                 are collected on the same frequency.
         """
-        
+
         # API connection
-        self.fred = Fred(api_key = os.environ["FREDAPIKEY"])
-        
+        self.fred = Fred(api_key=os.environ["FREDAPIKEY"])
+
         # dictionary to translate frequency inferences from pandas
         self.freq_dict = {
             'B': 'business day frequency',
@@ -62,7 +62,6 @@ class MacroUtils:
             'N': 'nanoseconds'
         }
 
-
     def get_indicator_data(self, indicator: tuple):
         """Creates simple dataframe with the indicator requested.
 
@@ -73,7 +72,7 @@ class MacroUtils:
             indicator: tuplle where first element = indicator id (found on Fred website)
                        and second element = the name you want to give the indicator in the
                        returned dataframe.
-                        
+
                         ex.
                         indicator = ('CPIAUCSL', 'cpi')
 
@@ -81,21 +80,21 @@ class MacroUtils:
             A tuple pair with the dataframe at index 0 and the dataframe
             of the frequency of data collection of each indicator that was requested
             at index 1.
-            
+
             The frequency table is based on a pandas inference function. If there
             are any discrepencies, check the indicator in question on Fred website
             as the frequency of data collection is also detailed there.
         """
-        
+
         # API request for specified indicator
         try:
             indicator_series = self.fred.get_series_latest_release(indicator[0])
         except ValueError:
             raise Exception("Indicator, {}, does not exist".format(indicator[0]))
-        
+
         # series to dataframe
-        data = indicator_series.to_frame(name = indicator[1])
-                
+        data = indicator_series.to_frame(name=indicator[1])
+
         # infering frequency of specified indicator
         freq_inf = pd.infer_freq(data.index).split("-")
 
@@ -103,18 +102,17 @@ class MacroUtils:
         freq = (
             freq_inf,
             (
-                self.freq_dict[freq_inf[0]] 
-                if len(freq_inf) == 1 
+                self.freq_dict[freq_inf[0]]
+                if len(freq_inf) == 1
                 else "{} starting {}".format(self.freq_dict[freq_inf[0]], freq_inf[1])
             )
         )
-                                                                                
+
         return (data, (indicator[1], freq))
 
-    
     def get_multiple_indicators_data(self, indicators: dict):
-        """Creates clean dataframe with all of the indicators at the 
-           requested frequency (default is daily). 
+        """Creates clean dataframe with all of the indicators at the
+           requested frequency (default is daily).
 
         The indicators that are available are detailed on the Fred website:
         https://fred.stlouisfed.org/
@@ -123,11 +121,11 @@ class MacroUtils:
             indicators: dictionary where key = indicator id (found on Fred website)
                         and value = the name you want to give the indicator in the
                         returned dataframe.
-                        
+
                         ex.
                         indicators = {
-                            'CPIAUCSL': 'cpi', 
-                            'REAINTRATREARAT10Y': 'real_interest_rate', 
+                            'CPIAUCSL': 'cpi',
+                            'REAINTRATREARAT10Y': 'real_interest_rate',
                             'UNRATE': 'unemployment_rate',
                             'GDP': 'nominal_gdp',
                             'GNPCA': 'real_gdp'
@@ -140,11 +138,11 @@ class MacroUtils:
             A tuple pair with the combined dataframe at index 0 and the dataframe
             of the frequency of data collection of each indicator that was requested
             at index 1.
-            
+
             The combined dataframe fills missing values with np.na because not all
-            indicators on the Fred website have the same range and frequency of 
+            indicators on the Fred website have the same range and frequency of
             observations.
-            
+
             The frequency table is based on a pandas inference function. If there
             are any discrepencies, check the indicator in question on Fred website
             as the frequency of data collection is also detailed there.
@@ -158,7 +156,7 @@ class MacroUtils:
             r = "Frequency, {}, does not exist. ".format(frequency)
             r += "Check self.freq_dict for possible frequency aliases."
             raise Exception(r)
-        
+
         # stores resulting series from API request
         series_list = []
 
@@ -174,8 +172,7 @@ class MacroUtils:
             except ValueError:
                 raise Exception("Indicator, {}, does not exist".format(indicator))
 
-
-            # storing series in a list for concatenation later 
+            # storing series in a list for concatenation later
             series_list.append(indicator_series)
 
             # infering frequency of specified indicator
@@ -184,18 +181,18 @@ class MacroUtils:
             # storing frequency of indicator in dictionary
             freq_table["indicator"].append(indicators[indicator])
             freq_translation = (
-                indicator_freq_inf, 
+                indicator_freq_inf,
                 (
-                    self.freq_dict[indicator_freq_inf[0]] 
-                    if len(indicator_freq_inf) == 1 
-                    else "{} starting {}".format(self.freq_dict[indicator_freq_inf[0]], indicator_freq_inf[1]) 
+                    self.freq_dict[indicator_freq_inf[0]]
+                    if len(indicator_freq_inf) == 1
+                    else "{} starting {}".format(self.freq_dict[indicator_freq_inf[0]], indicator_freq_inf[1])
                 )
             )
             freq_table["freq"].append(freq_translation)
 
         # concatenating the various indicators into one df
         combined = pd.concat(series_list, axis=1)
-        
+
         # cleaning, aligning, and foward filling data based on the various data collection frequencies
         combined.columns = indicators.values()
         start = combined.index.min()
@@ -207,7 +204,6 @@ class MacroUtils:
         # frequency table to df
         freq_table = pd.DataFrame(freq_table)
 
-        # returns combined df with each requested indicator 
+        # returns combined df with each requested indicator
         # and freq table detailing frequency of data collection
         return (combined, freq_table)
-        
