@@ -29,7 +29,7 @@ Major price collapses are often preceded by measurable changes in market microst
 
 These changes reflect increasing information asymmetry — when informed traders act before the broader market adjusts.
 
-In the case of Silicon Valley Bank, liquidity stress and credit deterioration were observable before the final collapse in equity prices. This suggests that microstructure-based indicators may contain predictive information about short-term downside risk.
+The SVB Proof-of-Concept: In the case of Silicon Valley Bank, liquidity and credit stress were visible before the equity price collapsed. This research formalizes that predictive lead time into a systematic, testable Alpha Signal for downside protection and risk management.
 
 This research formalizes that intuition into a measurable and testable alpha signal.
 
