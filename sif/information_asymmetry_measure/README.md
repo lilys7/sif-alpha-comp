@@ -1,148 +1,190 @@
-# 📘 Information Asymmetry Measure (IAM) Project
-
-## 🧭 Overview
-
-The **Information Asymmetry Measure (IAM)** project aims to build a comprehensive, multi-level factor that captures how information flows in financial markets. IAM is constructed in two layers:
-
-1. **IAM-Lite** — built using daily OHLCV and fundamentals (from SIF data)
-2. **IAM-Pro** — built using microstructure features from WRDS TAQ (trades & quotes)
-
-The final deliverable is a unified IAM factor integrated with the SIF alpha engine for backtesting and research use.
+# Research Proposal  
+## Liquidity-Based Information Asymmetry Alpha
 
 ---
 
-## 🎯 Project Goals
+## 1. Purpose
 
-### **1. Build IAM-Lite (Daily Data)**
+The purpose of this project is to develop an explainable alpha signal that detects rising information asymmetry and liquidity stress before large negative price events.
 
-Compute a daily and monthly information-asymmetry factor using:
+Using Silicon Valley Bank (SVB) as an initial case study, this research aims to:
 
-- Amihud illiquidity  
-- High–low spread proxy  
-- Dollar volume / turnover  
-- Return volatility  
+- Identify microstructure indicators that precede sharp drawdowns  
+- Construct a systematic liquidity stress index  
+- Evaluate its predictive power for short-term downside risk  
+- Extend the signal into a cross-sectional tradable factor  
 
-IAM-Lite uses only **Sharadar/SIF daily data** and works entirely within the existing SIF infrastructure.
-
----
-
-### **2. Build IAM-Pro (Microstructure Data)**
-
-Using WRDS TAQ intraday data, compute microstructure-level features:
-
-- Kyle’s Lambda  
-- Effective and realized bid–ask spread  
-- Order imbalance  
-- Signed order flow  
-- Microstructure volatility  
-- Depth, imbalance, and trade-to-trade metrics  
-
-IAM-Pro represents true microstructure information asymmetry.
+The ultimate goal is to develop a systematic early-warning signal that contributes to alpha generation and portfolio risk management.
 
 ---
 
-### **3. Integrate & Backtest IAM**
+## 2. Background / Motivation
 
-Once both layers are ready, combine them into a unified IAM factor and evaluate it using the SIF backtest framework:
+Major price collapses are often preceded by measurable changes in market microstructure. Before a sharp decline, markets may exhibit:
 
-- Construct long–short portfolios  
-- Compute IC, IR, and t-stats  
-- Run bucket tests  
-- Perform factor regressions (e.g., Fama–MacBeth)  
-- Produce a full research report  
+- Widening bid-ask spreads  
+- Increasing price impact (illiquidity)  
+- Abnormal trading volume  
+- Rising credit spreads  
 
----
+These changes reflect increasing information asymmetry — when informed traders act before the broader market adjusts.
 
-## 👥 Team Structure (3 Teams)
+In the case of Silicon Valley Bank, liquidity stress and credit deterioration were observable before the final collapse in equity prices. This suggests that microstructure-based indicators may contain predictive information about short-term downside risk.
 
-### **Team 1 — Microstructure / WRDS TAQ (IAM-Pro)**
-
-**Goal:** Build IAM-Pro using WRDS TAQ trades & quotes.
-
-**Responsibilities:**
-
-- WRDS TAQ data extraction and cleaning  
-- Compute:  
-  - Kyle’s Lambda  
-  - Effective / realized spreads  
-  - Order imbalance  
-  - Signed order flow  
-  - Microstructure illiquidity  
-  - Quote-based and trade-based volatility  
-- Deliver `IAM_Pro_Microstructure.parquet`  
+This research formalizes that intuition into a measurable and testable alpha signal.
 
 ---
 
-### **Team 2 — IAM-Lite (Daily SIF Data)**
+## 3. Detailed Description
 
-**Goal:** Build IAM-Lite using daily OHLCV and fundamentals.
+### 3.1 Research Questions
 
-**Responsibilities:**
-
-- Implement IAM-Lite components (Amihud, HL-spread, turnover, volatility)  
-- Cross-sectional z-scoring  
-- Monthly aggregation  
-- Produce IAM-Lite factor panel  
-- Run initial backtests using SIF backtesters  
-
-**Deliverable:**  
-`IAM_Lite.parquet`
+1. Do liquidity metrics predict short-term negative returns?  
+2. Does credit stress lead equity drawdowns?  
+3. Can these signals be combined into a systematic alpha factor?  
 
 ---
 
-### **Team 3 — Integration & Backtesting Team**
+### 3.2 Data & Features
 
-**Goal:** Combine IAM-Lite + IAM-Pro and run full alpha research.
+We use daily equity and liquidity data, including:
 
-**Responsibilities:**
-
-- Merge daily and microstructure panels  
-- Handle missing data, normalization, and alignment  
-- Build unified IAM  
-- Run portfolio-level backtests  
-- Bucket tests  
-- Factor regressions  
-- Generate research report  
-
-**Deliverables:**  
-- `IAM_Final.parquet`  
-- `IAM_Backtest_Report.pdf`
+#### Price & Returns
+- `price` – Daily closing price  
+- `ret` – Daily return  
 
 ---
 
-## 📂 Repository Structure
+#### Trading Activity
+- `vol_shares` – Total shares traded  
+- `dollar_vol` – Dollar volume (price × volume)  
+- `vol20` – 20-day average volume baseline  
+- `abn_volume` – Abnormal volume relative to recent history  
 
-information_asymmetry_measure/
-│
-├── data.py # Daily SIF data loader (IAM-Lite)
-├── components.py # IAM-Lite feature calculations
-├── pipeline.py # IAM-Lite monthly factor builder
-├── microstructure/ # (Team 1) WRDS TAQ processing + IAM-Pro features
-├── integration/ # (Team 3) Merge IAM-Lite + IAM-Pro
-├── backtests/ # (Team 3) IAM alpha backtesting
-├── plots/ # Visualizations
-├── debug_iam_data.py # Quick test script for SIF data access
-└── README.md # This file
-
-yaml
-Copy code
+Abnormal volume may indicate informed trading or stress-driven repositioning.
 
 ---
 
-## 🏁 Final Deliverables
+#### Liquidity Measures
+- `qspread` – Bid-ask spread in dollars  
+- `qspread_pct` – Spread as a percentage of price  
 
-- `IAM_Lite.parquet` — Daily/monthly IAM-Lite factor  
-- `IAM_Pro_Microstructure.parquet` — Intraday microstructure panel  
-- `IAM_Final.parquet` — Unified IAM factor  
-- `IAM_Backtest_Report.pdf` — Full backtest & research report  
-- Clean, modular code suitable for future SIF quant teams  
+Wider spreads indicate higher trading costs and increased uncertainty.
+
+- `amihud` – Amihud illiquidity measure (|return| / dollar volume)  
+- `amihud20` – 20-day rolling average of Amihud  
+
+Higher values imply greater price impact and reduced liquidity.
 
 ---
 
-## 🚀 Next Steps
+#### Credit Risk
+- `cs_spread` – Credit spread proxy (e.g., CDS spread or bond yield spread over Treasuries)  
+  Measures perceived default or funding risk.
 
-- Implement IAM-Lite core components and pipeline  
-- Build WRDS TAQ microstructure ingestion pipeline  
-- Develop unified IAM integration  
-- Run SIF backtests and produce factor analytics  
+- `cs_spread20` – 20-day rolling average of credit spread  
+
+Rising credit spreads indicate deteriorating financial health.
+
+---
+
+#### Distress Labels
+- `DLSTCD` – Delisting code  
+- `DLPRC` – Delisting price  
+- `DLRET` – Delisting return  
+
+Used to label extreme distress events but not as predictive features.
+
+---
+
+### 3.3 Signal Construction
+
+We construct three interpretable components:
+
+#### 1. Liquidity Stress Score (LSS)
+
+```
+LSS = z(qspread_pct) + z(amihud)
+```
+
+Captures market maker withdrawal and fragile liquidity.
+
+---
+
+#### 2. Informed Flow Score (IFS)
+
+```
+IFS = z(abn_volume) + z(qspread_pct)
+```
+
+Captures abnormal trading occurring during widening spreads.
+
+---
+
+#### 3. Credit Divergence Score (CDS)
+
+```
+CDS = z(cs_spread) − z(|recent equity return|)
+```
+
+Captures credit stress not yet reflected in equity price.
+
+---
+
+#### Composite Signal
+
+```
+IAI = LSS + IFS + CDS
+```
+
+High IAI values indicate fragile market conditions and elevated downside risk.
+
+---
+
+### 3.4 Validation Strategy
+
+We test whether high signal values predict:
+
+- Lower next-day returns  
+- Lower 5-day and 10-day returns  
+- Higher probability of large drawdowns  
+
+Statistical methods include:
+
+- Conditional return analysis  
+- Decile sorting  
+- Logistic regression for crash prediction  
+- ROC/AUC evaluation  
+
+---
+
+## 4. Deliverables
+
+### Mid-Semester Deliverables
+
+- Cleaned and documented SVB dataset  
+- Feature engineering notebook  
+- Exploratory Data Analysis notebook  
+- Construction of LSS, IFS, CDS, and IAI  
+- Statistical validation results  
+- 3–5 page written interim report  
+- Mid-semester presentation slides  
+
+**Goal:** Demonstrate whether liquidity stress predicts downside risk in SVB.
+
+---
+
+### End-of-Semester Deliverables
+
+- Cross-sectional extension to financial sector  
+- Portfolio construction framework (long/short deciles)  
+- Backtest results (Sharpe ratio, drawdown, turnover)  
+- Risk attribution vs standard factors  
+- Robustness and out-of-sample tests  
+- Final research paper (8–12 pages)  
+- Final presentation deck  
+
+**Goal:** Deliver a fully evaluated systematic alpha factor.
+
+---
 
