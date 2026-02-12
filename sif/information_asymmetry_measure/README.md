@@ -181,7 +181,7 @@ Statistical methods include:
 - Backtest results (Sharpe ratio, drawdown, turnover)  
 - Risk attribution vs standard factors  
 - Robustness and out-of-sample tests  
-- Final research paper (8–12 pages)  
+- Final research maybe a submission to the semi-retired SIF blog??
 - Final presentation deck  
 
 **Goal:** Deliver a fully evaluated systematic alpha factor.
