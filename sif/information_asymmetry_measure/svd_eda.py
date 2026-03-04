@@ -1,4 +1,4 @@
-# compile 'python3 svd_eda.py'
+# compile 'python svd_eda.py'
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
