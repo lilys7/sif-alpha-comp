@@ -75,7 +75,7 @@ def update_table(table_name_key, start_date, all_table_info=table_info, sharadar
             write_log("Updated Data Shape: " + str(updated_data.shape), 2, 6)
             sql = create_upsert_template(
                 database_table_name, columns, prime_key)
-            updated_data = updated_data.replace({pd.np.nan: None})
+            updated_data = updated_data.replace({float('nan'): None})
 
             mycursor = cnx.cursor()
             counter_exist = 0

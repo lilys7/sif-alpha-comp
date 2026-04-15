@@ -160,7 +160,10 @@ def update_fundamental_clean_day(last_update: date):
     ticker_query = "SELECT DISTINCT ticker FROM fundamental_raw" \
                    " WHERE dimension='ARQ' AND" \
                    f" lastupdated > '{last_update.strftime('%m/%d/%Y')}'"
-    cols, response = su.execute_query(ticker_query)
+    ticker_result = su.execute_query(ticker_query)
+    if ticker_result is None:
+        return
+    cols, response = ticker_result
     tickers = [a[0] for a in response]
 
     # Find the past four reporting periods
