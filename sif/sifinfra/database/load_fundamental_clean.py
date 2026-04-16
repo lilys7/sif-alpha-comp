@@ -170,7 +170,7 @@ def update_fundamental_clean_day(last_update: date):
     date_query = "SELECT DISTINCT calendardate FROM fundamental_raw" \
                  " ORDER BY calendardate DESC LIMIT 4 "
     cols, response = su.execute_query(date_query)
-    four_periods_ago = response[-1]
+    four_periods_ago = response[-1][0]
     # Load data for the past four periods to compute average factors.
     tickers_or = "ticker='" + "' OR ticker='".join(tickers) + "'"
     data_query = "SELECT * FROM fundamental_raw" \

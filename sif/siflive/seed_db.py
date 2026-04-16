@@ -9,8 +9,12 @@ Run from repo root:
 """
 
 import datetime
+import io
 import os
 import time
+import zipfile
+
+import requests
 
 # Must be set before importing sif.configs.db_config since CONNECTION_PARAMS
 # is evaluated at import time.
@@ -20,6 +24,7 @@ os.environ["SIFPORT"] = "5432"
 os.environ["SIFUSER"] = "live_trader"
 os.environ["SIFSECRET"] = "live_trader_pass"
 
+import pandas as pd
 import psycopg2
 import quandl
 
@@ -85,38 +90,48 @@ def upsert_dataframe(df, table_name_key):
 
 
 # ---------------------------------------------------------------------------
-# Step 1: Seed equity_raw (SEP) — pull year by year to manage memory
+# Step 1: Seed equity_raw (SEP) — bulk CSV export (API row limit too low)
 # ---------------------------------------------------------------------------
 
 def seed_sep():
     print("\n--- Seeding equity_raw (SEP) ---")
-    print(f"  Pulling {YEARS_OF_HISTORY} years in yearly chunks...")
+    print("  Downloading full SEP table via bulk CSV export...")
     t0 = time.time()
-    total_inserted = 0
 
-    # Pull year by year to avoid huge memory usage (SEP has millions of rows)
-    year_start = START_DATE
-    while year_start < END_DATE:
-        year_end = min(year_start + datetime.timedelta(days=365), END_DATE)
-        print(f"  Fetching {year_start} → {year_end}...", end=" ", flush=True)
-        try:
-            df = quandl.get_table(
-                'SHARADAR/SEP',
-                date={'gte': str(year_start), 'lte': str(year_end)},
-                paginate=True
-            )
-            print(f"{len(df):,} rows", end=" → ", flush=True)
-            if len(df) > 0:
-                inserted, updated, existed = upsert_dataframe(df, "sep")
-                print(f"inserted {inserted:,}, updated {updated:,}, existed {existed:,}")
-                total_inserted += inserted
-            else:
-                print("no data")
-        except Exception as e:
-            print(f"FAILED: {e}")
-        year_start = year_end + datetime.timedelta(days=1)
+    # Quandl's get_table() hits a row limit for SEP even with paginate=True.
+    # Use the bulk export endpoint instead which returns the full table as a zip.
+    url = f"https://www.quandl.com/api/v3/datatables/SHARADAR/SEP?qopts.export=true&api_key={sharadar_api_key}"
+    try:
+        print("  Requesting export... (this may take a minute)", flush=True)
+        resp = requests.get(url)
+        resp.raise_for_status()
 
-    print(f"  Done in {time.time() - t0:.1f}s  |  total inserted: {total_inserted:,}")
+        # Response is JSON with a link to the actual zip file
+        export_info = resp.json()
+        file_url = export_info["datatable_bulk_download"]["file"]["link"]
+        print("  Downloading zip...", end=" ", flush=True)
+        zip_resp = requests.get(file_url)
+        zip_resp.raise_for_status()
+
+        # Extract CSV from zip in memory
+        with zipfile.ZipFile(io.BytesIO(zip_resp.content)) as z:
+            csv_name = z.namelist()[0]
+            with z.open(csv_name) as f:
+                df = pd.read_csv(f)
+
+        print(f"{len(df):,} total rows", flush=True)
+
+        # Filter to our date range
+        df['date'] = pd.to_datetime(df['date']).dt.date
+        df = df[(df['date'] >= START_DATE) & (df['date'] <= END_DATE)]
+        print(f"  Filtered to {START_DATE} -> {END_DATE}: {len(df):,} rows", end=" -> ", flush=True)
+
+        inserted, updated, existed = upsert_dataframe(df, "sep")
+        print(f"inserted {inserted:,}, updated {updated:,}, existed {existed:,}")
+    except Exception as e:
+        print(f"FAILED: {e}")
+
+    print(f"  Done in {time.time() - t0:.1f}s")
 
 
 # ---------------------------------------------------------------------------
