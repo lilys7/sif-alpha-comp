@@ -101,35 +101,45 @@ def seed_sep():
     # Quandl's get_table() hits a row limit for SEP even with paginate=True.
     # Use the bulk export endpoint instead which returns the full table as a zip.
     url = f"https://www.quandl.com/api/v3/datatables/SHARADAR/SEP?qopts.export=true&api_key={sharadar_api_key}"
+    zip_path = "/tmp/sep_bulk.zip"
     try:
         print("  Requesting export... (this may take a minute)", flush=True)
         resp = requests.get(url)
         resp.raise_for_status()
 
-        # Response is JSON with a link to the actual zip file
         export_info = resp.json()
         file_url = export_info["datatable_bulk_download"]["file"]["link"]
-        print("  Downloading zip...", end=" ", flush=True)
-        zip_resp = requests.get(file_url)
-        zip_resp.raise_for_status()
 
-        # Extract CSV from zip in memory
-        with zipfile.ZipFile(io.BytesIO(zip_resp.content)) as z:
+        # Stream zip to disk to avoid OOM
+        print("  Downloading zip to disk...", flush=True)
+        with requests.get(file_url, stream=True) as r:
+            r.raise_for_status()
+            with open(zip_path, "wb") as f:
+                for chunk in r.iter_content(chunk_size=8 * 1024 * 1024):
+                    f.write(chunk)
+        print("  Download complete, processing in chunks...", flush=True)
+
+        total_inserted = total_updated = total_existed = 0
+        with zipfile.ZipFile(zip_path) as z:
             csv_name = z.namelist()[0]
             with z.open(csv_name) as f:
-                df = pd.read_csv(f)
+                for chunk in pd.read_csv(f, chunksize=50_000):
+                    chunk['date'] = pd.to_datetime(chunk['date']).dt.date
+                    chunk = chunk[(chunk['date'] >= START_DATE) & (chunk['date'] <= END_DATE)]
+                    if chunk.empty:
+                        continue
+                    ins, upd, ex = upsert_dataframe(chunk, "sep")
+                    total_inserted += ins
+                    total_updated += upd
+                    total_existed += ex
+                    print(f"    chunk: inserted {ins:,}, updated {upd:,}, existed {ex:,}", flush=True)
 
-        print(f"{len(df):,} total rows", flush=True)
-
-        # Filter to our date range
-        df['date'] = pd.to_datetime(df['date']).dt.date
-        df = df[(df['date'] >= START_DATE) & (df['date'] <= END_DATE)]
-        print(f"  Filtered to {START_DATE} -> {END_DATE}: {len(df):,} rows", end=" -> ", flush=True)
-
-        inserted, updated, existed = upsert_dataframe(df, "sep")
-        print(f"inserted {inserted:,}, updated {updated:,}, existed {existed:,}")
+        print(f"  Total -> inserted {total_inserted:,}, updated {total_updated:,}, existed {total_existed:,}")
     except Exception as e:
         print(f"FAILED: {e}")
+    finally:
+        if os.path.exists(zip_path):
+            os.remove(zip_path)
 
     print(f"  Done in {time.time() - t0:.1f}s")
 
