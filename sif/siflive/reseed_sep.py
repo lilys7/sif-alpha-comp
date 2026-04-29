@@ -5,7 +5,10 @@ Run from repo root:
 """
 
 import os
+import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 os.environ["SIFDB"] = "sif_live"
 os.environ["SIFHOST"] = "161.35.136.226"
