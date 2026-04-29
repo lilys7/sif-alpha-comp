@@ -126,6 +126,8 @@ def seed_sep():
                 for chunk in pd.read_csv(f, chunksize=50_000):
                     chunk['date'] = pd.to_datetime(chunk['date']).dt.date
                     chunk = chunk[(chunk['date'] >= START_DATE) & (chunk['date'] <= END_DATE)]
+                    if 'dividends' not in chunk.columns:
+                        chunk['dividends'] = 0.0
                     if chunk.empty:
                         continue
                     ins, upd, ex = upsert_dataframe(chunk, "sep")
