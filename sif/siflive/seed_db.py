@@ -120,11 +120,16 @@ def seed_sep():
         print("  Download complete, processing in chunks...", flush=True)
 
         total_inserted = total_updated = total_existed = 0
+        first_chunk = True
         with zipfile.ZipFile(zip_path) as z:
             csv_name = z.namelist()[0]
             with z.open(csv_name) as f:
                 for chunk in pd.read_csv(f, chunksize=50_000):
                     chunk['date'] = pd.to_datetime(chunk['date']).dt.date
+                    if first_chunk:
+                        print(f"  CSV date range in first chunk: {chunk['date'].min()} → {chunk['date'].max()}", flush=True)
+                        print(f"  Filter range: {START_DATE} → {END_DATE}", flush=True)
+                        first_chunk = False
                     chunk = chunk[(chunk['date'] >= START_DATE) & (chunk['date'] <= END_DATE)]
                     if 'dividends' not in chunk.columns:
                         chunk['dividends'] = 0.0
