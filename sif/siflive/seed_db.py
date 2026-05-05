@@ -128,13 +128,9 @@ def seed_sep():
                     chunk['date'] = pd.to_datetime(chunk['date']).dt.date
                     if first_chunk:
                         print(f"  CSV date range in first chunk: {chunk['date'].min()} → {chunk['date'].max()}", flush=True)
-                        print(f"  Filter range: {START_DATE} → {END_DATE}", flush=True)
                         first_chunk = False
-                    chunk = chunk[(chunk['date'] >= START_DATE) & (chunk['date'] <= END_DATE)]
                     if 'dividends' not in chunk.columns:
                         chunk['dividends'] = 0.0
-                    if chunk.empty:
-                        continue
                     ins, upd, ex = upsert_dataframe(chunk, "sep")
                     total_inserted += ins
                     total_updated += upd
