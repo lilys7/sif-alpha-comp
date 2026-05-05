@@ -28,8 +28,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                  api_initializer=None, paper: bool = True):
         if api_initializer is None:
             base_url = (
-                'https://paper-api.alpaca.markets/v2' if paper
-                else 'https://api.alpaca.markets/v2'
+                'https://paper-api.alpaca.markets' if paper
+                else 'https://api.alpaca.markets'
             )
             api_initializer = tradeapi.REST(api_public_key, api_secret_key, base_url=base_url)
         self.api = api_initializer
