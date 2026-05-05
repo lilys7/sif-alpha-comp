@@ -117,11 +117,13 @@ def seed_sep():
             with open(zip_path, "wb") as f:
                 for chunk in r.iter_content(chunk_size=8 * 1024 * 1024):
                     f.write(chunk)
-        print("  Download complete, processing in chunks...", flush=True)
+        zip_mb = os.path.getsize(zip_path) / 1024 / 1024
+        print(f"  Download complete ({zip_mb:.1f} MB), processing in chunks...", flush=True)
 
         total_inserted = total_updated = total_existed = 0
         first_chunk = True
         with zipfile.ZipFile(zip_path) as z:
+            print(f"  Zip contents: {z.namelist()}", flush=True)
             csv_name = z.namelist()[0]
             with z.open(csv_name) as f:
                 for chunk in pd.read_csv(f, chunksize=50_000):
