@@ -157,6 +157,11 @@ def run(alpha: AbstractAlpha, paper: bool = True):
         data['holdings'] = np.tile(holdings, (alpha.lookback, 1))
         logger.info(f"Injected holdings: {int((holdings != 0).sum())} open positions")
 
+    if 'close' in data:
+        c = data['close']
+        finite_pct = np.isfinite(c).mean() * 100
+        logger.info(f"close array shape={c.shape}  finite={finite_pct:.1f}%  row0_sample={c[0, :5]}  row-1_sample={c[-1, :5]}")
+
     logger.info("Calling generate_day()...")
     weights_vector = np.array(alpha.generate_day(0, data)).flatten()
 
