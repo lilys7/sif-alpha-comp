@@ -5,7 +5,7 @@ Run this BEFORE setting up the GitHub Actions workflow.
 Pulls 3 years of data from Sharadar/Quandl and upserts into sif_live.
 
 Run from repo root:
-    python sif/siflive/seed_db.py
+    python sif/siflive/db_setup/seed_db.py
 """
 
 import datetime
