@@ -135,8 +135,8 @@ def run(alpha: AbstractAlpha, paper: bool = True):
 
     keys = portfolio_alpaca_api_keys[alpha.portfolio_id]
     base_url = (
-        'https://paper-api.alpaca.markets/v2' if paper
-        else 'https://api.alpaca.markets/v2'
+        'https://paper-api.alpaca.markets' if paper
+        else 'https://api.alpaca.markets'
     )
     api_init = tradeapi.REST(keys['public'], keys['secret'], base_url=base_url)
     execution_api = AlpacaExecutionAPI(api_initializer=api_init)
