@@ -26,19 +26,17 @@ os.environ["SIFSECRET"] = "live_trader_pass"
 
 import pandas as pd
 import psycopg2
+import psycopg2.extras
 import quandl
 
 from sif.configs.db_config import CONNECTION_PARAMS, sharadar_api_key, table_info
 
 
 def create_upsert_template(table_name, columns, prime_key):
-    part1 = "INSERT INTO %s" % table_name
-    part2 = "(" + ",".join(columns) + ")"
-    part3 = "VALUES"
-    part4 = "(" + ",".join(["%s" for i in range(len(columns))]) + ")"
-    part5 = "ON CONFLICT (%s) DO UPDATE SET" % ",".join(prime_key)
-    part6 = ','.join(f"{col}=EXCLUDED.{col}" for col in columns if col not in prime_key)
-    return " ".join([part1, part2, part3, part4, part5, part6]) + ";"
+    cols = ",".join(columns)
+    conflict = ",".join(prime_key)
+    updates = ",".join(f"{col}=EXCLUDED.{col}" for col in columns if col not in prime_key)
+    return f"INSERT INTO {table_name} ({cols}) VALUES %s ON CONFLICT ({conflict}) DO UPDATE SET {updates};"
 
 # ---------------------------------------------------------------------------
 # Config
@@ -71,22 +69,13 @@ def upsert_dataframe(df, table_name_key):
     df = df.replace({float('nan'): None})
 
     sql = create_upsert_template(db_table, columns, prime_key)
+    rows = [tuple(r) for r in df.values]
 
     with psycopg2.connect(**CONNECTION_PARAMS) as cnx:
         cur = cnx.cursor()
-        inserted = 0
-        updated = 0
-        existed = 0
-        for row in df.values:
-            cur.execute(sql, tuple(row))
-            if cur.rowcount == 0:
-                existed += 1
-            elif cur.rowcount == 1:
-                inserted += 1
-            elif cur.rowcount == 2:
-                updated += 1
+        psycopg2.extras.execute_values(cur, sql, rows, page_size=1000)
         cnx.commit()
-    return inserted, updated, existed
+    return cur.rowcount, 0, 0
 
 
 # ---------------------------------------------------------------------------
