@@ -2,20 +2,13 @@ import dill as pkl
 
 
 class AbstractAlpha:
-    def __init__(self):
-        """
-        :param max_lookback: (int) maximum number of previous days data needed for the alpha
-        :param factor_list: (list) of factor names used in alpha computation
-        :param universe_size: (int) number of tickers in the universe
-        """
-        # Required variables for AbstractAlpha
-        self.name = None
-        self.lookback = None
-        self.universe_size = None
-        self.factor_list = None
+    name = None
+    lookback = None
+    universe_size = None
+    factor_list = None
+    portfolio_id = 1
 
-        # Alpaca portfolio to trade through (key index in db_config.portfolio_alpaca_api_keys)
-        self.portfolio_id = 1
+    def __init__(self):
 
         # Variables needed for helper functions
         self.holdings_lock = None
