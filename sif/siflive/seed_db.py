@@ -195,12 +195,10 @@ def seed_tickers():
 def seed_fundamental_clean():
     print("\n--- Seeding fundamental_clean ---")
     t0 = time.time()
-    # Import here (not at top level) to avoid data_utils querying table_meta at import time
-    from sif.sifinfra.database.load_fundamental_clean import update_fundamental_clean_day
-    # Use a very old date so all tickers in fundamental_raw get processed
-    old_date = datetime.date(2000, 1, 1)
+    from sif.sifinfra.database.load_fundamental_clean import process_all_data, add_to_database
     try:
-        update_fundamental_clean_day(old_date)
+        data = process_all_data()
+        add_to_database(data)
         print(f"  Done in {time.time() - t0:.1f}s")
     except Exception as e:
         print(f"  FAILED: {e}")
