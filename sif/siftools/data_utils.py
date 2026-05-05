@@ -708,18 +708,24 @@ def permatickers_to_tickers(permatickers: List[int]) -> Dict[int, str]:
     return data.to_dict()
 
 
-# Preload features and table metadata to speed up abstract searches
-TABLE_INFO: Dict[str, Dict[str, Union[str, Set]]] = get_table_info().set_index('table_name').to_dict(orient='index')
-FEATURES_INFO = get_features_info(cols=('feature', 'table_name', 'data_type'))
-feat_info_groups = FEATURES_INFO.groupby('table_name')
-for table in TABLE_INFO:
-    if table in list(feat_info_groups.groups.keys()):
-        TABLE_INFO[table]['features'] = set(feat_info_groups.get_group(table)['feature'])
-    else:
-        TABLE_INFO[table]['features'] = set()
-ALL_FEATURES = set(FEATURES_INFO['feature'])
-FEATURE_TYPES = FEATURES_INFO.set_index('feature').to_dict()['data_type']
-del FEATURES_INFO, feat_info_groups
+# Preload features and table metadata to speed up abstract searches.
+# Skipped gracefully when table_meta doesn't exist (e.g. live-trading DB).
+try:
+    TABLE_INFO: Dict[str, Dict[str, Union[str, Set]]] = get_table_info().set_index('table_name').to_dict(orient='index')
+    FEATURES_INFO = get_features_info(cols=('feature', 'table_name', 'data_type'))
+    feat_info_groups = FEATURES_INFO.groupby('table_name')
+    for table in TABLE_INFO:
+        if table in list(feat_info_groups.groups.keys()):
+            TABLE_INFO[table]['features'] = set(feat_info_groups.get_group(table)['feature'])
+        else:
+            TABLE_INFO[table]['features'] = set()
+    ALL_FEATURES = set(FEATURES_INFO['feature'])
+    FEATURE_TYPES = FEATURES_INFO.set_index('feature').to_dict()['data_type']
+    del FEATURES_INFO, feat_info_groups
+except Exception:
+    TABLE_INFO = {}
+    ALL_FEATURES = set()
+    FEATURE_TYPES = {}
 
 
 def get_table_features(features):
