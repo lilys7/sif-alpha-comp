@@ -1,0 +1,21 @@
+name: Daily DB Update
+
+on:
+  schedule:
+    - cron: '0 22 * * 1-5'  # 10pm UTC = 6pm ET, weekdays only
+  workflow_dispatch:         # allow manual trigger from GitHub UI
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run daily update on droplet
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 161.35.136.226
+          username: root
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          script: |
+            cd /root/sif
+            git pull
+            python3 sif/siflive/db_setup/daily_update.py >> /root/sif/daily_update.log 2>&1
