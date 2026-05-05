@@ -23,7 +23,8 @@ class MissingAPIKeyError(ValueError):
 
 class Portfolio:
     @staticmethod
-    def create_execution_api(execution_api_class: A, api_public_key: str, api_secret_key: str) -> AbstractExecutionAPI:
+    def create_execution_api(execution_api_class: A, api_public_key: str, api_secret_key: str,
+                             paper: bool = True) -> AbstractExecutionAPI:
         """
         Creates an execution API for this Portfolio instance based on the given execution API class and API keys
 
@@ -31,13 +32,14 @@ class Portfolio:
             execution_api_class: a class that extends AbstractExecutionAPI
             api_public_key: public key for API
             api_secret_key: secret key for API
+            paper: True for paper trading, False for live trading
 
         Returns: An execution API initialized with the API keys
 
         """
         if issubclass(execution_api_class, AbstractExecutionAPI):
             if api_public_key is not None and api_secret_key is not None:
-                return execution_api_class(api_public_key, api_secret_key)
+                return execution_api_class(api_public_key, api_secret_key, paper=paper)
             else:
                 raise MissingAPIKeyError()
         else:
@@ -46,7 +48,9 @@ class Portfolio:
 
     def __init__(self, execution_api_class: A, is_paper_portfolio: bool = True, leverage: float = 1.0,
                  api_public_key: str = None, api_secret_key: str = None):
-        self.execution_api = Portfolio.create_execution_api(execution_api_class, api_public_key, api_secret_key)
+        self.execution_api = Portfolio.create_execution_api(
+            execution_api_class, api_public_key, api_secret_key, paper=is_paper_portfolio
+        )
         self.is_paper_portfolio = is_paper_portfolio
         self.leverage = leverage
 

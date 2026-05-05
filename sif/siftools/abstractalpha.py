@@ -14,6 +14,9 @@ class AbstractAlpha:
         self.universe_size = None
         self.factor_list = None
 
+        # Alpaca portfolio to trade through (key index in db_config.portfolio_alpaca_api_keys)
+        self.portfolio_id = 1
+
         # Variables needed for helper functions
         self.holdings_lock = None
 

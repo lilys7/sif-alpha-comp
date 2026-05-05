@@ -3,8 +3,8 @@ import os
 # Maps portfolio ID to public and secret API keys
 portfolio_alpaca_api_keys = {
     1: {
-        'public': 'PKZDFVB46DXO70K9E0TI',
-        'secret': 'Kl08FpKUJkCmvIDor84XuyP4axk3KK65ZhFPbsKN'
+        'public': 'PKAURHAV5BFYUQY5UMF6D5WVNL',
+        'secret': 'eaUGoTSgUHVVcBMyGV17tqAM82LN3R31PGXDtQMb2hj'
     },
     2: {
         'public': '',

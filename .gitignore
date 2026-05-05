@@ -6,6 +6,10 @@ venv/
 .idea
 .ipynb
 
+# Live trading runtime files
+sif/siflive/universe_cache.json
+*.log
+
 # Build artifacts
 *.egg-info/
 build/

@@ -1,0 +1,21 @@
+name: Daily Trading
+
+on:
+  schedule:
+    - cron: '35 14 * * 1-5'  # 9:35am ET (14:35 UTC), weekdays — 5 min after market open
+  workflow_dispatch:          # allow manual trigger from GitHub Actions UI
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run alpha on droplet
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 161.35.136.226
+          username: root
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          script: |
+            cd /root/sif
+            git pull
+            python3 sif/siflive/db_setup/run_alpha.py >> /root/sif/trading.log 2>&1
