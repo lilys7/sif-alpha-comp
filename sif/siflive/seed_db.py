@@ -75,7 +75,7 @@ def upsert_dataframe(df, table_name_key):
         cur = cnx.cursor()
         psycopg2.extras.execute_values(cur, sql, rows, page_size=1000)
         cnx.commit()
-    return cur.rowcount, 0, 0
+    return len(rows), 0, 0
 
 
 # ---------------------------------------------------------------------------
