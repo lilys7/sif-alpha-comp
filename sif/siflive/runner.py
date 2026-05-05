@@ -87,7 +87,7 @@ def _build_data(alpha: AbstractAlpha, tickers: List[str]) -> Dict[str, np.ndarra
         if factor in _EQUITY_FACTORS:
             df = _load_equity(tickers, factor, start_date)
             df.index = pd.to_datetime(df.index)
-            data[factor] = df.reindex(ts_dates).values
+            data[factor] = df.reindex(ts_dates).ffill().bfill().values
 
         elif factor in _METADATA_FACTORS:
             series = _load_metadata(tickers, factor)
@@ -156,11 +156,6 @@ def run(alpha: AbstractAlpha, paper: bool = True):
         holdings = _current_holdings_vector(portfolio, tickers)
         data['holdings'] = np.tile(holdings, (alpha.lookback, 1))
         logger.info(f"Injected holdings: {int((holdings != 0).sum())} open positions")
-
-    if 'close' in data:
-        c = data['close']
-        finite_pct = np.isfinite(c).mean() * 100
-        logger.info(f"close array shape={c.shape}  finite={finite_pct:.1f}%  row0_sample={c[0, :5]}  row-1_sample={c[-1, :5]}")
 
     logger.info("Calling generate_day()...")
     weights_vector = np.array(alpha.generate_day(0, data)).flatten()
