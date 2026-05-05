@@ -111,7 +111,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             cash_amount = abs(cash_amount)
             try:
                 # Get current price
-                cur_price = self.api.get_last_trade(symbol=symbol).price
+                cur_price = self.api.get_latest_trade(symbol=symbol).price
                 # Convert cash amount to share quantity using current share price
                 quantity_at_cur_price = math.floor(cash_amount / cur_price)
 
@@ -198,7 +198,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         Returns:
 
         """
-        cur_price = self.api.get_last_trade(symbol=symbol).price
+        cur_price = self.api.get_latest_trade(symbol=symbol).price
         cur_available_cash = self.get_account_balance()['cash']
         if cur_price * quantity > cur_available_cash:
             logger.exception(f'Insufficient available cash to process the following order: '
