@@ -12,7 +12,7 @@ portfolio_alpaca_api_keys = {
     }
 }
 
-sharadar_api_key = os.environ.get("QUANDLKEY", "hBQpsg7yfjdY1VBY26Jc")
+sharadar_api_key = os.environ.get("QUANDLKEY", "VvF64esGKS-rCotVUGoz")
 
 CONNECTION_PARAMS = {
     "database": os.environ.get("SIFDB", "sif_infra"),
