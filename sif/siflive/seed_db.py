@@ -133,6 +133,9 @@ def seed_sep():
                         first_chunk = False
                     if 'dividends' not in chunk.columns:
                         chunk['dividends'] = 0.0
+                    chunk = chunk.dropna(subset=['ticker', 'date'])
+                    if chunk.empty:
+                        continue
                     ins, upd, ex = upsert_dataframe(chunk, "sep")
                     total_inserted += ins
                     total_updated += upd
