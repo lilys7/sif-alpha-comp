@@ -46,17 +46,40 @@ def load_universe(size: int, refresh: bool = False) -> list:
     return tickers[:size]
 
 
+_SCALE_ORDER = [
+    '6 - Mega',
+    '5 - Large',
+    '4 - Mid',
+    '3 - Small',
+    '2 - Micro',
+    '1 - Nano',
+]
+
+
 def _query_universe() -> list:
+    # Filter to table='SEP' — Sharadar stores one metadata row per dataset
+    # (SEP for prices, SF1 for fundamentals), so without this filter every
+    # ticker appears twice. SEP is correct since the alpha uses price data.
+    #
+    # Order by scalemarketcap descending so load_universe(N) always returns
+    # the N largest, most liquid stocks rather than the first N alphabetically.
     ex_placeholders = ','.join(['%s'] * len(_ACTIVE_EXCHANGES))
     cat_placeholders = ','.join(['%s'] * len(_ACTIVE_CATEGORIES))
+    scale_cases = ' '.join(f"WHEN %s THEN {i}" for i, _ in enumerate(_SCALE_ORDER))
     sql = f"""
         SELECT ticker FROM metadata
-        WHERE isdelisted = 'N'
+        WHERE "table" = 'SEP'
+          AND isdelisted = 'N'
           AND exchange IN ({ex_placeholders})
           AND category IN ({cat_placeholders})
-        ORDER BY ticker
+        ORDER BY
+            CASE scalemarketcap
+                {scale_cases}
+                ELSE {len(_SCALE_ORDER)}
+            END,
+            ticker
     """
-    params = list(_ACTIVE_EXCHANGES) + list(_ACTIVE_CATEGORIES)
+    params = list(_ACTIVE_EXCHANGES) + list(_ACTIVE_CATEGORIES) + _SCALE_ORDER
     with psycopg2.connect(**CONNECTION_PARAMS) as cnx:
         with cnx.cursor() as cur:
             cur.execute(sql, params)

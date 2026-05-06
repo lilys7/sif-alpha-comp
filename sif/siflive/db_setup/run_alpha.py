@@ -19,9 +19,9 @@ os.environ["SIFSECRET"] = "live_trader_pass"
 # ============================================================
 # CONFIGURE YOUR ALPHA HERE
 # ============================================================
-from sif.siflive.alphas.example_alpha import ExampleMomentumAlpha
+from sif.siflive.alphas.cross_sectional_mean_reversion import CrossSectionalMeanReversion
 
-ALPHA = ExampleMomentumAlpha()
+ALPHA = CrossSectionalMeanReversion()
 PAPER = True   # ← set to False to trade with real money
 # ============================================================
 
