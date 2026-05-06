@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python cross_sectional.py)",
+      "Bash(python presentation_plots.py)",
+      "Read(//Library/**)",
+      "Read(//usr/local/**)",
+      "Read(//Applications/**)",
+      "Bash(tectonic -X compile presentation.tex)",
+      "Bash(mdls -name kMDItemNumberOfPages /Users/sonokmahapatra/sif/sif/information_asymmetry_measure/presentation.pdf)",
+      "Bash(open *)"
+    ]
+  }
+}

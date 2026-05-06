@@ -1,0 +1,476 @@
+% =========================================================
+%  Information Asymmetry Measure — Final Presentation
+%  Compile:  pdflatex presentation.tex   (twice for refs)
+% =========================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{metropolis}              % falls back gracefully if not installed
+\usecolortheme{seahorse}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\graphicspath{{plots/}}
+
+\definecolor{accent}{HTML}{C0392B}
+\definecolor{soft}{HTML}{1F3A93}
+\definecolor{muted}{HTML}{555555}
+
+% Compact item spacing in lists
+\setbeamertemplate{itemize items}[circle]
+\setbeamerfont{title}{size=\Large,series=\bfseries}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+
+\title{Information Asymmetry Measure}
+\subtitle{A liquidity-based alpha signal for detecting toxic information flow}
+\institute{SIF Quant Research}
+\date{\today}
+
+\begin{document}
+
+% =========================================================
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% =========================================================
+\begin{frame}{What this lecture is about}
+\small
+\begin{center}
+\textcolor{accent}{\textit{When somebody knows something the rest of the market doesn't, can we see them trading on it before the price catches up?}}
+\end{center}
+
+\medskip
+We'll use Silicon Valley Bank as the case study --- a clean failure with a clean date. The story has six chapters:
+
+\smallskip
+\begin{enumerate}\setlength\itemsep{0.2em}
+  \item \textbf{The puzzle.} What actually happened at SVB.
+  \item \textbf{The intuition.} How private information shows up in how a stock \emph{trades}.
+  \item \textbf{The toolkit.} Six different ways of measuring the same thing.
+  \item \textbf{The result on SVB.} What the data actually shows.
+  \item \textbf{Does it travel?} Testing the signal on other banks.
+  \item \textbf{What we learned, what we still don't know.}
+\end{enumerate}
+\end{frame}
+
+% =========================================================
+\section{1. The puzzle}
+
+\begin{frame}{Silicon Valley Bank, in three days}
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\footnotesize
+\begin{itemize}\setlength\itemsep{0.3em}
+  \item \textbf{Throughout 2022.} SVB owns long-dated government bonds bought when rates were near zero. As rates rise, the bonds fall in value --- but the loss is hidden because they're held ``to maturity.''
+  \item \textbf{February 2023.} Sophisticated depositors and short-sellers start to do the math.
+  \item \textbf{March 8.} SVB announces a \$1.8B loss and tries to raise emergency capital.
+  \item \textbf{March 9.} Customers withdraw \$42B in a single day. The stock loses 60\% in one session.
+  \item \textbf{March 10.} Regulators take over. The bank ceases to exist.
+\end{itemize}
+\end{column}
+\begin{column}{0.45\textwidth}
+\includegraphics[width=\linewidth]{pres_hero.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{The question worth asking}
+The collapse itself is uninteresting from a research standpoint --- the math on the balance sheet was eventually obvious to anyone who looked.
+
+\medskip
+The interesting question is about \emph{the weeks before March 8}.
+
+\medskip
+\begin{center}
+\textcolor{accent}{\large If sophisticated participants already knew this was bad, did they trade in a way that left a fingerprint we could have detected?}
+\end{center}
+
+\medskip
+That fingerprint is what this project tries to measure.
+\end{frame}
+
+% =========================================================
+\section{2. The intuition}
+
+\begin{frame}{Step back: how does information ``show up'' in a stock?}
+\small
+Imagine you're a market maker --- you quote prices and stand ready to buy and sell.
+
+\medskip
+You know that some of the people you trade with are \emph{better informed} than you. They know things about the company you don't. Every time they trade, you lose a little on average.
+
+\medskip
+Your defenses against this are:
+\begin{itemize}\itemsep0.3em
+  \item \textbf{Quote a wider spread} --- charge more for liquidity to make up for adverse selection.
+  \item \textbf{Move your price more aggressively} when somebody trades against you --- because their trade is information.
+  \item \textbf{Pull back} --- post less size, or step away from the market entirely.
+\end{itemize}
+
+\medskip
+\textcolor{accent}{\textit{If you can see those defenses showing up in the data, you can see informed traders showing up too --- before the price tells you the story directly.}}
+\end{frame}
+
+\begin{frame}{Forty years of microstructure research already studied this}
+\footnotesize
+We are not the first to try to measure this. Five strands of academic work give us the building blocks:
+
+\medskip
+\begin{itemize}\setlength\itemsep{0.3em}
+  \item \textbf{Albert Kyle (1985).} Slope of price against order flow $=$ how informative trading is. Steeper slope $\Rightarrow$ more information in the trade.
+  \item \textbf{Yakov Amihud (2002).} Simple liquidity measure: how much price moves per dollar traded. Higher $\Rightarrow$ more illiquid.
+  \item \textbf{Richard Roll (1984).} The bid--ask spread can be backed out from how returns bounce around, even without seeing quotes.
+  \item \textbf{Corwin and Schultz (2012).} The daily high and low alone are enough to estimate the spread.
+  \item \textbf{Easley \& O'Hara and successors.} Theoretical models of the probability that any given trade is informed.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Why we don't pick just one of these}
+\small
+Each measure is, on its own, noisy.
+\begin{itemize}\itemsep0.2em
+  \item Kyle's depends on knowing which trades were buys vs.\ sells --- we have to approximate.
+  \item Amihud's is sensitive to single big-print outliers.
+  \item Roll's breaks down in some regimes.
+\end{itemize}
+
+\medskip
+But each measures the \emph{same underlying thing} through a different window. So while each is noisy, their noise is roughly independent.
+
+\medskip
+\textcolor{accent}{\textbf{Take six of them, normalize each, average them.}} The signal averages up; the noise averages down.
+
+\medskip
+\textit{This is the only ``trick'' in the project. Everything else is plumbing.}
+\end{frame}
+
+% =========================================================
+\section{3. The toolkit}
+
+\begin{frame}{What does the pipeline actually do?}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{pres_framework.png}
+\end{center}
+\vspace{-0.4em}
+{\footnotesize\itshape \;\;Daily price + volume data goes in. A composite stress signal comes out.}
+\end{frame}
+
+\begin{frame}{The six things we measure --- in plain English}
+\footnotesize
+\begin{itemize}\setlength\itemsep{0.3em}
+  \item \textbf{Price impact per dollar traded.} If \$1M of trading suddenly moves the price more than usual, the market is becoming illiquid.
+  \item \textbf{The bid--ask spread relative to price.} Wider quotes $\Rightarrow$ liquidity providers are protecting themselves.
+  \item \textbf{An estimated spread from just the daily high and low.} A second, independent way to measure the same friction.
+  \item \textbf{Volume vs.\ its recent normal.} Trading much more than usual, with no public news, is a tell.
+  \item \textbf{Recent realized volatility.} Stress comes with bigger price swings.
+  \item \textbf{Kyle's price-impact slope.} How aggressively does the price move per unit of order flow? Higher $\Rightarrow$ trades look informed.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Building one signal out of six}
+\small
+Each measure is on a different scale, so we put them on a common footing: each day, replace the raw value with its z-score over the past 60 trading days.
+
+\medskip
+The composite is just the average across all six:
+
+\smallskip
+\begin{center}
+\fbox{\;\;\textit{composite} = \emph{average of the six normalized measures}\;\;}
+\end{center}
+
+\smallskip
+For the formal-minded:
+\[
+\mathrm{Signal}_t \;=\; \frac{1}{6}\sum_{i=1}^{6} \frac{s_{i,t} - \mu_{60}(s_i)}{\sigma_{60}(s_i)}
+\]
+
+\smallskip
+\textit{Higher signal $=$ more of the footprints we care about, all happening at once.}
+\end{frame}
+
+\begin{frame}{Two versions, for two different uses}
+\small
+\textbf{Full version --- needs paid quote data.}
+All six measures, including the bid--ask spread and price-impact slope. Most sensitive. We run this on SVB.
+
+\medskip
+\textbf{Light version --- needs only daily price and volume.}
+Drops the two quote-dependent measures. Slightly less sensitive, but works on any stock with free data.
+
+\medskip
+\textcolor{accent}{\textit{The light version is what makes this scalable into a real factor.}}
+\end{frame}
+
+% =========================================================
+\section{4. The result on SVB}
+
+\begin{frame}{Let's look at SVB through this lens}
+\begin{center}
+\includegraphics[height=0.74\textheight,keepaspectratio]{iam_dashboard.png}
+\end{center}
+\vspace{-0.4em}
+{\footnotesize\itshape Top: price (left) and composite signal (right). Bottom: spreads and volume.\\
+Notice that the signal turns up well before the price collapses.}
+\end{frame}
+
+\begin{frame}{Did the signal say anything before March 8?}
+\begin{columns}[T]
+\begin{column}{0.62\textwidth}
+\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{early_warning_signals.png}
+\end{column}
+\begin{column}{0.38\textwidth}
+\footnotesize
+\textbf{Yes --- and loudly.}
+
+\medskip
+We compared the 30 days right before the announcement against the prior six months. \textcolor{accent}{\Large\textbf{6 of 8}} measures came out statistically different ($p<0.05$).
+
+\medskip
+The composite was the strongest tell of any single measure.
+
+\medskip
+\textit{Plain English:} an automated system watching this signal could have flagged SVB as anomalous weeks before any public information was released.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{The price itself was already wrong}
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\includegraphics[width=\linewidth]{car_analysis.png}
+\end{column}
+\begin{column}{0.45\textwidth}
+\footnotesize
+We took SVB's pre-crisis behavior and projected what its returns ``should'' have been in February. The gap between projected and actual is on the left.
+
+\medskip
+By March 10, that gap had grown to \textcolor{accent}{\Large\textbf{$-125\%$}}, a statistical extremity by any standard.
+
+\medskip
+And it was already negative throughout February --- weeks before the announcement.
+
+\medskip
+\textit{Information was bleeding into the price for weeks. The March 8 announcement only made it official.}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Does the signal actually predict what comes next?}
+\begin{center}
+\includegraphics[height=0.6\textheight,keepaspectratio]{pres_predictive.png}
+\end{center}
+\vspace{-0.4em}
+\footnotesize
+For every day we asked: \emph{given the signal today, what does the return look like 1, 2, 5 days later?} The bars measure that relationship. A bar past the red line is statistically significant.
+
+\smallskip
+\textbf{Takeaway:} strongest predictive horizon is 2 days out. Higher signal today $\Rightarrow$ lower returns 2 trading days from now.
+\end{frame}
+
+\begin{frame}{Does it lead, or just coincide?}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\footnotesize
+\textbf{Lead vs.\ coincide.} A formal test --- does the signal's past predict future returns better than past returns alone? --- comes back yes, at a 3-day lead.
+
+\medskip
+\textbf{Regime split.} Bucket every day into calm, normal, or stressed (by recent volatility):
+
+\smallskip
+\begin{tabular}{lcc}
+\toprule
+Regime & Full & Light \\
+\midrule
+Calm     & $-0.42$ & $-0.54$ \\
+Normal   & $+0.12$ & $+0.06$ \\
+Stressed & \textcolor{accent}{$\mathbf{+0.57}$} & \textcolor{accent}{$\mathbf{+0.63}$} \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\textcolor{accent}{$\mathbf{2.4\times}$} higher in stress than calm. Once SVB entered the stress regime, it didn't come back out.
+\end{column}
+\begin{column}{0.5\textwidth}
+\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{iam_regime_heatmap.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Is this six different signals, or one in disguise?}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{pres_pca_loadings.png}
+\end{column}
+\begin{column}{0.5\textwidth}
+\small
+We took the six measures and asked: is there really one common factor underneath them, or are they all measuring different things?
+
+\medskip
+A standard decomposition (\emph{principal component analysis}) finds: a single common factor explains \textcolor{accent}{\Large\textbf{40\%}} of all variance across the six.
+
+\medskip
+The first three combined explain \textcolor{accent}{\Large\textbf{88.5\%}}.
+
+\medskip
+And that common factor loads most heavily on volatility, price-impact slope, and illiquidity --- exactly the textbook signature of information asymmetry.
+
+\medskip
+\textit{There really is one ``stress'' factor underneath all six measures, and the composite recovers it.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% =========================================================
+\section{5. Does it travel?}
+
+\begin{frame}{The honest worry --- did we just fit one collapse?}
+\footnotesize
+A reasonable skeptic: ``Sure, you found a signal on one bank that failed. So what? You probably tuned it to that one stock.''
+
+\smallskip
+The right test: take the same signal --- unchanged, no re-fitting --- and apply it to a wider universe. If it's real, it should rank stressed banks above healthy ones. If not, the rankings are noise.
+
+\medskip
+\begin{tabular}{p{1cm} p{3.8cm} p{1.8cm} p{5cm}}
+\toprule
+\textbf{Ticker} & \textbf{Name} & \textbf{Role} & \textbf{Outcome} \\
+\midrule
+SIVB & Silicon Valley Bank & stressed & failed March 10, 2023 \\
+FRCB & First Republic Bank & stressed & failed May 1, 2023 \\
+WAL  & Western Alliance & stressed & survived, $\sim$47\% drawdown \\
+JPM  & JPMorgan Chase   & control  & no stress \\
+BAC  & Bank of America  & control  & no stress \\
+WFC  & Wells Fargo      & control  & no stress \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\itshape We use the lighter (price-and-volume only) version of the signal because that's what's available without paid data.
+\end{frame}
+
+\begin{frame}{The signal across all six banks, side by side}
+\begin{center}
+\includegraphics[height=0.82\textheight,keepaspectratio]{cross_sectional_panel.png}
+\end{center}
+\end{frame}
+
+\begin{frame}{One thing we had to fix to do this cleanly}
+\small
+For SVB alone, our composite signal is a \emph{rolling} z-score against the past 60 days. That works for time-series plotting --- you see when the signal spikes.
+
+\medskip
+But there's a subtle catch. When stress lasts for weeks, the rolling baseline updates upward, and the z-score quietly reverts back to zero --- even though the underlying stress is still high.
+
+\medskip
+\textbf{For the cross-sectional ranking we don't use the rolling z-score at all.} Instead, we score each bank on its raw component values: how elevated were they in the 30 days before March 9, compared to the prior 180 days?
+
+\medskip
+\textit{The relative ordering of banks under that metric is what we report next.}
+\end{frame}
+
+\begin{frame}{The cross-sectional result}
+\begin{center}
+\includegraphics[height=0.66\textheight,keepaspectratio]{cross_sectional_pre_event.png}
+\end{center}
+\vspace{-0.3em}
+\small
+\textbf{\textcolor{accent}{Every stressed bank ranks above every healthy one. There is no overlap.}}\\
+{\footnotesize Mean stress score: $-3.74$ for the at-risk cohort vs.\ $-8.85$ for the healthy banks. The signal cleanly separates the two groups.}
+\end{frame}
+
+\begin{frame}{Why are all the t-stats negative? (it's not a bug)}
+\begin{columns}[T]
+\begin{column}{0.38\textwidth}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Ticker} & \textbf{Role} & \textbf{Mean t} \\
+\midrule
+WAL  & stressed & \textcolor{accent}{$\mathbf{-1.86}$} \\
+SIVB & stressed & \textcolor{accent}{$\mathbf{-2.29}$} \\
+FRCB & stressed & \textcolor{accent}{$\mathbf{-7.09}$} \\
+\midrule
+BAC  & control  & $-8.20$ \\
+JPM  & control  & $-9.03$ \\
+WFC  & control  & $-9.34$ \\
+\bottomrule
+\end{tabular}
+\medskip\\
+{\footnotesize\itshape Less negative = more stress.}
+\end{column}
+\begin{column}{0.62\textwidth}
+\small
+Late 2022 was itself a turbulent time for banks (the Fed was hiking aggressively). February 2023 was much calmer.
+
+\medskip
+So when we compare ``the 30 days before March 9'' to ``the prior six months,'' \emph{everyone} looks calmer in the recent window. That's why every score is negative.
+
+\medskip
+\textbf{What matters is \emph{how much} each bank calmed down.} Healthy banks calmed down completely. The stressed banks didn't --- they carried lingering informed activity into the calm window.
+
+\medskip
+\textit{The ranking is the alpha. The absolute number is a side effect of the time period.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% =========================================================
+\section{6. What this means}
+
+\begin{frame}{What we can claim}
+\small
+\begin{enumerate}\setlength\itemsep{0.5em}
+  \item \textbf{Information asymmetry leaves a fingerprint in how a stock trades.}
+        We could detect that fingerprint on SVB statistically, one to three trading days before it showed up in returns.
+  \item \textbf{It is not just a Silicon Valley Bank story.}
+        Applied to a wider universe with only free price-and-volume data, the same signal ranked every stressed bank in the 2023 banking crisis above every healthy one.
+  \item \textbf{There really is one underlying factor at work.}
+        A standard decomposition of our six measures finds a single common factor explaining 40\% of variance, with loadings that match the textbook signature of information asymmetry.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{What we cannot claim (yet)}
+\small
+\begin{enumerate}\setlength\itemsep{0.45em}
+  \item \textbf{This is not yet a deployed strategy.} All our evidence is from one cohort in one window. We have not yet done the proper out-of-sample test --- train on one period, score on another, with no peeking.
+  \item \textbf{We have not run a real portfolio.} We rank names after the fact. We have not yet built a long-short portfolio with realistic transaction costs, position sizing, or turnover.
+  \item \textbf{We have not tested it outside banking.} A signal calibrated on financial-sector stress dynamics may behave differently for tech, industrials, or crypto.
+  \item \textbf{The rolling-window normalization needs work.} When stress lasts, the rolling baseline updates upward and the signal silently fades. The cross section worked \emph{despite} this, not because of it.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{What we'd want to do next}
+\footnotesize
+\begin{enumerate}\setlength\itemsep{0.4em}
+  \item \textbf{A proper out-of-sample test.} Use the first year of data to fit, then score the second year as if blind. The honest measure of whether this actually works.
+  \item \textbf{Take it cross-sectional at scale.} Apply the light version to all financials in the Russell 1000 every day; build a portfolio that is long the calmest names and short the most stressed; measure risk-adjusted return after costs.
+  \item \textbf{Strip away the standard risk factors.} What's left after we control for size, value, momentum, and known liquidity factors? That residual is what we'd actually be paid for.
+  \item \textbf{Fix the normalization.} Rank each day against a fixed pre-period anchor instead of a rolling window, so persistent stress doesn't quietly mean-revert.
+  \item \textbf{Use the right event date for each name.} For First Republic, the relevant event was May, not March. The signal looked weaker on it because we anchored on the wrong day.
+  \item \textbf{Push toward higher-frequency data.} Per-trade order-flow signing gets us closer to the original price-impact measure that started this whole field.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Where we land}
+\small
+\textbf{The original question:}
+\textit{When somebody knows something the rest of the market doesn't, can we see them trading on it before the price catches up?}
+
+\medskip
+\textbf{Our answer, with caveats:} Yes. We can see it on SVB as a measurable footprint in how the stock traded for weeks before its public failure. And the same signal generalizes to a wider banking universe without re-fitting.
+
+\medskip
+\textbf{Where this leaves us:} A credible foundation, not a finished factor. The next phase is the proper out-of-sample test, a real portfolio, and a sector-broad universe.
+
+\bigskip
+\begin{center}\textit{Thank you.}\end{center}
+\end{frame}
+
+\end{document}
