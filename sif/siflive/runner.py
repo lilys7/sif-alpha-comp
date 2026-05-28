@@ -209,7 +209,7 @@ def run(alpha: AbstractAlpha, paper: bool = True):
     """
     logger.info(f"=== Running '{alpha.name}' | paper={paper} ===")
 
-    tickers = load_universe(alpha.universe_size)
+    tickers = load_universe(alpha.universe_size, refresh=True)
     logger.info(f"Universe: {len(tickers)} tickers")
 
     keys = portfolio_alpaca_api_keys[alpha.portfolio_id]
