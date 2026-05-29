@@ -20,7 +20,8 @@ class AbstractExecutionAPI(ABC):
         raise NotImplementedError
 
     def submit_order(self, symbol: str, order_type: str, time_in_force: str, quantity: Optional[int] = None,
-                     cash_amount: Optional[float] = None) -> Optional[Order]:
+                     cash_amount: Optional[float] = None,
+                     current_quantities: Optional[Dict[str, int]] = None) -> Optional[Order]:
         """
         Queries a trading API to submit an order and yields an Order object if successfully submitted. Takes EITHER an
         integer quantity or a float cash amount to determine how many shares to purchase
@@ -32,6 +33,7 @@ class AbstractExecutionAPI(ABC):
                             Currently only supporting the standard 'day' time-in-force designation.
             quantity: int quantity of shares to purchase
             cash_amount: float amount of cash to purchase shares with
+            current_quantities: optional cache of current symbol -> signed quantity for this rebalance
 
         Returns:
             An Order object if successfully submitted

@@ -96,6 +96,7 @@ class Portfolio:
         # Iterate through positions and sell off any positions that we hold too many shares of
         # Note: we need to sell before making purchases to ensure we have cash available to make those purchases
         positions = self.get_positions()
+        current_quantities = {position.symbol: position.quantity for position in positions}
         for position in positions:
             symbol = position.symbol
             cur_price = position.current_price
@@ -106,25 +107,49 @@ class Portfolio:
                 current_dollar_amount = cur_price * cur_quantity
                 difference = desired_dollar_amount - current_dollar_amount
                 if difference < 0:
+                    if abs(difference) < cur_price:
+                        processed_symbols.add(symbol)
+                        continue
                     # Difference < 0 -> we need to sell/short to achieve the desired position
                     # We want to process selling/shorting first as it does not require us to have cash available.
-                    order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
+                    order_list.append(
+                        self.add_position_cash(
+                            symbol=symbol,
+                            dollar_amount=difference,
+                            current_quantities=current_quantities,
+                        )
+                    )
                     processed_symbols.add(symbol)
                     time.sleep(delay_seconds)
                 elif difference > 0:
+                    if difference < cur_price:
+                        processed_symbols.add(symbol)
+                        continue
                     # Buying requires cash, so we will add it to a list to be processed after all selling occurs.
                     purchase_adjustments_list.append((symbol, difference))
             else:
                 # Symbol not in desired portfolio weights, so we must close our current position in that symbol.
                 # By purchasing shares equal to -(cur_quantity) we either sell shares to eliminate a long position or
                 # buy shares to eliminate a short position
-                order_list.append(self.add_position_shares(symbol=symbol, shares=(-cur_quantity)))
+                order_list.append(
+                    self.add_position_shares(
+                        symbol=symbol,
+                        shares=(-cur_quantity),
+                        current_quantities=current_quantities,
+                    )
+                )
                 processed_symbols.add(symbol)
                 time.sleep(delay_seconds)
 
         # Adjust positions we currently hold to match the supplied weights in the weights dict argument
         for symbol, difference in purchase_adjustments_list:
-            order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=difference))
+            order_list.append(
+                self.add_position_cash(
+                    symbol=symbol,
+                    dollar_amount=difference,
+                    current_quantities=current_quantities,
+                )
+            )
             processed_symbols.add(symbol)
             time.sleep(delay_seconds)
 
@@ -137,13 +162,20 @@ class Portfolio:
 
         for symbol in remaining_symbols:
             desired_dollar_amount = weights[symbol] * total_balance
-            order_list.append(self.add_position_cash(symbol=symbol, dollar_amount=desired_dollar_amount))
+            order_list.append(
+                self.add_position_cash(
+                    symbol=symbol,
+                    dollar_amount=desired_dollar_amount,
+                    current_quantities=current_quantities,
+                )
+            )
             time.sleep(delay_seconds)
 
         return order_list
 
     def add_position_shares(self, symbol: str, shares: int, order_type: str = 'market',
-                            time_in_force: str = 'day') -> Order:
+                            time_in_force: str = 'day',
+                            current_quantities: Optional[Dict[str, int]] = None) -> Order:
         """
 
         Args:
@@ -160,10 +192,12 @@ class Portfolio:
 
         """
         return self.execution_api.submit_order(symbol=symbol, quantity=shares, order_type=order_type,
-                                               time_in_force=time_in_force)
+                                               time_in_force=time_in_force,
+                                               current_quantities=current_quantities)
 
     def add_position_cash(self, symbol: str, dollar_amount: float, order_type: str = 'market',
-                          time_in_force: str = 'day') -> Order:
+                          time_in_force: str = 'day',
+                          current_quantities: Optional[Dict[str, int]] = None) -> Order:
         """
 
         Args:
@@ -180,7 +214,8 @@ class Portfolio:
 
         """
         return self.execution_api.submit_order(symbol=symbol, cash_amount=dollar_amount, order_type=order_type,
-                                               time_in_force=time_in_force)
+                                               time_in_force=time_in_force,
+                                               current_quantities=current_quantities)
 
     def get_orders(self, status: str = 'open', num_orders: int = 50) -> List[Order]:
         """

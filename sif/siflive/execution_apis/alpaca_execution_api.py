@@ -56,7 +56,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             return None
 
     def submit_order(self, symbol: str, order_type: str, time_in_force: str, quantity: Optional[int] = None,
-                     cash_amount: Optional[float] = None) -> Optional[Order]:
+                     cash_amount: Optional[float] = None,
+                     current_quantities: Optional[Dict[str, int]] = None) -> Optional[Order]:
         """
         Submits order requests via the Alpaca API.
         The caller should pass in EITHER an integer quantity or a float cash amount. If both are submitted, this method
@@ -72,6 +73,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                             Currently only supporting the standard 'day' time-in-force designation.
             quantity: int quantity of shares to purchase
             cash_amount: float amount of cash to purchase shares with
+            current_quantities: optional cache of current symbol -> signed quantity for this rebalance
 
         Returns:
             A SIF Order object with order information if the order is successfully submitted
@@ -94,7 +96,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                     self.check_enough_cash_for_order(symbol=symbol, quantity=quantity)
 
                 # Update quantity and close current position if necessary (flipping from long to short or short to long)
-                quantity = self.close_position_if_necessary(symbol, quantity, order_side)
+                quantity = self.close_position_if_necessary(symbol, quantity, order_side, current_quantities)
 
                 order_res = self.api.submit_order(symbol=symbol, qty=quantity, side=order_side, type=order_type,
                                                   time_in_force=time_in_force)
@@ -121,7 +123,9 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
                     # Update quantity and close current position if necessary (flipping from long to short or short to
                     # long)
-                    quantity_at_cur_price = self.close_position_if_necessary(symbol, quantity_at_cur_price, order_side)
+                    quantity_at_cur_price = self.close_position_if_necessary(
+                        symbol, quantity_at_cur_price, order_side, current_quantities
+                    )
 
                     order_res = self.api.submit_order(symbol=symbol, qty=quantity_at_cur_price, side=order_side,
                                                       type=order_type, time_in_force=time_in_force)
@@ -140,7 +144,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                                  f'additional details: {api_err}')
                 return None
 
-    def get_current_quantity(self, symbol: str) -> int:
+    def get_current_quantity(self, symbol: str, current_quantities: Optional[Dict[str, int]] = None) -> int:
         """
         Takes in a symbol and returns the signed quantity of shares of the portfolio's current holdings in that symbol
             OR returns 0 if the symbol is not currently in the portfolio
@@ -150,11 +154,20 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         Returns: int < 0 if short position, int > 0 if long position, 0 if no position
 
         """
+        if current_quantities is not None:
+            return current_quantities.get(symbol, 0)
+
         portfolio_positions = self.get_all_positions()
         symbols_mapping = {pos.symbol: pos for pos in portfolio_positions}
         return symbols_mapping[symbol].quantity if symbol in symbols_mapping else 0
 
-    def close_position_if_necessary(self, symbol, order_quantity, order_side) -> int:
+    def close_position_if_necessary(
+        self,
+        symbol,
+        order_quantity,
+        order_side,
+        current_quantities: Optional[Dict[str, int]] = None,
+    ) -> int:
         """
 
         Args:
@@ -166,7 +179,7 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
             position in the given symbol
 
         """
-        cur_quantity = self.get_current_quantity(symbol)
+        cur_quantity = self.get_current_quantity(symbol, current_quantities)
 
         if (order_side == 'sell' and 0 < cur_quantity < order_quantity) \
                 or (order_side == 'buy' and -order_quantity < cur_quantity < 0):
@@ -274,10 +287,11 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         """
         try:
             alpaca_positions: List[tradeapi.entity.Position] = self.api.list_positions()
+            alpaca_orders = self.api.list_orders(status='all', limit=500)
 
             sif_positions: List[Position] = []
             for alpaca_position in alpaca_positions:
-                sif_positions.append(self.alpaca_position_to_sif_position(alpaca_position))
+                sif_positions.append(self.alpaca_position_to_sif_position(alpaca_position, alpaca_orders))
 
             return sif_positions
 
@@ -304,7 +318,11 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                      time_in_force=alpaca_order.time_in_force,
                      submission_time=alpaca_order.created_at)
 
-    def alpaca_position_to_sif_position(self, alpaca_position: tradeapi.entity.Position) -> Position:
+    def alpaca_position_to_sif_position(
+        self,
+        alpaca_position: tradeapi.entity.Position,
+        alpaca_orders: Optional[List[tradeapi.entity.Order]] = None,
+    ) -> Position:
         """
         Direct conversion of Alpaca Position to SIF Position
 
@@ -318,13 +336,17 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
         return Position(symbol=alpaca_position.symbol,
                         value=alpaca_position.market_value,
                         quantity=int(alpaca_position.qty),
-                        last_updated=self.get_alpaca_position_fill_date(alpaca_position),
+                        last_updated=self.get_alpaca_position_fill_date(alpaca_position, alpaca_orders),
                         buy_price=float(alpaca_position.avg_entry_price),
                         current_price=float(alpaca_position.lastday_price),
                         gain=float(alpaca_position.unrealized_pl),
                         side=alpaca_position.side)
 
-    def get_alpaca_position_fill_date(self, alpaca_position: tradeapi.entity.Position) -> Optional[datetime]:
+    def get_alpaca_position_fill_date(
+        self,
+        alpaca_position: tradeapi.entity.Position,
+        alpaca_orders: Optional[List[tradeapi.entity.Order]] = None,
+    ) -> Optional[datetime]:
         """
         Alpaca positions do not include their purchase date by default (as a single position could be contributed to by
         multiple orders). In order to determine a buy date for a position, we query the list of orders from Alpaca and
@@ -338,8 +360,9 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
 
         """
         try:
-            orders = self.api.list_orders(status='all', limit=500)
-            for order in orders:
+            if alpaca_orders is None:
+                alpaca_orders = self.api.list_orders(status='all', limit=500)
+            for order in alpaca_orders:
                 if order.symbol == alpaca_position.symbol:
                     return order.created_at.to_pydatetime()
             return None
