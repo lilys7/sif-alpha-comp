@@ -104,7 +104,9 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                 logger.info(f'Submitted quantity order via Alpaca API: {sif_order}')
                 return sif_order
 
-            except (tradeapi.rest.APIError, tradeapi.rest.HTTPError) as api_err:
+            # ValueError is included because check_enough_cash_for_order raises it; without it
+            # an insufficient-cash order would propagate up and abort the whole rebalance.
+            except (tradeapi.rest.APIError, tradeapi.rest.HTTPError, ValueError) as api_err:
                 logger.exception(f'Error in API call while attempting to submit order, see the following message for '
                                  f'additional details: {api_err}')
                 return None
@@ -139,7 +141,8 @@ class AlpacaExecutionAPI(AbstractExecutionAPI):
                     )
                     return None
 
-            except (tradeapi.rest.APIError, tradeapi.rest.HTTPError) as api_err:
+            # See note above: ValueError comes from check_enough_cash_for_order.
+            except (tradeapi.rest.APIError, tradeapi.rest.HTTPError, ValueError) as api_err:
                 logger.exception(f'Error in API call while attempting to submit order, see the following message for '
                                  f'additional details: {api_err}')
                 return None

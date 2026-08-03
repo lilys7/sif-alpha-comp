@@ -76,6 +76,14 @@ def _load_fundamental(tickers: List[str], factor: str, start_date: datetime.date
 def _build_data(alpha: AbstractAlpha, tickers: List[str]) -> Dict[str, np.ndarray]:
     """Return {factor: ndarray of shape (lookback, universe_size)} for generate_day()."""
     dates = _trading_dates(alpha.lookback)
+    if not dates:
+        raise ValueError("No trading dates found in equity_raw — cannot build alpha inputs.")
+    if len(dates) < alpha.lookback:
+        logger.warning(
+            f"equity_raw has {len(dates)} trading dates but alpha.lookback is "
+            f"{alpha.lookback}; proceeding with the shorter window."
+        )
+    logger.info(f"Data window: {dates[0]} → {dates[-1]} ({len(dates)} trading dates)")
     start_date = dates[0]
     ts_dates = pd.to_datetime(dates)
     data = {}
@@ -104,8 +112,17 @@ def _build_data(alpha: AbstractAlpha, tickers: List[str]) -> Dict[str, np.ndarra
 # ---------------------------------------------------------------------------
 
 def _get_current_positions(portfolio: Portfolio) -> dict:
-    """Returns current Alpaca positions keyed by ticker symbol."""
-    return {pos.symbol: pos for pos in portfolio.get_positions()}
+    """
+    Returns current Alpaca positions keyed by ticker symbol.
+
+    get_positions() returns None when the Alpaca call errors; degrade to "treat
+    the book as flat" rather than crashing the run on a transient API blip.
+    """
+    positions = portfolio.get_positions()
+    if positions is None:
+        logger.warning("Could not fetch positions from Alpaca; treating portfolio as flat")
+        return {}
+    return {pos.symbol: pos for pos in positions}
 
 
 # ---------------------------------------------------------------------------
@@ -156,8 +173,12 @@ def _apply_alpaca_guardrails(
     # ── 3. Account equity check for shorting ($2,000 minimum) ─────────────────
     has_shorts = any(w < 0)
     if has_shorts:
-        balance = sum(portfolio.get_balance_information().values())
-        if balance < HoldingsAwareAlpha.ALPACA_MIN_SHORT_EQUITY:
+        balance_info = portfolio.get_balance_information()
+        if balance_info is None:
+            logger.warning("[guardrail] Balance check failed, skipping short-equity check")
+            balance_info = {}
+        balance = sum(balance_info.values())
+        if balance_info and balance < HoldingsAwareAlpha.ALPACA_MIN_SHORT_EQUITY:
             logger.warning(
                 f"[guardrail] Account equity ${balance:.2f} is below Alpaca's "
                 f"${HoldingsAwareAlpha.ALPACA_MIN_SHORT_EQUITY:.0f} minimum for "
@@ -184,13 +205,15 @@ def _apply_alpaca_guardrails(
             logger.warning(f"[guardrail] ETB check failed, keeping short signals: {e}")
 
     # ── 5. Re-normalise if removals pushed exposure > 1.0 ────────────────────
+    # Scale to just under 1.0 rather than exactly 1.0 so floating-point rounding
+    # can't leave the sum a hair above the leverage limit Portfolio.rebalance checks.
     total = float(np.abs(w).sum())
     if total > 1.0 + 1e-9:
         logger.warning(
             f"[guardrail] Total exposure {total:.4f} > 1.0 after filtering. "
             f"Scaling down proportionally."
         )
-        w = w / total
+        w = w / total * (1.0 - 1e-9)
 
     return w
 

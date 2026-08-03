@@ -10,6 +10,7 @@ import json
 import os
 
 import psycopg2
+from loguru import logger
 
 from sif.configs.db_config import CONNECTION_PARAMS
 
@@ -22,28 +23,67 @@ _ACTIVE_CATEGORIES = (
 )
 
 
+def _read_cache() -> list:
+    """Return the cached ticker list, or [] if there is no readable cache."""
+    if not os.path.exists(_CACHE_PATH):
+        return []
+    try:
+        with open(_CACHE_PATH) as f:
+            return json.load(f)
+    except Exception as e:
+        logger.warning(f"[universe] Cache at {_CACHE_PATH} is unreadable: {e}")
+        return []
+
+
 def load_universe(size: int, refresh: bool = False) -> list:
     """
     Return an ordered list of `size` active US equity tickers.
 
     Loads from the on-disk cache when available; queries the DB and writes
     the cache otherwise. Pass refresh=True to force a fresh DB query.
+
+    The daily trading run must not be blocked by a database problem, so a
+    failed or short refresh falls back to the last good cache rather than
+    raising. Only a failure with no usable cache to fall back on is fatal.
     """
-    if not refresh and os.path.exists(_CACHE_PATH):
-        with open(_CACHE_PATH) as f:
-            cached = json.load(f)
+    cached = _read_cache()
+
+    if not refresh and len(cached) >= size:
+        logger.info(f"[universe] Using cached universe ({len(cached)} tickers)")
+        return cached[:size]
+
+    try:
+        tickers = _query_universe()
+    except Exception as e:
         if len(cached) >= size:
+            logger.warning(
+                f"[universe] DB query failed ({e}). Falling back to cached "
+                f"universe ({len(cached)} tickers)."
+            )
             return cached[:size]
+        raise
 
-    tickers = _query_universe()
-    with open(_CACHE_PATH, 'w') as f:
-        json.dump(tickers, f)
+    # Only overwrite the cache once the fresh result is known to be usable —
+    # a short query result must not clobber a good cache.
+    if len(tickers) >= size:
+        try:
+            with open(_CACHE_PATH, 'w') as f:
+                json.dump(tickers, f)
+        except Exception as e:
+            logger.warning(f"[universe] Could not write cache: {e}")
+        logger.info(f"[universe] Refreshed from DB ({len(tickers)} tickers)")
+        return tickers[:size]
 
-    if len(tickers) < size:
-        raise ValueError(
-            f"Requested universe_size={size} but only {len(tickers)} active tickers found in metadata."
+    if len(cached) >= size:
+        logger.warning(
+            f"[universe] DB returned only {len(tickers)} tickers (need {size}). "
+            f"Keeping cached universe ({len(cached)} tickers)."
         )
-    return tickers[:size]
+        return cached[:size]
+
+    raise ValueError(
+        f"Requested universe_size={size} but only {len(tickers)} active tickers found in metadata."
+    )
 
 
 _SCALE_ORDER = [

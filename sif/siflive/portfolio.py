@@ -1,6 +1,8 @@
 import time
 from typing import Dict, List, Optional, TypeVar
 
+from loguru import logger
+
 from sif.siflive.execution_apis.abstract_execution_api import \
     AbstractExecutionAPI
 from sif.siflive.order import Order
@@ -76,12 +78,33 @@ class Portfolio:
         """
         # Method will return a list of all orders submitted during rebalancing
         order_list = []
+        skipped = []
+
+        def submit(order_fn, symbol, **kwargs) -> None:
+            """
+            Submit one order, isolating its failure from the rest of the rebalance.
+
+            A single bad symbol (rejected order, insufficient cash, delisted
+            ticker) must never abort the remaining orders, so every failure is
+            logged and skipped rather than propagated.
+            """
+            try:
+                order_list.append(order_fn(symbol=symbol, **kwargs))
+            except Exception as e:
+                logger.warning(f"[rebalance] Skipping {symbol}: {e}")
+                skipped.append(symbol)
 
         # Appropriate quantity is given by weight * portfolio balance
-        total_balance = sum(self.get_balance_information().values())
+        balance_info = self.get_balance_information()
+        if balance_info is None:
+            logger.error("[rebalance] Could not fetch account balance; skipping rebalance")
+            return order_list
+        total_balance = sum(balance_info.values())
 
-        # Verify that sum of the absolute values of weights is less than total portfolio leverage
-        if sum([abs(val) for val in weights.values()]) > self.leverage:
+        # Verify that sum of the absolute values of weights is less than total portfolio leverage.
+        # The tolerance absorbs floating-point noise from upstream renormalisation, which can
+        # leave an exactly-1.0 target reading as 1.0000000000000002.
+        if sum([abs(val) for val in weights.values()]) > self.leverage + 1e-6:
             raise ValueError("Total portfolio weighting exceeds the portfolio's leverage, invalid weights")
 
         # Determine the appropriate delay to process the specified number of orders each minute
@@ -96,6 +119,9 @@ class Portfolio:
         # Iterate through positions and sell off any positions that we hold too many shares of
         # Note: we need to sell before making purchases to ensure we have cash available to make those purchases
         positions = self.get_positions()
+        if positions is None:
+            logger.warning("[rebalance] Could not fetch positions; treating portfolio as flat")
+            positions = []
         current_quantities = {position.symbol: position.quantity for position in positions}
         for position in positions:
             symbol = position.symbol
@@ -112,12 +138,11 @@ class Portfolio:
                         continue
                     # Difference < 0 -> we need to sell/short to achieve the desired position
                     # We want to process selling/shorting first as it does not require us to have cash available.
-                    order_list.append(
-                        self.add_position_cash(
-                            symbol=symbol,
-                            dollar_amount=difference,
-                            current_quantities=current_quantities,
-                        )
+                    submit(
+                        self.add_position_cash,
+                        symbol=symbol,
+                        dollar_amount=difference,
+                        current_quantities=current_quantities,
                     )
                     processed_symbols.add(symbol)
                     time.sleep(delay_seconds)
@@ -131,24 +156,22 @@ class Portfolio:
                 # Symbol not in desired portfolio weights, so we must close our current position in that symbol.
                 # By purchasing shares equal to -(cur_quantity) we either sell shares to eliminate a long position or
                 # buy shares to eliminate a short position
-                order_list.append(
-                    self.add_position_shares(
-                        symbol=symbol,
-                        shares=(-cur_quantity),
-                        current_quantities=current_quantities,
-                    )
+                submit(
+                    self.add_position_shares,
+                    symbol=symbol,
+                    shares=(-cur_quantity),
+                    current_quantities=current_quantities,
                 )
                 processed_symbols.add(symbol)
                 time.sleep(delay_seconds)
 
         # Adjust positions we currently hold to match the supplied weights in the weights dict argument
         for symbol, difference in purchase_adjustments_list:
-            order_list.append(
-                self.add_position_cash(
-                    symbol=symbol,
-                    dollar_amount=difference,
-                    current_quantities=current_quantities,
-                )
+            submit(
+                self.add_position_cash,
+                symbol=symbol,
+                dollar_amount=difference,
+                current_quantities=current_quantities,
             )
             processed_symbols.add(symbol)
             time.sleep(delay_seconds)
@@ -162,14 +185,19 @@ class Portfolio:
 
         for symbol in remaining_symbols:
             desired_dollar_amount = weights[symbol] * total_balance
-            order_list.append(
-                self.add_position_cash(
-                    symbol=symbol,
-                    dollar_amount=desired_dollar_amount,
-                    current_quantities=current_quantities,
-                )
+            submit(
+                self.add_position_cash,
+                symbol=symbol,
+                dollar_amount=desired_dollar_amount,
+                current_quantities=current_quantities,
             )
             time.sleep(delay_seconds)
+
+        if skipped:
+            logger.warning(
+                f"[rebalance] Skipped {len(skipped)} symbol(s) after order failures: "
+                f"{', '.join(skipped)}"
+            )
 
         return order_list
 
