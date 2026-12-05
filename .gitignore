@@ -15,3 +15,13 @@ sif/siflive/universe_cache.json
 build/
 dist/
 __pycache__/
+
+# Backtest data caches and outputs (large / regenerable)
+*.npy
+returns_all.csv
+baseline_returns.csv
+experiments_returns*.csv
+grid_returns.csv
+
+# Local tool state
+.omc/
