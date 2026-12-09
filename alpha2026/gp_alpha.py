@@ -20,8 +20,17 @@ Optional risk overlays:
 
 In-sample only: 2010-01-01 to 2015-12-31.
 
-Alpha(mode) reproduces the three presentation versions ('base', 'trend', 'full').
-Any keyword overrides the mode's defaults (used by experiments.py to sweep settings).
+Submission = the no-argument default, Alpha(), the highest-Sharpe cell of the 192-config grid:
+    mode 'trend' (z((gp + R&D)/assets) + z(change in gp/assets), within sector), 5% tails,
+    equal weight, dollar neutral, rescored every 21 trading days, 80% of the book;
+    the other 20% is a 12-1 month momentum book built the same way.
+    Columns: gp, rnd, assets, close, sector.
+    In-sample Sharpe 1.41 (2010-12: 1.18, 2013-15: 1.63), all six years positive.
+
+Alpha(mode) reproduces the three early versions ('base', 'trend', 'full') and any keyword
+overrides the mode's defaults; experiments.py and grid_search.py use that to sweep settings.
+Alpha('trend', book_mom=0.0, rnd_addback=False) is the three-lever core (Sharpe 1.14), the
+part of the result that holds in both halves of the sample; see README.md.
 """
 from sif.siftools.abstractalpha import AbstractAlpha
 
@@ -34,9 +43,9 @@ _MODE_WEIGHTS = {
 
 class Alpha(AbstractAlpha):
     def __init__(self, mode='trend', *, w_gpa=None, w_trend=None, w_vol=None, w_mom=0.0,
-                 rnd_addback=False, pct=0.10, rebalance_every=21, group_by='sector',
+                 rnd_addback=True, pct=0.05, rebalance_every=21, group_by='sector',
                  trend_days=252, gpa_smooth=1, weighting='decile', inv_vol_sizing=False,
-                 book_mom=0.0, book_ag=0.0, vol_target=None, sector_balance=False, name=None):
+                 book_mom=0.2, book_ag=0.0, vol_target=None, sector_balance=False, name=None):
         super().__init__()
         if mode not in _MODE_WEIGHTS:
             raise ValueError(f"mode must be one of {list(_MODE_WEIGHTS)}")

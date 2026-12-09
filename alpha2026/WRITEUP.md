@@ -38,32 +38,32 @@ The grid is every combination of the seven levers: 2 x 2 x 3 x 2 x 2 x 2 x 2, wh
 
 The trap is that if you test 192 things and show the single best one, part of that number is luck, because you picked it after seeing the answer. That is overfitting. With only six years of data, a Sharpe has an error bar of about plus or minus 0.4, so 1.3 and 1.0 are not reliably different.
 
-So instead of asking which cell is best, the grid asks which levers help everywhere. For each lever, take every pair of versions that differ only in that lever and count how often turning it on helped. A lever that helps in 90% of pairs is real. One that helps half the time is a coin flip, even if it shows up in the best cell.
+So as well as asking which cell is best, the grid asks which levers help everywhere. For each lever, take every pair of versions that differ only in that lever and count how often turning it on helped. A lever that helps in 90% of pairs is real. One that helps half the time is a coin flip, even if it shows up in the best cell. The same count was then done separately on 2010 to 2012 and on 2013 to 2015.
 
-Each version was also checked on the first three years alone, the last three alone, its worst single year, and the average of its neighbours, meaning every version one lever away. A good version has good neighbours. A lucky one sits alone on a spike.
+Each version was also checked on its worst single year and on the average of its neighbours, meaning every version one lever away. A good version has good neighbours. A lucky one sits alone on a spike.
 
 ## What won and why
 
-Four levers helped almost everywhere. Narrowing to 5% tails added 0.30 and won in every pair. Turning trend on added 0.20 and won 89% of the time. A 20% momentum book added 0.10 and won 94%. Monthly rebalancing instead of two-monthly added 0.09 and won 97%.
+Four levers helped on the full sample. Narrowing to 5% tails added 0.30 and won in every pair. Turning trend on added 0.20 and won 89% of the time. A 20% momentum book added 0.10 and won 94%. Monthly rebalancing instead of two-monthly added 0.09 and won 97%.
 
-The R&D add-back was the interesting one. On average it was a coin flip, but with trend on and 5% tails it added 0.14 and won every single pair, while hurting everywhere else. That is a real interaction with an economic story: research-heavy companies cluster in the tails, and add-back only pays when you are also rewarding improvement. It stays in.
+The R&D add-back was the interesting one. On average it was a coin flip, but with trend on and 5% tails it added 0.14 and won every single pair, while hurting everywhere else. That is an interaction with an economic story: research-heavy companies cluster in the tails, and add-back only pays when you are also rewarding improvement.
 
 Inverse-vol sizing and vol targeting were coin flips, winning 43% and 51% of pairs, so they were dropped. Fewer knobs means an easier story and less chance of fooling ourselves.
 
-The final version is trend on, 5% tails, 20% momentum, R&D on, monthly rebalance. Sharpe 1.41.
+The submission is the highest-Sharpe cell in the grid: trend on, 5% tails, 20% momentum, R&D on, monthly rebalance. Sharpe 1.41. It is also the cell with the best neighbours, averaging 1.29 across the configs one lever away, so it sits on a plateau and not on a spike.
 
-## Why it is not overfit
+## What the checks say about it
 
-The first three years score 1.18 and the last three 1.63, so both halves work. It is positive in all six years, with the worst being 0.52 in 2010.
+The first three years score 1.18 and the last three 1.63, and it is positive in all six years, with the worst being 0.52 in 2010. The year-by-year table shows each addition fixing a specific weakness rather than inflating the total. Plain trend lost money in 2013 with a Sharpe of -0.85. Narrowing to 5% tails cut that to -0.44. R&D plus momentum turned 2013 positive at 0.74 and left the other years alone.
 
-The year-by-year table shows each addition fixing a specific weakness rather than inflating the total. Plain trend lost money in 2013 with a Sharpe of -0.85. Narrowing to 5% tails cut that to -0.44. R&D plus momentum turned 2013 positive at 0.74 and left the other years alone.
+The honest part. Three of its levers, 5% tails, trend and monthly rebalancing, win the large majority of pairs in both halves of the sample. The other two do not. The momentum book lost in 2010 to 2012, winning only 12% of pairs, and did all its work in 2013 to 2015, where it won every pair. The R&D add-back is a coin flip in both halves. Across all 192 versions, how a version ranked in the first half says almost nothing about the second half: the rank correlation is 0.02, and the ten best versions on the first half, averaging 1.47 there, average 0.79 on the second.
 
-The best version by raw Sharpe and the best by neighbour average are the same version, which is the opposite of a lucky spike. Every lever in it wins at least 86% of its paired comparisons.
+So the 1.41 comes with a wide error bar. The three-lever core on its own scores 1.14, with 1.11 on the first half and 1.17 on the second, and that is the part of the result we would expect to persist. The extra 0.27 from momentum and R&D is real in this sample but rests on 2013 to 2015.
 
 ## The numbers
 
-Over 2010 to 2015, in-sample: Sharpe 1.41, about 6% a year, worst drawdown -5.6%, about 3% of the portfolio traded per day. Columns used: gp, rnd, assets, close, sector.
+Over 2010 to 2015, in-sample: Sharpe 1.41, about 6% a year on 4.4% volatility, worst drawdown -5.6%, about 3% of the portfolio traded per day. Columns used: gp, rnd, assets, close, sector.
 
 ## Honest caveats
 
-It is in-sample and before trading costs. A real-life Sharpe would likely land around 1.0 to 1.2 after costs. 2010 was the weakest year, and 2013, a strong momentum year, is where the core idea struggles on its own. Six years is a short test. The lecture's band for a diversified multi-signal book is 1.0 to 2.0, and this sits at the low end, which is where a two-signal strategy should be.
+It is in-sample and before trading costs. At 10 basis points per dollar traded the Sharpe would be about 1.23, at 20 about 1.06. Six years is a short test, and given the half-split above a real-life number is more likely to land near the core's 1.0 to 1.2 than at 1.4. 2010 was the weakest year, and 2013, a strong momentum year, is where the profitability idea struggles on its own. The lecture's band for a diversified multi-signal book is 1.0 to 2.0, and this sits in the lower half, which is where a two-signal strategy should be.

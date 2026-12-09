@@ -23,8 +23,8 @@ warnings.filterwarnings('ignore', category=FutureWarning)
 warnings.filterwarnings('ignore', category=DeprecationWarning)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))   # repo root, so `import sif` works from this folder
+sys.path.insert(0, HERE)                    # this folder first, so gp_alpha resolves here
 from baseline_alphas import ALL_BASELINES          # noqa: E402
 from gp_alpha import Alpha                          # noqa: E402
 from run_backtest import CACHE, stats               # noqa: E402
@@ -54,7 +54,7 @@ def load_backtester():
 if __name__ == '__main__':
     bt = load_backtester()
 
-    alphas = [cls() for cls in ALL_BASELINES] + [Alpha(m) for m in ('base', 'trend', 'full')]
+    alphas = [cls() for cls in ALL_BASELINES] + [Alpha(m, pct=0.10, book_mom=0.0, rnd_addback=False) for m in ('base', 'trend', 'full')]   # early versions
     rows, all_returns = {}, {}
     for a in alphas:
         print(f'\n=== {a.name} ===')

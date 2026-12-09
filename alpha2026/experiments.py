@@ -21,8 +21,8 @@ import pandas as pd
 
 warnings.filterwarnings('ignore')
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))   # repo root, so `import sif` works from this folder
+sys.path.insert(0, HERE)                    # this folder first, so gp_alpha resolves here
 from gp_alpha import Alpha                                   # noqa: E402
 from run_backtest import stats                               # noqa: E402
 from run_baselines import CACHE_PB                           # noqa: E402
@@ -136,7 +136,7 @@ if __name__ == '__main__':
     bt = load_backtester()
     rows, rets = {}, {}
     for name, kw in configs.items():
-        a = Alpha(name=name, **kw)
+        a = Alpha(name=name, **{'pct': 0.10, 'book_mom': 0.0, 'rnd_addback': False, **kw})   # early defaults unless set
         r, h = bt.backtest(a, progress_bar=False)
         rows[name] = stats(r, h)
         rets[name] = r.astype(float)

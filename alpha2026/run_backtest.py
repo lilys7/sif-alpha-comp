@@ -13,8 +13,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))   # repo root, so `import sif` works from this folder
+sys.path.insert(0, HERE)                    # this folder first, so gp_alpha resolves here
 from gp_alpha import Alpha
 from sif.siftools.backtesters import full_backtesters as fb
 
@@ -51,7 +51,7 @@ if __name__ == '__main__':
     all_returns = {}
     for mode in ['base', 'trend', 'full']:
         print(f'\n=== {mode} ===')
-        returns, holdings = bt.backtest(Alpha(mode))
+        returns, holdings = bt.backtest(Alpha(mode, pct=0.10, book_mom=0.0, rnd_addback=False))   # early versions: 10% tails, one book, no R&D
         all_returns[mode] = returns.astype(float)
         for k, v in stats(returns, holdings).items():
             print(f'{k:20s}: {v:.3%}' if 'sharpe' not in k else f'{k:20s}: {v:.2f}')
