@@ -30,6 +30,7 @@ Columns used: `gp`, `rnd`, `assets`, `close`, `sector`.
 | File | Purpose |
 |---|---|
 | `gp_alpha.py` | **The deliverable.** One `Alpha` class; every lever is a constructor keyword. |
+| `presentation.ipynb` | The presentation. Imports `Alpha`, charts baselines, main effects, half-split and the result from the saved CSVs, and re-runs the submission live from the cache. Needs a kernel with sif's deps: `~/sif/venv/bin/python -m pip install ipykernel && ~/sif/venv/bin/python -m ipykernel install --user --name sif`. |
 | `baseline_alphas.py` | Lecture-strategy baselines (momentum, mean reversion, value, equal weight). |
 | `run_backtest.py` | Builds the data cache from the SIF database (~20 min first time) and runs base/trend/full. |
 | `run_baselines.py` | Baselines vs the three gp modes -> `baseline_stats.csv`, `baseline_comparison.png`. |
